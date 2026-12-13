@@ -1,0 +1,32 @@
+name: shards-check
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+concurrency:
+  group: shards-check
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Report drift without writing anything first.
+      - name: Check shards
+        id: check
+        continue-on-error: true
+        run: node scripts/mirror-users.mjs --check
+      # Drift is expected after any admin edit: rebuild the shards from users/all,
+      # which stays the master. The script only ever writes users/all_N documents.
+      - name: Rebuild shards from the master document
+        if: steps.check.outcome == 'failure'
+        run: node scripts/mirror-users.mjs --write
+      # Fail only if the shards still disagree after the rebuild.
+      - name: Re-check shards
+        if: steps.check.outcome == 'failure'
+        run: node scripts/mirror-users.mjs --check
