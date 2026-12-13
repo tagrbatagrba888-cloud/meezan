@@ -838,12 +838,12 @@ addEventListener('online',()=>$('net').style.display='none');addEventListener('o
 
 /* ----- الحضور (متصل / غير متصل) + يكتب الآن ----- */
 let PR=null,punsub=null;
-let srvOff=0,awaitOff=false;const isOn=p=>!!(p&&p.on&&Date.now()+srvOff-tsv(p.t)<25000);
+let srvOff=0,awaitOff=false;const isOn=p=>!!(p&&p.on&&Date.now()+srvOff-tsv(p.t)<600000);
 const lseen=ms=>{const d=new Date(ms),n=new Date(),y=new Date(Date.now()-864e5),tm=d.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});return d.toDateString()===n.toDateString()?'اليوم '+tm:d.toDateString()===y.toDateString()?'أمس '+tm:d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'})+' '+tm};
-function beat(on){awaitOff=true;setDoc(doc(db,'presence',ME),{on:!!on,t:serverTimestamp()},{merge:true}).catch(()=>{})}
+let beatAt=0;function beat(on){awaitOff=true;if(on)beatAt=Date.now();setDoc(doc(db,'presence',ME),{on:!!on,t:serverTimestamp()},{merge:true}).catch(()=>{})}
 onSnapshot(doc(db,'presence',ME),s=>{if(awaitOff&&!s.metadata.hasPendingWrites&&!s.metadata.fromCache){const d=s.data()||{},t=tsv(d.t);if(t){srvOff=t-Date.now();awaitOff=false}}},()=>{});
 function offBeacon(){try{fetch('https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents:commit?key=AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:[{update:{name:'projects/qanon-c716d/databases/(default)/documents/presence/'+ME,fields:{on:{booleanValue:false}}},updateMask:{fieldPaths:['on']},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}]}]})})}catch(e){}}
-beat(true);setInterval(()=>{if(document.visibilityState==='visible')beat(true)},10000);
+beat(true);['pointerdown','keydown','scroll'].forEach(ev=>window.addEventListener(ev,()=>{if(document.visibilityState==='visible'&&Date.now()-beatAt>300000)beat(true)},{passive:true}));
 document.addEventListener('visibilitychange',()=>{const v=document.visibilityState==='visible';beat(v);if(!v){offBeacon();try{tyPing(false)}catch(e){}}if(document.visibilityState==='visible')try{markRead()}catch(e){}});
 addEventListener('pagehide',()=>{beat(false);offBeacon()});addEventListener('beforeunload',offBeacon);addEventListener('focus',()=>beat(true));addEventListener('pageshow',()=>beat(true));addEventListener('online',()=>beat(true));
 setInterval(()=>{if(cur)refreshHead()},3000);
