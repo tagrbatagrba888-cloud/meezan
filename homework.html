@@ -3261,23 +3261,18 @@ async function doSubmit() {
       console.error('auto-close user_access error:', e);
     }
 
-    // fallback: users/all
+    // fallback: users/all — clears a stale openAccess entry only (reopen detection reads it).
+    // closedItems is not written here any more: user_access/{uid} owns it, and writing it into
+    // this document grew it by ~113 bytes per homework, against Firestore's 1 MiB document cap.
     try {
       const userRef = doc(db, 'users', 'all');
       const userSnap = await getDoc(userRef);
       if (userSnap.exists()) {
         const usersList = userSnap.data().items || [];
         const uIdx = usersList.findIndex(u => u.id === userId);
-        if (uIdx !== -1) {
-          const key = `homework_${hw.id}`;
-          if (!usersList[uIdx].openAccess) usersList[uIdx].openAccess = {};
-          if (!usersList[uIdx].closedItems) usersList[uIdx].closedItems = {};
+        const key = `homework_${hw.id}`;
+        if (uIdx !== -1 && usersList[uIdx].openAccess && usersList[uIdx].openAccess[key]) {
           delete usersList[uIdx].openAccess[key];
-          usersList[uIdx].closedItems[key] = {
-            type: 'homework', itemId: hw.id,
-            closedAt: new Date().toISOString(),
-            closedBy: 'auto_after_submit', autoClosed: true
-          };
           await setDoc(userRef, { items: usersList, updatedAt: serverTimestamp() });
         }
       }
