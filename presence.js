@@ -18,7 +18,7 @@ const firebaseConfig = {
 };
 
 const SHARDS = 10;                 // يجب أن يطابق لوحة المستخدمين
-const REFRESH_MS = 5 * 60 * 1000;  // أقصى تكرار لإعادة كتابة "متصل" أثناء نشاط حقيقي — ليس مؤقّتًا
+const HEARTBEAT_MS = 5 * 60 * 1000; // نبضة كل 5 دقائق أثناء ظهور التبويب فقط (12/ساعة بدل 144)
 const app = initializeApp(firebaseConfig, 'meezan-presence');
 const db = getFirestore(app);
 
@@ -68,11 +68,11 @@ function offlineBeacon() {
   } catch (e) {}
 }
 
-// "متصل" يُكتب عند حدث حقيقي: فتح الصفحة، رجوع التبويب، أو نشاط بعد مرور REFRESH_MS
+// "متصل" يُكتب عند حدث حقيقي: فتح الصفحة، رجوع التبويب، أو نشاط بعد مرور HEARTBEAT_MS
 function markOnline(force) {
   if (!isActive() || !identity()) return;
   const now = Date.now();
-  if (!force && lastState === true && now - lastSentAt < REFRESH_MS) return;
+  if (!force && lastState === true && now - lastSentAt < HEARTBEAT_MS) return;
   lastSentAt = now;
   lastState = true;
   send(true);
@@ -86,7 +86,7 @@ function markOffline() {
   offlineBeacon();
 }
 
-// نشاط المستخدم الحقيقي (نقرة، كتابة، تمرير) يجدد "متصل" بحد أقصى مرة كل REFRESH_MS
+// نشاط المستخدم الحقيقي (نقرة، كتابة، تمرير) يجدد "متصل" بحد أقصى مرة كل HEARTBEAT_MS
 const onActivity = () => markOnline(false);
 
 document.addEventListener('visibilitychange', () => {
@@ -100,5 +100,8 @@ window.addEventListener('online', () => markOnline(true));
 window.addEventListener('offline', markOffline);
 ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) =>
   window.addEventListener(ev, onActivity, { passive: true }));
+
+// نبضة كل 5 دقائق — تعمل فقط والتبويب ظاهر، وتتوقف فعليًا وهو في الخلفية
+setInterval(() => { if (isActive()) markOnline(true); }, HEARTBEAT_MS);
 
 markOnline(true);
