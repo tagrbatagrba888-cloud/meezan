@@ -1,5 +1,5 @@
 // ============================================================
-// 🟢 حالة الاتصال — ضعه في كل صفحات المستخدم:
+// 🟢 حالة الاتصال — تُكتب على الأحداث فقط، بدون أي مؤقّت:
 // <script type="module" src="presence.js"></script>
 // متصل = المستخدم داخل الموقع والتبويب ظاهر أمامه
 // غير متصل = غادر الموقع / أغلق التبويب / التبويب في الخلفية / سجّل خروج
@@ -17,23 +17,25 @@ const firebaseConfig = {
   measurementId: "G-8FZGTC779Y"
 };
 
-const SHARDS = 10;          // يجب أن يطابق لوحة المستخدمين
-const BEAT_MS = 25000;      // نبضة كل 25 ثانية
+const SHARDS = 10;                 // يجب أن يطابق لوحة المستخدمين
+const REFRESH_MS = 5 * 60 * 1000;  // أقصى تكرار لإعادة كتابة "متصل" أثناء نشاط حقيقي — ليس مؤقّتًا
 const app = initializeApp(firebaseConfig, 'meezan-presence');
 const db = getFirestore(app);
 
 const S = sessionStorage;
 const shardOf = (id) => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % SHARDS; };
 
-let timer = null;
-let lastState = null;
+let lastState = null;   // true = آخر ما كتبناه "متصل"، false = "غير متصل"
+let lastSentAt = 0;     // وقت آخر كتابة "متصل"
+let meCached = null;    // نحفظ الهوية عند أول قراءة، حتى يُكتب "غير متصل" لو مُسح التخزين قبل الخروج
 
 function identity() {
   if (S.getItem('meezan_logged_in') !== 'true') return null;
   const id = S.getItem('meezan_user_id');
   const role = S.getItem('meezan_role') || 'student';
   if (!id || role === 'admin' || role === 'guest') return null;
-  return { id, col: role === 'teacher' ? 'teachers' : 'users' };
+  meCached = { id, col: role === 'teacher' ? 'teachers' : 'users' };
+  return meCached;
 }
 
 function send(on) {
@@ -46,36 +48,57 @@ function send(on) {
 
 function isActive() { return !document.hidden; }
 
-function beat() {
-  if (!isActive()) return;
-  if (!send(true)) stop();
+// كتابة "غير متصل" مضمونة أثناء الإغلاق: نفس أسلوب صفحة الرسائل (keepalive)
+function offlineBeacon() {
+  const me = identity() || meCached;
+  if (!me) return;
+  const key = '`u_' + me.id + '`';
+  const path = 'projects/qanon-c716d/databases/(default)/documents/' + me.col + '/presence_' + shardOf(me.id);
+  try {
+    fetch('https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents:commit?key=AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ writes: [{
+        update: { name: path, fields: { ['u_' + me.id]: { mapValue: { fields: { on: { booleanValue: false } } } } } },
+        updateMask: { fieldPaths: [key + '.on'] },
+        updateTransforms: [{ fieldPath: key + '.t', setToServerValue: 'REQUEST_TIME' }]
+      }] })
+    });
+  } catch (e) {}
 }
 
-function start() {
-  if (timer || !identity()) return;
-  beat();
-  timer = setInterval(beat, BEAT_MS);
+// "متصل" يُكتب عند حدث حقيقي: فتح الصفحة، رجوع التبويب، أو نشاط بعد مرور REFRESH_MS
+function markOnline(force) {
+  if (!isActive() || !identity()) return;
+  const now = Date.now();
+  if (!force && lastState === true && now - lastSentAt < REFRESH_MS) return;
+  lastSentAt = now;
+  lastState = true;
+  send(true);
 }
 
-function stop() {
-  clearInterval(timer); timer = null;
+// "غير متصل" يُكتب مرة واحدة عند كل انتقال، لا في كل مرة
+function markOffline() {
+  if (lastState === false) return;
+  lastState = false;
+  send(false);
+  offlineBeacon();
 }
 
-function goOffline() {
-  stop();
-  if (lastState !== false) { send(false); lastState = false; }
-}
+// نشاط المستخدم الحقيقي (نقرة، كتابة، تمرير) يجدد "متصل" بحد أقصى مرة كل REFRESH_MS
+const onActivity = () => markOnline(false);
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) goOffline();
-  else { lastState = true; start(); }
+  if (document.hidden) markOffline(); else markOnline(true);
 });
-window.addEventListener('pagehide', goOffline);
-window.addEventListener('beforeunload', goOffline);
-window.addEventListener('online', () => { if (isActive()) { lastState = true; start(); } });
-window.addEventListener('offline', stop);
+window.addEventListener('pagehide', markOffline);
+window.addEventListener('beforeunload', markOffline);
+window.addEventListener('pageshow', () => markOnline(true));
+window.addEventListener('focus', () => markOnline(false));
+window.addEventListener('online', () => markOnline(true));
+window.addEventListener('offline', markOffline);
+['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) =>
+  window.addEventListener(ev, onActivity, { passive: true }));
 
-// بعد تسجيل الدخول/الخروج من نفس التبويب
-setInterval(() => { if (!identity()) { if (timer) goOffline(); } else if (!timer && isActive()) start(); }, 5000);
-
-if (isActive()) { lastState = true; start(); }
+markOnline(true);
