@@ -2414,6 +2414,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { mirrorUserShard } from './users-shards.js';
 import {
   getFirestore, doc, collection, onSnapshot, setDoc, getDoc, getDocFromServer, deleteDoc, updateDoc, FieldPath, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -3655,6 +3656,7 @@ function showAddressGate(user, role, needAddr, needGender) {
         if (idx === -1) throw new Error('الحساب غير موجود');
         items[idx] = { ...items[idx], ...v, selfFillAddress: false, updatedAt: new Date().toISOString() };
         await setDoc(ref, { items, updatedAt: serverTimestamp() });
+        mirrorUserShard(db, col, items, items[idx] && items[idx].username).catch(() => {});
         __lastGateUser = items[idx];
       }
     } catch (e) {
@@ -3857,7 +3859,12 @@ function getSwReg() {
 
 let __pushBusy = false, __pushLastCheck = 0;
 const __pushMute = () => (localStorage.getItem('meezan_mute_until') === 'forever' ? 9999999999999 : Number(localStorage.getItem('meezan_mute_until') || 0));
-const __pushWrite = (token) => setDoc(doc(db, 'push_tokens', token), { userId: currentUserId, role: currentRole, updatedAt: serverTimestamp(), muteUntil: __pushMute() });
+const __pushSig = (token) => [token, currentUserId, currentRole, __pushMute()].join('|');
+const __pushWrite = (token) => {
+  // Remember what we just wrote so the 30-minute check does not rewrite an unchanged binding.
+  try { localStorage.setItem('meezan_push_sig', __pushSig(token)); } catch (e) {}
+  return setDoc(doc(db, 'push_tokens', token), { userId: currentUserId, role: currentRole, updatedAt: serverTimestamp(), muteUntil: __pushMute() });
+};
 async function registerPushToken(force) {
   // تسجيل صامت في الكونسول فقط
   const dbg = (m) => { console.log('push debug:', m); }; // صامت: لا تظهر أي رسائل للمستخدم
@@ -3872,7 +3879,7 @@ async function registerPushToken(force) {
     if (VAPID_KEY.startsWith('PUT_')) return dbg('مفتاح VAPID لم يُضبط');
     // ⚡ مسار سريع: عندنا توكن محفوظ من قبل → نسجّله فوراً بدون انتظار أي شيء
     const cached = localStorage.getItem('meezan_fcm_token');
-    if (cached) __pushWrite(cached).catch(() => {});
+    if (cached && localStorage.getItem('meezan_push_sig') !== __pushSig(cached)) __pushWrite(cached).catch(() => {});
     // ثم المسار الكامل (يتحقق من التوكن الحالي ويحدّثه لو تغيّر)
     const { getMessaging, getToken, isSupported } = await loadMessaging();
     if (!(await isSupported())) return dbg('Firebase Messaging غير مدعوم في هذا المتصفح');
@@ -3880,7 +3887,7 @@ async function registerPushToken(force) {
     const token = await getToken(getMessaging(app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
     if (!token) return dbg('لم يتم الحصول على token');
     localStorage.setItem('meezan_fcm_token', token);
-    if (token !== cached || force) {
+    if (token !== cached || force || localStorage.getItem('meezan_push_sig') !== __pushSig(token)) {
       await __pushWrite(token);   // الجهاز (token) يرتبط بحساب واحد فقط: آخر حساب سجّل دخول عليه
       if (cached && cached !== token) deleteDoc(doc(db, 'push_tokens', cached)).catch(() => {});
     }

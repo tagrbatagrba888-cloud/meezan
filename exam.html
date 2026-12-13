@@ -3632,6 +3632,8 @@ async function doSubmit(reason = 'manual') {
       items,
       updatedAt: serverTimestamp()
     });
+    // staged split: one document per submission (nothing reads it yet)
+    setDoc(doc(db, 'exam_subs', `${exam.id}__${userId}`), { ...subData, updatedAt: new Date().toISOString() }).catch(() => {});
 
     // ✅ user_access: امسح openAccess وأضف closedItems
     try {
@@ -3665,18 +3667,23 @@ async function doSubmit(reason = 'manual') {
       console.error('auto-close user_access error:', e);
     }
 
-    // fallback: users/all — clears a stale openAccess entry only (reopen detection reads it).
-    // closedItems is not written here any more: user_access/{uid} owns it, and writing it into
-    // this document grew it by ~113 bytes per exam, against Firestore's 1 MiB document cap.
+    // fallback: users/all
     try {
       const userRef = doc(db, 'users', 'all');
       const userSnap = await getDoc(userRef);
       if (userSnap.exists()) {
         const usersList = userSnap.data().items || [];
         const uIdx = usersList.findIndex(u => u.id === userId);
-        const key = `exam_${exam.id}`;
-        if (uIdx !== -1 && usersList[uIdx].openAccess && usersList[uIdx].openAccess[key]) {
+        if (uIdx !== -1) {
+          const key = `exam_${exam.id}`;
+          if (!usersList[uIdx].openAccess) usersList[uIdx].openAccess = {};
+          if (!usersList[uIdx].closedItems) usersList[uIdx].closedItems = {};
           delete usersList[uIdx].openAccess[key];
+          usersList[uIdx].closedItems[key] = {
+            type: 'exam', itemId: exam.id,
+            closedAt: new Date().toISOString(),
+            closedBy: 'auto_after_submit', autoClosed: true
+          };
           await setDoc(userRef, { items: usersList, updatedAt: serverTimestamp() });
         }
       }
@@ -4171,6 +4178,8 @@ async function forceKickCurrent(type) {
     else items.push(subData);
 
     await setDoc(ref, { items, updatedAt: serverTimestamp() });
+    // staged split: one document per submission (nothing reads it yet)
+    setDoc(doc(db, 'exam_subs', `${exam.id}__${userId}`), { ...subData, updatedAt: new Date().toISOString() }).catch(() => {});
 
     if (!mySubs) mySubs = {};
     mySubs[exam.id] = subData;

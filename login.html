@@ -1433,6 +1433,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { mirrorUserShard } from './users-shards.js';
 import { 
   getFirestore, doc, onSnapshot, setDoc, getDoc, updateDoc, arrayUnion, serverTimestamp,
   collection, getDocs, query, where, writeBatch, connectFirestoreEmulator
@@ -2936,6 +2937,9 @@ $('loginForm').addEventListener('submit', async (e) => {
 
     showSuccess(`مرحباً ${user.fullName || username}! جاري التوجيه...`);
 
+    // ⚡ markUserOnline في الخلفية (لا يعطّل التوجيه)
+    markUserOnline(collectionName, user.id);
+
     goHomeAfterPush(user, currentLoginRole, 400);
 
   } catch (err) {
@@ -3099,6 +3103,8 @@ $('registerForm').addEventListener('submit', async (e) => {
         updatedAt: serverTimestamp()
       }), 10000, 'تأخّر الاتصال أثناء حفظ الحساب');
     }
+    // staged split: keep this user's shard in step with the array (nothing reads it yet)
+    mirrorUserShard(db, collectionName, items, username).catch(() => {});
 
     // ✅ حفظ الجلسة
     saveSession(newUser, currentRegRole, username);
@@ -3188,6 +3194,7 @@ async function handleGoogleAuth(mode) {
             }
           }
           saveSession(otherUser, otherRole, otherUser.username);
+          markUserOnline(otherCollection, otherUser.id);
           showSuccess(`مرحباً ${otherUser.fullName || otherUser.username}! جاري التوجيه...`);
           goHomeAfterPush(otherUser, otherRole, 400);
           return;
@@ -3224,10 +3231,12 @@ async function handleGoogleAuth(mode) {
             items,
             updatedAt: serverTimestamp()
           }).catch(() => {});
+          mirrorUserShard(db, collectionName, items, existing.username).catch(() => {});
         }
       }
 
       saveSession(existing, role, existing.username);
+      markUserOnline(collectionName, existing.id);
 
       showSuccess(`مرحباً ${existing.fullName || existing.username}! جاري التوجيه...`);
       goHomeAfterPush(existing, role, 400);
@@ -3456,6 +3465,8 @@ $('googleDataSave').addEventListener('click', async () => {
         updatedAt: serverTimestamp()
       }), 10000, 'تأخّر الاتصال أثناء حفظ الحساب');
     }
+    // staged split: keep this user's shard in step with the array (nothing reads it yet)
+    mirrorUserShard(db, collectionName, items, username).catch(() => {});
 
     $('googleDataModal').classList.remove('show');
 
