@@ -347,7 +347,7 @@ window.addEventListener('pagehide',()=>{const c=ctx;if(c&&c.k==='pvp'&&c.me&&c.g
 const LEFT_GRACE=12e4,STALE=2e4;
 function pres(c){const o=c.me==='w'?'b':'w',g=c.g,b=$('lb');let end=null;
  if(g['left'+o])end=g['left'+o]+LEFT_GRACE;
- else{const h=g['hb'+o]||g.lt||0;if(h&&Date.now()-h>STALE)end=h+STALE+LEFT_GRACE}
+
  if(!end){if(b)b.style.display='none';return}
  const left=end-Date.now();
  if(left<=0){if(!c.pr){c.pr=1;updateDoc(doc(db,'chess_games',c.id),{status:'ended',res:c.me,why:'انسحاب الخصم (خرج من المباراة)'}).catch(()=>{})}return}
@@ -467,9 +467,8 @@ function restore(){let o={};try{o=JSON.parse(SAVED||'{}')}catch(e){}
  if(o.k!=='pvp'&&!ctx)show(tab)}
 function renderChat(){const c=ctx,e=$('cl');if(!e||!c.g)return;e.innerHTML=(c.g.chat||[]).map(x=>`<div class="cm ${x.u===uid?'me':''}">${x.u===uid?'':'<b>'+esc(x.n)+': </b>'}${esc(x.t)}</div>`).join('')||'<div class="empty">ابدأ الحديث مع خصمك</div>';e.scrollTop=e.scrollHeight}
 function sendChat(){const i=$('ci'),t=i.value.trim().slice(0,200);if(!t||!ctx||ctx.k!=='pvp'||!ctx.me)return;i.value='';updateDoc(doc(db,'chess_games',ctx.id),{chat:arrayUnion({u:uid,n:name,t,ts:Date.now()})}).catch(()=>{})}
-setInterval(()=>{const c=ctx;if(c&&c.k==='pvp'&&c.me&&c.g&&c.g.status==='active'&&!c.over)updateDoc(doc(db,'chess_games',c.id),{['hb'+c.me]:Date.now()}).catch(()=>{})},1e4);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ci')sendChat()});
-function busy(){const old=g=>Date.now()-(g.ts||0)>(g.status==='waiting'?6e4:3e5),a=mine.find(g=>g.status==='active');
+function busy(){const old=g=>Date.now()-(g.ts||0)>(g.status==='waiting'?9e5:3e5),a=mine.find(g=>g.status==='active');
  if(a){tell('عندك مباراة شغالة، لازم تنهيها الأول (فوز أو خسارة أو انسحاب)');openGame(a.id);return 1}
  mine.filter(g=>(g.status==='waiting'||g.status==='invited')&&old(g)).forEach(g=>deleteDoc(doc(db,'chess_games',g.id)).catch(()=>{}));
  const w=mine.find(g=>(g.status==='waiting'||g.status==='invited')&&!old(g));if(w){openGame(w.id);return 1}return 0}
@@ -508,7 +507,7 @@ function openGame(id){if(unsub)unsub();clearInterval(hb);
   if(g.status==='waiting'||g.status==='invited'){
    ctx={k:'pvp',id,me,g,wait:1};document.body.classList.remove('gm');$('tabs').style.display='none';
    $('v').innerHTML=`<div class="card" style="text-align:center"><div class="spin"></div><h3>${g.status==='invited'?'في انتظار قبول '+esc(g.b.name)+'…':'جاري البحث عن خصم…'}</h3><div class="stt" style="min-height:30px">⏱ ${tcl(g.tc)}</div><button class="sm red" data-a="cancel" data-id="${id}">إلغاء</button></div>`;
-   hb=setInterval(()=>{if(!ctx||ctx.id!==id)return clearInterval(hb);updateDoc(doc(db,'chess_games',id),{ts:Date.now()}).catch(()=>{})},2e4);return}
+   return}
   if(!ctx||ctx.k!=='pvp'||ctx.id!==id||ctx.wait){
    shell(`${g.w.name} ⚔ ${g.b.name}`,`${me?'<button class="sm gray" data-a="tko">طلب تراجع</button><button class="sm gray" data-a="drawo">عرض تعادل</button><button class="sm red" data-a="resign">استسلام</button>':''}<button class="sm gray" data-a="flip">قلب</button>`,{k:'pvp',id,me,flip:me==='b',names:{w:g.w.name,b:g.b.name}});
    if(me&&g.status==='active')updateDoc(doc(db,'chess_games',id),{['hb'+me]:Date.now(),['left'+me]:null}).catch(()=>{})}
