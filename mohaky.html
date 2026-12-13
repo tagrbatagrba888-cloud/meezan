@@ -284,7 +284,7 @@ function presence(now){if(!online||!db||!G)return;const p=pl.position,mv=!IN&&Ma
  db.collection('gamePresence').doc(pid).set({name:G.name,gender:G.gender,x:+lpx.toFixed(2),z:+lpz.toFixed(2),in:IN,t:Date.now()}).catch(()=>{})}
 function goOnline(){if(!db){toast('مفيش اتصال بالسيرفر، هتلعب أوفلاين');online=false;return}online=true;lin='?';lastPW=0;
  unsubP&&unsubP();unsubP=db.collection('gamePresence').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(id===pid)return;if(c.type==='removed')remDel(id);else{const v=c.doc.data();if(!REM[id]&&Math.abs(Date.now()-(v.t||0))>90000)return;remUpd(id,v)}})},()=>{});
- unsubC&&unsubC();unsubC=db.collection('gameChat').where('to','==',pid).onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type!=='added')return;const m=c.doc.data();c.doc.ref.delete().catch(()=>{});if(Date.now()-(m.at||0)<180000)incoming(m)})},()=>{});hud()}
+ unsubC&&unsubC();unsubC=db.collection('gameChat').where('to','==',pid).onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type!=='added')return;const m=c.doc.data();if(Date.now()-(m.at||0)>180000)c.doc.ref.delete().catch(()=>{});if(Date.now()-(m.at||0)<180000)incoming(m)})},()=>{});hud()}
 function goOffline(){online=false;unsubP&&unsubP();unsubC&&unsubC();unsubP=unsubC=null;Object.keys(REM).forEach(remDel);if(db)db.collection('gamePresence').doc(pid).delete().catch(()=>{})}
 setInterval(()=>{const n=Date.now();for(const id in REM)if(n-REM[id].rec>25000)remDel(id)},3000);
 /* ---------- chat ---------- */

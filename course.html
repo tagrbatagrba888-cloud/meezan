@@ -1369,7 +1369,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { 
-  getFirestore, doc, onSnapshot, setDoc, getDoc, serverTimestamp
+  getFirestore, doc, onSnapshot, setDoc, getDoc, serverTimestamp, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -2070,40 +2070,49 @@ $('codeSubmit').addEventListener('click', async () => {
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحقق...';
 
   try {
-    const codesSnap = await getDoc(doc(db, 'payment_codes', 'all'));
-    if (!codesSnap.exists()) throw new Error('لم يتم العثور على الأكواد');
+    // Claim inside a transaction: two students submitting the same code at the same
+    // moment used to both pass the check and both get the course.
+    let claimedCode = '';
+    await runTransaction(db, async (tx) => {
+      const ref = doc(db, 'payment_codes', 'all');
+      const codesSnap = await tx.get(ref);
+      if (!codesSnap.exists()) throw new Error('لم يتم العثور على الأكواد');
 
-    const allCodes = codesSnap.data().items || [];
-    const foundCode = allCodes.find(c =>
-      (c.code || '').toUpperCase() === code &&
-      c.courseId === pendingCourse.id
-    );
+      const allCodes = codesSnap.data().items || [];
+      const idx = allCodes.findIndex(c =>
+        (c.code || '').toUpperCase() === code &&
+        c.courseId === pendingCourse.id
+      );
 
-    if (!foundCode) {
-      throw new Error('الكود غير صحيح أو لا يخص هذا الكورس');
-    }
+      if (idx === -1) {
+        throw new Error('الكود غير صحيح أو لا يخص هذا الكورس');
+      }
 
-    if (foundCode.userId && foundCode.userId !== userId) {
-      throw new Error('هذا الكود مخصص لمستخدم آخر');
-    }
+      const foundCode = allCodes[idx];
 
-    if (foundCode.used) {
-      throw new Error('هذا الكود مستخدم بالفعل');
-    }
+      if (foundCode.userId && foundCode.userId !== userId) {
+        throw new Error('هذا الكود مخصص لمستخدم آخر');
+      }
 
-    if (foundCode.disabled) {
-      throw new Error('هذا الكود معطّل');
-    }
+      if (foundCode.used) {
+        throw new Error('هذا الكود مستخدم بالفعل');
+      }
 
-    const updatedCodes = allCodes.map(c =>
-      c.id === foundCode.id
-        ? { ...c, used: true, usedAt: new Date().toISOString(), userId, userName }
-        : c
-    );
+      if (foundCode.disabled) {
+        throw new Error('هذا الكود معطّل');
+      }
 
-    await setDoc(doc(db, 'payment_codes', 'all'), {
-      items: updatedCodes,
-      updatedAt: serverTimestamp()
+      const updatedCodes = allCodes.map((c, i) =>
+        i === idx
+          ? { ...c, used: true, usedAt: new Date().toISOString(), userId, userName }
+          : c
+      );
+
+      tx.set(ref, {
+        items: updatedCodes,
+        updatedAt: serverTimestamp()
+      });
+      claimedCode = foundCode.code || code;
     });
 
     await doEnroll(pendingCourse);

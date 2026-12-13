@@ -2936,9 +2936,6 @@ $('loginForm').addEventListener('submit', async (e) => {
 
     showSuccess(`مرحباً ${user.fullName || username}! جاري التوجيه...`);
 
-    // ⚡ markUserOnline في الخلفية (لا يعطّل التوجيه)
-    markUserOnline(collectionName, user.id);
-
     goHomeAfterPush(user, currentLoginRole, 400);
 
   } catch (err) {
@@ -3191,7 +3188,6 @@ async function handleGoogleAuth(mode) {
             }
           }
           saveSession(otherUser, otherRole, otherUser.username);
-          markUserOnline(otherCollection, otherUser.id);
           showSuccess(`مرحباً ${otherUser.fullName || otherUser.username}! جاري التوجيه...`);
           goHomeAfterPush(otherUser, otherRole, 400);
           return;
@@ -3232,7 +3228,6 @@ async function handleGoogleAuth(mode) {
       }
 
       saveSession(existing, role, existing.username);
-      markUserOnline(collectionName, existing.id);
 
       showSuccess(`مرحباً ${existing.fullName || existing.username}! جاري التوجيه...`);
       goHomeAfterPush(existing, role, 400);
