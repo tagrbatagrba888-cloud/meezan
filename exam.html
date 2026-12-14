@@ -2060,7 +2060,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { 
-  getFirestore, doc, onSnapshot, setDoc, getDoc, serverTimestamp, updateDoc, deleteField
+  getFirestore, doc, onSnapshot, setDoc, getDoc, serverTimestamp, updateDoc, deleteField, collection, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -3920,20 +3920,29 @@ function startExamsListener() {
 }
 
 function startSubsListener() {
-  onSnapshot(doc(db, 'exam_subs', 'all'), (snap) => {
-    mySubs = {};
-    if (snap.exists()) {
-      const items = snap.data().items || [];
-      items.forEach(sub => {
-        if (sub.userId === userId) {
-          mySubs[sub.examId] = sub;
-        }
+  // أول قراءة من المستند القديم مرة واحدة، حتى لا يختفي تسليم سُجّل قبل المستندات الفردية
+  (async () => {
+    try {
+      const seed = await getDoc(doc(db, 'exam_subs', 'all'));
+      const items = seed.exists() ? (seed.data().items || []) : [];
+      items.forEach((sub) => {
+        if (sub && sub.userId === userId && sub.examId && !(sub.examId in legacySubs)) legacySubs[sub.examId] = sub;
       });
-    }
+      mySubs = { ...legacySubs, ...liveSubs };
+      saveCache(CACHE_KEYS.examSubs, mySubs);
+      scheduleRender();
+    } catch (e) { console.log('subs seed error:', e.message); }
+  })();
+  // ثم نتابع مستندات هذا الطالب فقط، بدل قراءة مصفوفة كل الطلبة مع كل تسليم
+  onSnapshot(query(collection(db, 'exam_subs'), where('userId', '==', userId)), (qs) => {
+    liveSubs = {};
+    qs.forEach((d) => { const sub = d.data(); if (sub && sub.examId) liveSubs[sub.examId] = sub; });
+    mySubs = { ...legacySubs, ...liveSubs };
     saveCache(CACHE_KEYS.examSubs, mySubs);
     scheduleRender();
   }, (err) => console.log('subs error:', err.message));
 }
+let legacySubs = {}, liveSubs = {};
 
 function startUserAccessListener() {
   if (!userId) return;
