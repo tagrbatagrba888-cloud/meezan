@@ -25,8 +25,10 @@ const db = getFirestore(app);
 const S = sessionStorage;
 const shardOf = (id) => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % SHARDS; };
 
+const AT_KEY = 'meezan_presence_at';   // وقت آخر كتابة "متصل"، يبقى مع التبويب بين الصفحات
+const NAV_KEY = 'meezan_nav_at';        // وقت آخر انتقال داخلي في نفس التبويب
 let lastState = null;   // true = آخر ما كتبناه "متصل"، false = "غير متصل"
-let lastSentAt = 0;     // وقت آخر كتابة "متصل"
+let lastSentAt = Number(S.getItem(AT_KEY) || 0);   // وقت آخر كتابة "متصل"، من الصفحة السابقة إن وُجدت
 let meCached = null;    // نحفظ الهوية عند أول قراءة، حتى يُكتب "غير متصل" لو مُسح التخزين قبل الخروج
 
 function identity() {
@@ -47,6 +49,19 @@ function send(on) {
 }
 
 function isActive() { return !document.hidden; }
+
+// الانتقال لصفحة أخرى داخل نفس الموقع ليس خروجًا: نعلّمه حتى لا نكتب "غير متصل" ثم "متصل" من جديد
+function flagNav() { try { S.setItem(NAV_KEY, String(Date.now())); } catch (e) {} }
+function navPending() { return Date.now() - Number(S.getItem(NAV_KEY) || 0) < 5000; }
+document.addEventListener('click', (e) => {
+  const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+  if (!a || a.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (a.target && a.target !== '_self') return;
+  const href = a.getAttribute('href') || '';
+  if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0) return;
+  try { if (new URL(a.href, location.href).origin === location.origin) flagNav(); } catch (err) {}
+}, true);
+document.addEventListener('submit', (e) => { if (!e.defaultPrevented) flagNav(); }, true);
 
 // كتابة "غير متصل" مضمونة أثناء الإغلاق: نفس أسلوب صفحة الرسائل (keepalive)
 function offlineBeacon() {
@@ -73,14 +88,18 @@ function markOnline(force) {
   if (!isActive() || !identity()) return;
   const now = Date.now();
   if (!force && lastState === true && now - lastSentAt < HEARTBEAT_MS) return;
+  // وصلنا من صفحة أخرى في نفس التبويب وهي كتبت "متصل" قبل أقل من نبضة: السجل ما زال طازجًا
+  if (navPending() && now - lastSentAt < HEARTBEAT_MS) { lastState = true; return; }
   lastSentAt = now;
   lastState = true;
+  try { S.setItem(AT_KEY, String(now)); } catch (e) {}
   send(true);
 }
 
 // "غير متصل" يُكتب مرة واحدة عند كل انتقال، لا في كل مرة
 function markOffline() {
   if (lastState === false) return;
+  if (navPending()) { lastState = false; return; }   // انتقال داخلي: الصفحة التالية تكتب الحالة
   lastState = false;
   send(false);
   offlineBeacon();
