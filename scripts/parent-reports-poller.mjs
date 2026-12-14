@@ -20,7 +20,9 @@ try{
  }
  await db.doc('parent_reports_meta/heartbeat').set({status:'ok',completedAt:Date.now(),mode:dispatch?'email':'stage-only',result,delivery},{merge:true});
  console.log(JSON.stringify({result,delivery}));process.exit(0);
-}catch{
- if(db)await db.doc('parent_reports_meta/heartbeat').set({status:'error',completedAt:Date.now(),error:'parent_job_failed'},{merge:true}).catch(()=>{});
+}catch(err){
+ const reason=String((err&&err.message)||err||'unknown').slice(0,300);
+ if(db)await db.doc('parent_reports_meta/heartbeat').set({status:'error',completedAt:Date.now(),error:'parent_job_failed',reason},{merge:true}).catch(()=>{});
+ console.error('Parent job failed:', reason);
  console.error('Parent job stopped. Inspect parent job states before any retry.');process.exit(1);
 }
