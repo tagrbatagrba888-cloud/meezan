@@ -279,8 +279,11 @@ function remDel(id){const r=REM[id];if(!r)return;out.remove(r.g);delete REM[id];
 function remStep(dt){const px=pl.position.x,pz=pl.position.z,k=1-Math.exp(-dt*7);for(const id in REM){const r=REM[id],dx=r.tx-r.x,dz=r.tz-r.z,dd=Math.hypot(dx,dz),mv=dd>.08;
  if(dd>40){r.x=r.tx;r.z=r.tz}else{r.x+=dx*k;r.z+=dz*k}if(mv)r.ry=Math.atan2(dx,dz);
  r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.ry;const d=Math.hypot(r.x-px,r.z-pz);r.g.visible=!r.inside&&d<120;r.lb.visible=d<18;if(r.g.visible)animP(r,dt,mv,d)}}
+const ROOM_SOFT=8;      // حتى هذا العدد من اللاعبين تبقى النبضة كما هي
+const MOVE_MS_SLOW=2000; // فوقه نبطّأ نبضة الحركة، والانتربوليشين الموجود بينعّم الحركة
 function presence(now){if(!online||!db||!G)return;const p=pl.position,mv=!IN&&Math.hypot(p.x-lpx,p.z-lpz)>.4,chg=IN!==lin;
- if(!chg&&now-lastPW<(mv?800:8000))return;lastPW=now;lin=IN;if(!IN){lpx=p.x;lpz=p.z}
+ const moveMs=(Object.keys(REM).length+1)>ROOM_SOFT?MOVE_MS_SLOW:800;
+ if(!chg&&now-lastPW<(mv?moveMs:8000))return;lastPW=now;lin=IN;if(!IN){lpx=p.x;lpz=p.z}
  db.collection('gamePresence').doc(pid).set({name:G.name,gender:G.gender,x:+lpx.toFixed(2),z:+lpz.toFixed(2),in:IN,t:Date.now()}).catch(()=>{})}
 function goOnline(){if(!db){toast('مفيش اتصال بالسيرفر، هتلعب أوفلاين');online=false;return}online=true;lin='?';lastPW=0;
  unsubP&&unsubP();unsubP=db.collection('gamePresence').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(id===pid)return;if(c.type==='removed')remDel(id);else{const v=c.doc.data();if(!REM[id]&&Math.abs(Date.now()-(v.t||0))>90000)return;remUpd(id,v)}})},()=>{});
