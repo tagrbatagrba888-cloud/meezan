@@ -3058,7 +3058,6 @@ $('registerForm').addEventListener('submit', async (e) => {
       isDisabled: false,
       disableUntil: null,
       disableReason: '',
-      isOnline: true,
       lastSeen: now,
       createdAt: now,
       updatedAt: now
@@ -3066,7 +3065,6 @@ $('registerForm').addEventListener('submit', async (e) => {
 
     // 📝 وضع طلبات الإنشاء مفعّل: نحفظ الطلب فقط بدون إنشاء الحساب أو تسجيل الدخول
     if (approvalOn) {
-      newUser.isOnline = false;
       newUser.lastSeen = null;
       await submitSignupRequest(currentRegRole, newUser);
       $('registerForm').reset();
@@ -3425,14 +3423,12 @@ $('googleDataSave').addEventListener('click', async () => {
       isDisabled: false,
       disableUntil: null,
       disableReason: '',
-      isOnline: true,
       lastSeen: now,
       createdAt: now,
       updatedAt: now
     };
 
     if (approvalOn) {
-      newUser.isOnline = false;
       newUser.lastSeen = null;
       await submitSignupRequest(role, newUser);
       $('googleDataModal').classList.remove('show');
@@ -3542,24 +3538,10 @@ function saveSession(user, role, username) {
 // ============================================================
 // 🟢 تحديث حالة الاتصال — سريع (بدون await في المسار الحرج)
 // ============================================================
-async function markUserOnline(collectionName, userId) {
-  try {
-    const snap = await getDoc(doc(db, collectionName, 'all'));
-    if (!snap.exists()) return;
-    const items = snap.data().items || [];
-    const idx = items.findIndex(u => u.id === userId);
-    if (idx === -1) return;
-    items[idx].isOnline = true;
-    items[idx].lastSeen = new Date().toISOString();
-    setUsersToMemory(collectionName, items);
-    await setDoc(doc(db, collectionName, 'all'), {
-      items,
-      updatedAt: serverTimestamp()
-    });
-  } catch (e) {
-    console.log('mark online error:', e.message);
-  }
-}
+// كان هذا يقرأ مصفوفة كل المستخدمين ويعيد كتابتها عند كل تسجيل دخول ليضع isOnline،
+// والحقل لا يقرأه أي صفحة، وكل كتابة لـ users/all يقرأها كل طالب متصل من جديد.
+// صار دالة فارغة حتى لا تتغير مواضع النداء.
+async function markUserOnline(collectionName, userId) { return; }
 
 // ============================================================
 // 🧹 تنظيف الحقول
