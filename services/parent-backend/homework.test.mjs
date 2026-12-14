@@ -1,4 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {homeworkEvents} from './homework.mjs';
+import {homeworkWindowOpen} from './homework-window.mjs';
 const start=Date.parse('2026-11-21T10:00:00Z');
 const base={homework:{id:'H1',name:'واجب',status:'published',publishedAt:'2026-11-21T10:00:00Z',grade:'G1'},student:{id:'S1',status:'approved',grade:'G1'},submissions:[],now:start+3*86400000};
 test('unresolved delay never chooses one or two days',()=>{const e=homeworkEvents({...base,reminderDelayDays:null});assert.deepEqual(e.map(x=>x.type),['homework-published']);});
@@ -28,4 +29,15 @@ test('draft creation date is not silently used as publication date',()=>{
 });
 test('event IDs stable across reruns; correction does not make duplicate reminder',()=>{
  const a=homeworkEvents({...base,reminderDelayDays:1});const b=homeworkEvents({...base,reminderDelayDays:2});assert.equal(a[1].key,b[1].key);
+});
+
+
+test('homework event window closes three days after first observation',()=>{
+ const day=86400000, obs=Date.parse('2026-11-21T10:00:00Z');
+ assert.equal(homeworkWindowOpen({observedAt:obs},obs+3600000),true);
+ assert.equal(homeworkWindowOpen({observedAt:obs},obs+2*day),true);
+ assert.equal(homeworkWindowOpen({observedAt:obs},obs+3*day),true);
+ assert.equal(homeworkWindowOpen({observedAt:obs},obs+3*day+1),false);
+ assert.equal(homeworkWindowOpen(null,obs),false);
+ assert.equal(homeworkWindowOpen({},obs),false);
 });

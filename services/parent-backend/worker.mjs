@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {reportSettings,settingsDocument} from './settings.mjs';
 import {stageResult} from './reports.mjs';
 import {homeworkEvents,stageHomeworkNotice} from './homework.mjs';
+import {homeworkWindowOpen} from './homework-window.mjs';
 export async function projectLegacyData(db,{now=Date.now()}={}){
  const metaRef=db.doc('parent_reports_meta/functional-state');
  const baseline=!(await metaRef.get()).exists;
@@ -13,7 +14,7 @@ export async function projectLegacyData(db,{now=Date.now()}={}){
  const controlsChanged=(await controlRef.get()).data()?.fingerprint!==fingerprint;
  const suppress=baseline||controlsChanged;
  const users=(await db.doc('users/all').get()).data()?.items||[];
- let results=0,notices=0;
+ let results=0,notices=0,codesWritten=0,homeworkEvaluated=0,homeworkSkipped=0;
  const codeOwner=new Map();
  for(const u of users){
   const norm=String(u?.code||'').trim().toUpperCase();
@@ -22,7 +23,7 @@ export async function projectLegacyData(db,{now=Date.now()}={}){
   else if(!codeOwner.has(norm))codeOwner.set(norm,String(u.id));
  }
  for(const [norm,sid] of codeOwner){
-  if(sid)await db.doc('student_codes/'+norm).set({studentId:sid});
+  if(sid){await db.doc('student_codes/'+norm).set({studentId:sid});codesWritten++;}
  }
  for(const c of [{coll:'exam_subs',kind:'exam',id:'examId',name:'examName'},{coll:'homework_subs',kind:'homework',id:'homeworkId',name:'homeworkName'}]){
   const items=(await db.doc(c.coll+'/all').get()).data()?.items||[];
@@ -42,8 +43,10 @@ export async function projectLegacyData(db,{now=Date.now()}={}){
    await ref.set(state);
   }
   if(h.status!=='published'||state.baselineExisting||state.observedAt<settings.enabledAt)continue;
+  if(!homeworkWindowOpen(state,now)){homeworkSkipped++;continue;}
   // The old site has no reliable publishedAt. Start the 48h clock at first
   // observed publication, rather than using an old draft-created timestamp.
+  homeworkEvaluated++;
   for(const u of users){
    if(!u?.id||u.isDisabled===true)continue;
    const events=homeworkEvents({homework:{...h,publishedAt:new Date(state.observedAt).toISOString(),publicationRevision:String(state.revision)},student:{id:String(u.id),grade:u.grade,fullName:u.fullName,username:u.username,status:'approved'},submissions,now,reminderDelayDays:2,baseline});
@@ -52,5 +55,6 @@ export async function projectLegacyData(db,{now=Date.now()}={}){
  }
  await controlRef.set({fingerprint,observedAt:now});
  await metaRef.set({baselineDone:true,updatedAt:now},{merge:true});
- return {baseline,results,notices};
+ return {baseline,results,notices,codesWritten,homeworkEvaluated,homeworkSkipped};
 }
+
