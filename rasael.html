@@ -428,7 +428,19 @@ const gC=()=>chats.find(x=>cur&&x.id===cur.id)||{},cName=c=>nm(c.kind==='platfor
 onSnapshot(doc(db,'users','all'),s=>{
   users=(s.exists()?(s.data().items||[]):[]).map(u=>({id:u.id,fullName:u.fullName||'',username:u.username||'',phone:u.phone||'',avatarUrl:(typeof u.avatarUrl==='string'&&/^https?:/.test(u.avatarUrl)&&u.avatarUrl.length<300)?u.avatarUrl:''}));
   usersOk=true;rebuild();LS.set('rsl_users',users);render();if(cur)head()},e=>diag('المستخدمون',e));
-onSnapshot(collection(db,'profiles'),s=>{profiles={};s.docs.forEach(d=>{const x=d.data();profiles[d.id]={name:x.name||'',avatar:x.avatar||''}});rebuild();LS.set('rsl_prof',profiles);render();if(cur)head()},()=>{});
+// بدل قراءة كل الملفات الشخصية مع كل فتح للصفحة: نقرأ فقط ملفات من نحتاج اسمه، مرة واحدة لكل طالب.
+// الاسم يظل يظهر من users/all عبر rebuild() حتى لو لم يوجد ملف شخصي.
+const profBusy={},profMiss={};
+function loadProfiles(ids){
+  const need=[];
+  for(const id of ids){if(!id||id==='platform')continue;if(profiles[id]||profBusy[id]||profMiss[id])continue;profBusy[id]=1;need.push(id)}
+  if(!need.length)return;
+  let changed=false;
+  Promise.all(need.map(id=>getDoc(doc(db,'profiles',id)).then(s=>{if(s.exists()){const x=s.data()||{};profiles[id]={name:x.name||'',avatar:x.avatar||''};changed=true}else{profMiss[id]=1}}).catch(()=>{}))).then(()=>{
+    need.forEach(id=>{delete profBusy[id]});
+    if(changed){rebuild();LS.set('rsl_prof',profiles);render();if(cur)head()}
+  });
+}
 onSnapshot(doc(db,'settings','messaging'),s=>{const srv=!s.metadata.fromCache;if(!srv&&cfg0&&allowedFromCache)return;
   cfg=Object.assign({allowAll:false,overrides:{}},s.exists()?s.data():{});cfgOk=true;LS.set('rsl_cfg',Object.assign({},cfg,{_t:Date.now()}));render();gate(srv);restore()},e=>diag('إعدادات المراسلة',e));
 
@@ -438,7 +450,7 @@ onSnapshot(query(collection(db,'chats'),where('members','array-contains',me)),s=
   if(initDone)s.docChanges().forEach(ch=>{if(ch.type==='removed'||ch.doc.metadata.hasPendingWrites)return;const c=next.find(x=>x.id===ch.doc.id);if(c&&c.updatedAt>(prevUpd[c.id]||0)&&!muted(c)&&c.lastSenderId&&c.lastSenderId!==me&&c.updatedAt>(c.reads[me]||0)&&(!cur||cur.id!==c.id)&&c.updatedAt>myClr(c))banner(c)});
   next.forEach(c=>{prevUpd[c.id]=Math.max(prevUpd[c.id]||0,c.updatedAt);
     if(c.lastSenderId&&c.lastSenderId!==me&&c.updatedAt>((c.delivered||{})[me]||0)&&dlSent[c.id]!==c.updatedAt){dlSent[c.id]=c.updatedAt;setDoc(doc(db,'chats',c.id),{delivered:{[me]:serverTimestamp()}},{merge:true}).catch(()=>{})}});
-  chats=next;chatsOk=true;initDone=true;LS.set('rsl_chats_'+me,chats);render();deep();if(cur){head();updTicks();const cc=next.find(x=>x.id===cur.id),sg=JSON.stringify(cc?cc.pins:'');if(sg!==lastSg){lastSg=sg;draw()}}},e=>diag('المحادثات',e));
+  chats=next;chatsOk=true;loadProfiles([].concat(...next.map(x=>x.members||[])));initDone=true;LS.set('rsl_chats_'+me,chats);render();deep();if(cur){head();updTicks();const cc=next.find(x=>x.id===cur.id),sg=JSON.stringify(cc?cc.pins:'');if(sg!==lastSg){lastSg=sg;draw()}}},e=>diag('المحادثات',e));
 
 /* ===== نوافذ بستايل الموقع ===== */
 function showD(html){return new Promise(res=>{const o=$('ovD'),b=$('dBody');b.innerHTML=html;o.classList.add('on');const i=b.querySelector('input');
