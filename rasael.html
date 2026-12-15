@@ -14,6 +14,7 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" media="print" onload="this.media='all'">
+<script src="cfg-cache.js"></script>
 <script>
 /* دخول فوري: لو الكاش بيقول إنك غير مسموح (وتم تأكيده من السيرفر حديثًا) تخرج على طول بدون تحميل */
 try{var th=localStorage.getItem('meezan_theme')||localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th)}catch(e){}
@@ -441,7 +442,7 @@ function loadProfiles(ids){
     if(changed){rebuild();LS.set('rsl_prof',profiles);render();if(cur)head()}
   });
 }
-onSnapshot(doc(db,'settings','messaging'),s=>{const srv=!s.metadata.fromCache;if(!srv&&cfg0&&allowedFromCache)return;
+cfgWatch(db, 'settings/messaging',s=>{const srv=!s.metadata.fromCache;if(!srv&&cfg0&&allowedFromCache)return;
   cfg=Object.assign({allowAll:false,overrides:{}},s.exists()?s.data():{});cfgOk=true;LS.set('rsl_cfg',Object.assign({},cfg,{_t:Date.now()}));render();gate(srv);restore()},e=>diag('إعدادات المراسلة',e));
 
 const prevUpd={},dlSent={};let lastSg='';
@@ -969,7 +970,7 @@ const SNDURL={call:'',video:'',bg:''},SNDMETA={},sndCache={};let ringA=null;
 async function sndFetch(m){return URL.createObjectURL(await sndFetch0(m))}
 async function sndFetch0(m){const snap=await getDocs(query(collection(db,'chat_files',m.fid,'parts'),orderBy('i')));
   const arr=snap.docs.map(d=>d.data().bytes.toUint8Array());if(!arr.length)throw 0;return new Blob(arr,{type:m.mime||'audio/mpeg'})}
-onSnapshot(doc(db,'settings','sounds'),async s=>{const d=s.exists()?s.data():{};
+cfgWatch(db, 'settings/sounds',async s=>{const d=s.exists()?s.data():{};
   for(const k of ['call','video','bg']){const m=d[k];SNDMETA[k]=m||null;if(!m){SNDURL[k]='';continue}
     if(!sndCache[m.fid]){try{sndCache[m.fid]=await sndFetch(m)}catch(e){sndCache[m.fid]=''}}SNDURL[k]=sndCache[m.fid]}
   if(typeof onSnd==='function')onSnd()},()=>{});

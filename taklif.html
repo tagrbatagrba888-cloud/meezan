@@ -5,6 +5,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 
+<script src="cfg-cache.js"></script>
 <script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
 
 <meta charset="UTF-8">
@@ -1181,7 +1182,7 @@ const freshLim = async () => { try { return (await getDoc(doc(db, 'settings', 'l
 const toB64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
 const fromB64 = (b) => Uint8Array.from(atob(b), c => c.charCodeAt(0));
 const fontsCount = async () => (await getDocs(query(collection(db, 'userFonts'), where('ownerKey', '==', userKey)))).size;
-onSnapshot(doc(db, 'settings', 'limits'), (s) => { LIM = s.data() || {}; renderFonts(); }, () => {});
+cfgWatch(db, 'settings/limits', (s) => { LIM = s.data() || {}; renderFonts(); }, () => {});
 onSnapshot(query(collection(db, 'userFonts'), where('ownerKey', '==', userKey)), (snap) => {
   myFonts = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   myFonts.forEach(f => {

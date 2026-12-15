@@ -51,6 +51,7 @@ main{max-width:760px;margin:0 auto;padding:16px}
   <div class="tabs"><button class="tab on" data-f="weekly">الجدول الأسبوعي الثابت</button><button class="tab" data-f="up">المواعيد القادمة</button><button class="tab" data-f="all">الكل</button><button class="tab" data-f="past">السابقة</button></div>
   <div id="list"><div class="empty"><i class="fas fa-spinner fa-spin"></i>جاري التحميل...</div></div>
 </main>
+<script src="cfg-cache.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -134,7 +135,7 @@ function render() {
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); render(); });
 onSnapshot(doc(db,'users','all'), s => { const u = (s.exists() ? s.data().items || [] : []).find(x => x.id === userId); myGrade = (u && u.grade) || ''; loaded.u = true; render(); }, () => { loaded.u = true; render(); });
-onSnapshot(doc(db,'settings','timetable'), s => { manual = s.exists() ? (s.data().items || []) : []; loaded.t = true; render(); }, () => { loaded.t = true; render(); });
+cfgWatch(db, 'settings/timetable', s => { manual = s.exists() ? (s.data().items || []) : []; loaded.t = true; render(); }, () => { loaded.t = true; render(); });
 onSnapshot(doc(db,'exams','all'), s => { exams = s.exists() ? (s.data().items || []) : []; render(); }, () => {});
 </script>
 </body>

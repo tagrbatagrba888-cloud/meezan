@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-protected>
 <head>
+<script src="cfg-cache.js"></script>
 <script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
 
 <meta charset="UTF-8">
@@ -1940,7 +1941,7 @@ const addrVillagesOf = (centerId) => ADDR.villages.filter(v => v.centerId === ce
 (function __addrLoad() {
   __addrBuild();
   try {
-    onSnapshot(doc(db, 'settings', 'addresses'), (snap) => {
+    cfgWatch(db, 'settings/addresses', (snap) => {
       ADDR_CUSTOM = Object.assign(__addrEmpty(), snap.exists() ? snap.data() : {});
       __addrBuild();
     }, () => {});

@@ -5,6 +5,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 
+<script src="cfg-cache.js"></script>
 <script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
 
 <meta charset="UTF-8">
@@ -152,7 +153,7 @@ function render(items) {
 
 try { const c = JSON.parse(localStorage.getItem(CK) || 'null'); if (c) render(c); } catch (e) {}
 
-onSnapshot(doc(db, 'settings', 'entertainment'), s => {
+cfgWatch(db, 'settings/entertainment', s => {
   const items = s.exists() ? (s.data().items || []) : [];
   render(items);
   try { localStorage.setItem(CK, JSON.stringify(items)); } catch (e) {}

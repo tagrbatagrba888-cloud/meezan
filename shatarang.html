@@ -5,6 +5,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 
+<script src="cfg-cache.js"></script>
 <script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
 
 <meta charset="UTF-8">
@@ -381,7 +382,7 @@ let invs=[],hb=0,pend=null,rst=0,cfg={},LP={},S,sel=-1,tgs=[],last=[],hint=-1,ct
 const sec=k=>(cfg.sec||{})[k]!==false;
 const prov=id=>(cfg.ai||[]).find(x=>x.id===id&&x.on!==false&&x.url);
 
-onSnapshot(doc(db,'settings','chess'),s=>{cfg=s.exists()?s.data():{};CH.applyTheme(cfg);if(!ctx){if(!rst){rst=1;return restore()}show(tab)}});
+cfgWatch(db, 'settings/chess',s=>{cfg=s.exists()?s.data():{};CH.applyTheme(cfg);if(!ctx){if(!rst){rst=1;return restore()}show(tab)}});
 onSnapshot(doc(db,'chess_learn',uid),s=>{LP=s.exists()?(s.data().done||{}):{};if(!ctx&&tab==='tr')show('tr')});
 onSnapshot(query(collection(db,'chess_games'),where('status','in',['waiting','active'])),s=>{lobby=s.docs.map(d=>({id:d.id,...d.data()}));if(!ctx&&tab==='on')show('on')});
 onSnapshot(query(collection(db,'chess_games'),where('ps','array-contains',uid)),s=>{mine=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0));if(!ctx&&tab==='me')show('me')});

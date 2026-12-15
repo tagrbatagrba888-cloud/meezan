@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="cfg-cache.js"></script>
 <script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
 
 <meta charset="UTF-8">
@@ -1364,7 +1365,7 @@ function syncSocialSubscriptions(){
 }
 watchSocial(uid);
 
-onSnapshot(doc(db,'settings','postsConfig'), s => { S.live.cfg = true; S.cfg = s.exists() ? s.data() : {}; const na = JSON.stringify(S.cfg.algo||{}); if (S._na !== undefined && S._na !== na) S.order = null; S._na = na; draw(); });
+cfgWatch(db, 'settings/postsConfig', s => { S.live.cfg = true; S.cfg = s.exists() ? s.data() : {}; const na = JSON.stringify(S.cfg.algo||{}); if (S._na !== undefined && S._na !== na) S.order = null; S._na = na; draw(); });
 if (uid){
   onSnapshot(doc(db,'wallets',uid), s => { S.wal = s.exists() ? Number(s.data().balance||0) : 0; $('bal').textContent = ar(S.wal); walCb && walCb(); });
   onSnapshot(query(collection(db,'verifyRequests'), where('uid','==',uid)), s => { S.reqs = s.docs.map(d => ({id:d.id, ...d.data({serverTimestamps:'estimate'})})); }, () => {});

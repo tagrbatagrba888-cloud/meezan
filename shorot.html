@@ -49,6 +49,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 <header class="hd"><div class="hi"><button class="ib" id="bk" title="رجوع"><i class="fas fa-arrow-right"></i></button><h1><i class="fas fa-file-contract"></i>الشروط والأحكام</h1><button class="ib" id="th" title="المظهر"><i class="fas fa-moon" id="thi"></i></button></div></header>
 <main class="wrap"><div class="hero"><h2>شروط وأحكام منصة ميزان</h2><p>اقرأ الشروط التي تحفظ حقوق المنصة والطالب والمعلم. اضغط على أي شرط لعرض تفاصيله.</p></div>
 <div class="search"><i class="fas fa-search"></i><input id="q" placeholder="ابحث في الشروط..."></div><div id="list"></div><p class="foot">MEEZAN © جميع الحقوق محفوظة</p></main>
+<script src="cfg-cache.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, doc, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -81,6 +82,6 @@ $('list').onclick = (e) => {
 };
 $('q').oninput = render;
 $('bk').onclick = () => history.length > 1 ? history.back() : (location.href = 'login.html');
-onSnapshot(doc(db, 'settings', 'terms'), (s) => { if (s.exists()) items = s.data().items || []; render(); }, () => render());
+cfgWatch(db, 'settings/terms', (s) => { if (s.exists()) items = s.data().items || []; render(); }, () => render());
 render();
 </script></body></html>
