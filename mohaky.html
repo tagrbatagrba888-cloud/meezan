@@ -288,7 +288,7 @@ const ROOM_MS=2000;
 // واللاعبين بس مش شايفين بعض — مفيش صفحة هتقع ومفيش حفظ هيتأثر.
 const RT_PATH='presence/main';
 let rtdb=null;
-try{ if(firebase.apps&&firebase.apps.length&&firebase.database)rtdb=firebase.database(firebase.app()); }catch(e){ rtdb=null; }
+try{ if(firebase.database)rtdb=firebase.database('https://qanon-c716d-default-rtdb.europe-west1.firebasedatabase.app'); }catch(e){ rtdb=null; }
 let rtdbFails=0,rtdbOff=false;
 const rtdbOk=()=>!!rtdb&&!rtdbOff;
 const rtdbFail=()=>{ if(++rtdbFails>=5)rtdbOff=true; };
