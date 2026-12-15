@@ -3,9 +3,11 @@
 import {initializeApp,getApps} from 'firebase/app';
 import {getAuth,signInWithEmailAndPassword,connectAuthEmulator} from 'firebase/auth';
 import {getFirestore,connectFirestoreEmulator,doc,collection,getDoc,getDocs,setDoc,updateDoc,runTransaction,query,where,limit,writeBatch} from 'firebase/firestore';
+import {withRetry,newBudget} from './retry-policy.mjs';
 const snap=s=>({exists:s.exists(),id:s.id,data:()=>s.data()});
 export function clientStore(firestore){
- const ref=path=>({path,get:async()=>snap(await getDoc(doc(firestore,path))),set:(data,opts)=>setDoc(doc(firestore,path),data,opts||{}),update:data=>updateDoc(doc(firestore,path),data)});
+ const retryBudget=newBudget();
+ const ref=path=>({path,get:async()=>snap(await withRetry(()=>getDoc(doc(firestore,path)),{label:'get '+path,budget:retryBudget})),set:(data,opts)=>setDoc(doc(firestore,path),data,opts||{}),update:data=>updateDoc(doc(firestore,path),data)});
  const native=r=>doc(firestore,r.path);
  const batch=()=>{const b=writeBatch(firestore);return {set:(path,data,opts)=>{b.set(doc(firestore,path),data,opts||{});},commit:()=>b.commit()};};
  const store={doc:ref,batch,runTransaction:fn=>runTransaction(firestore,tx=>fn({
@@ -13,7 +15,7 @@ export function clientStore(firestore){
  }))};
  store.collection=path=>{
   const make=constraints=>({where:(...args)=>make([...constraints,where(...args)]),limit:n=>make([...constraints,limit(n)]),get:async()=>{
-   const s=await getDocs(query(collection(firestore,path),...constraints));return {size:s.size,docs:s.docs.map(d=>({...snap(d),ref:ref(d.ref.path)}))};
+   const s=await withRetry(()=>getDocs(query(collection(firestore,path),...constraints)),{label:'query '+path,budget:retryBudget});return {size:s.size,docs:s.docs.map(d=>({...snap(d),ref:ref(d.ref.path)}))};
   }});return make([]);
  };
  return store;
