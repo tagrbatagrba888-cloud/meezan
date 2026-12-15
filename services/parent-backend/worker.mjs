@@ -5,6 +5,7 @@ import {stageResult} from './reports.mjs';
 import {homeworkEvents,stageHomeworkNotice} from './homework.mjs';
 import {homeworkWindowOpen} from './homework-window.mjs';
 import {chunksOf} from './batch-writes.mjs';
+import {codesFingerprint,shouldRewriteCodes} from './code-sync.mjs';
 export async function projectLegacyData(db,{now=Date.now()}={}){
  const metaRef=db.doc('parent_reports_meta/functional-state');
  const baseline=!(await metaRef.get()).exists;
@@ -12,7 +13,8 @@ export async function projectLegacyData(db,{now=Date.now()}={}){
  const controlRef=db.doc('parent_reports_meta/settings-state');
  const {enabledAt:activationCutover,...scopeSettings}=settings;
  const fingerprint=createHash('sha256').update(JSON.stringify(scopeSettings)).digest('hex');
- const controlsChanged=(await controlRef.get()).data()?.fingerprint!==fingerprint;
+ const control=(await controlRef.get()).data()||{};
+ const controlsChanged=control.fingerprint!==fingerprint;
  const suppress=baseline||controlsChanged;
  const users=(await db.doc('users/all').get()).data()?.items||[];
  let results=0,notices=0,codesWritten=0,homeworkEvaluated=0,homeworkSkipped=0;
@@ -27,12 +29,18 @@ export async function projectLegacyData(db,{now=Date.now()}={}){
  for(const [norm,sid] of codeOwner){
   if(!sid)continue;
   codeWrites.push([norm,sid]);
-  codesWritten++;
  }
- for(const part of chunksOf(codeWrites)){
-  const b=db.batch();
-  for(const [norm,sid] of part)b.set('student_codes/'+norm,{studentId:sid});
-  await b.commit();
+ // الكتابة كانت بتحصل كل دورة لكل الأكواد: 107 × 288 دورة = 30,816 كتابة يوميًا،
+ // أكتر من الحد المجاني لوحده. البصمة تغطي الكود والطالب معًا.
+ const codesPrint=codesFingerprint(codeWrites);
+ const codePlan=shouldRewriteCodes({control,fingerprint:codesPrint,now});
+ if(codePlan.rewrite){
+  for(const part of chunksOf(codeWrites)){
+   const b=db.batch();
+   for(const [norm,sid] of part)b.set('student_codes/'+norm,{studentId:sid});
+   await b.commit();
+  }
+  codesWritten=codeWrites.length;
  }
  for(const c of [{coll:'exam_subs',kind:'exam',id:'examId',name:'examName'},{coll:'homework_subs',kind:'homework',id:'homeworkId',name:'homeworkName'}]){
   const items=(await db.doc(c.coll+'/all').get()).data()?.items||[];
@@ -62,7 +70,7 @@ export async function projectLegacyData(db,{now=Date.now()}={}){
    for(const e of events){const type=e.type==='homework-published'?'homework_published':'homework_unsolved';const staged=await stageHomeworkNotice(db,e,{enabled:!suppress&&settings.enabled&&settings.types[type],channels:settings.channels});notices+=staged.notices;}
   }
  }
- await controlRef.set({fingerprint,observedAt:now});
+ await controlRef.set({fingerprint,observedAt:now,codesFingerprint:codesPrint,codesRewrittenAt:codePlan.rewrite?now:control.codesRewrittenAt,forceCodes:false});
  await metaRef.set({baselineDone:true,updatedAt:now},{merge:true});
  return {baseline,results,notices,codesWritten,homeworkEvaluated,homeworkSkipped};
 }
