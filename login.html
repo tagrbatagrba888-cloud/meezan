@@ -9,6 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0B3D2E">
 <!-- 🔐 جلسة دائمة 10 أيام + خروج حقيقي (علامة خروج تُنهي كل التبويبات) -->
+<script src="cfg-cache.js"></script>
 <script>
 (function () {
   try {
@@ -1566,7 +1567,7 @@ const addrVillagesOf = (centerId) => ADDR.villages.filter(v => v.centerId === ce
 (function __addrLoad() {
   __addrBuild();
   try {
-    onSnapshot(doc(db, 'settings', 'addresses'), (snap) => {
+    cfgWatch(db, 'settings/addresses', (snap) => {
       ADDR_CUSTOM = Object.assign(__addrEmpty(), snap.exists() ? snap.data() : {});
       __addrBuild();
     }, () => {});
@@ -2567,7 +2568,7 @@ if (cachedSettings) {
 
 requestAnimationFrame(() => document.body.classList.add('ready'));
 
-onSnapshot(doc(db, 'settings', 'login_user'), (snap) => {
+cfgWatch(db, 'settings/login_user', (snap) => {
   if (!snap.exists()) return;
   const data = snap.data();
   currentSettings = data;

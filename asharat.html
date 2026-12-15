@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0B3D2E">
 <!-- 🔐 جلسة دائمة 10 أيام + خروج حقيقي (علامة خروج تُنهي كل التبويبات) -->
+<script src="cfg-cache.js"></script>
 <script>
 (function () {
   try {
@@ -1856,7 +1857,7 @@ if (cachedSettings) {
 
 requestAnimationFrame(() => document.body.classList.add('ready'));
 
-onSnapshot(doc(db, 'settings', 'login_user'), (snap) => {
+cfgWatch(db, 'settings/login_user', (snap) => {
   if (!snap.exists()) return;
   const data = snap.data();
   currentSettings = data;

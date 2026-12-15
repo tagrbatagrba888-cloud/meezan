@@ -142,6 +142,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dm"><div><p id="dm"></p><div class="bt"><button type="button" id="dno">إلغاء</button><button type="button" class="ok" id="dok">تأكيد</button></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="cfg-cache.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, doc, onSnapshot, collection, getDocs, getDoc, query, where, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -192,7 +193,7 @@ const MEM={};let CUR=null,ROWS=[],CAT='',SHOWN=60,START=0,fs=+localStorage.getIt
 const FS=()=>fs||CFG.fontSize||26;
 const FSZ=()=>Math.max(15,Math.round(FS()*.76));
 const applyFs=()=>$('rl').style.setProperty('--tf',FSZ()+'px');
-onSnapshot(doc(db,'settings','azkar'),s=>{
+cfgWatch(db, 'settings/azkar',s=>{
   if(!s.exists())return;const v=s.data(),old=CFG.dataVersion;
   CFG={...CFG,...v};try{localStorage.setItem('az_cfg',JSON.stringify(CFG))}catch(e){}
   syncSecs();

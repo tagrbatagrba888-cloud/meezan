@@ -9,6 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0B3D2E">
 <!-- 🔐 جلسة دائمة: تبقى مسجل دخول 10 أيام حتى بعد قفل المتصفح (تنتهي بتسجيل الخروج) -->
+<script src="cfg-cache.js"></script>
 <script>
 (function () {
   try {
@@ -2529,7 +2530,7 @@ const addrVillagesOf = (centerId) => ADDR.villages.filter(v => v.centerId === ce
 (function __addrLoad() {
   __addrBuild();
   try {
-    onSnapshot(doc(db, 'settings', 'addresses'), (snap) => {
+    cfgWatch(db, 'settings/addresses', (snap) => {
       ADDR_CUSTOM = Object.assign(__addrEmpty(), snap.exists() ? snap.data() : {});
       __addrBuild();
     }, () => {});
@@ -3473,7 +3474,7 @@ function applyButtons(items) {
   renderGridButtons();
   renderDrawerButtons();
 }
-onSnapshot(doc(db, 'settings', 'messaging'), (snap) => {
+cfgWatch(db, 'settings/messaging', (snap) => {
   __msgCfg = Object.assign({ allowAll: false, overrides: {} }, snap.exists() ? snap.data() : {});
   try { localStorage.setItem('rsl_cfg', JSON.stringify(Object.assign({}, __msgCfg, { _t: Date.now() }))); } catch (e) {}
   applyButtons(__rawBtns);
@@ -4177,7 +4178,7 @@ requestAnimationFrame(() => document.body.classList.add('ready'));
 // ============================================================
 // 📡 Real-time: settings/login_user
 // ============================================================
-onSnapshot(doc(db, 'settings', 'login_user'), (snap) => {
+cfgWatch(db, 'settings/login_user', (snap) => {
   if (!snap.exists()) return;
   const data = snap.data();
   currentSettings = data;

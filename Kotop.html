@@ -5,6 +5,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 
+<script src="cfg-cache.js"></script>
 <script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
 
 <meta charset="UTF-8">
@@ -2609,7 +2610,7 @@ requestAnimationFrame(() => document.body.classList.add('ready'));
 // 🌐 2) ابدأ الاتصال بـ Firebase وحدّث بصمت
 function startRealtime() {
   // ===== إعدادات الموقع =====
-  onSnapshot(doc(db, 'settings', 'login_user'), (snap) => {
+  cfgWatch(db, 'settings/login_user', (snap) => {
     if (!snap.exists()) return;
     const data = snap.data();
     currentSettings = data;
@@ -2618,7 +2619,7 @@ function startRealtime() {
   }, (err) => console.log('settings error:', err.message));
 
   // ===== المكتبة =====
-  onSnapshot(doc(db, 'settings', 'library'), (snap) => {
+  cfgWatch(db, 'settings/library', (snap) => {
     let items = [];
     if (snap.exists()) {
       const data = snap.data();

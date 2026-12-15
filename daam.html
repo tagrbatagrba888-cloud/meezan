@@ -5,6 +5,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 
+<script src="cfg-cache.js"></script>
 <script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
 
 <meta charset="UTF-8">
@@ -2757,7 +2758,7 @@ function openChat() {
 function startBotSettingsListener() {
   if (unsubscribeBotSettings) unsubscribeBotSettings();
 
-  unsubscribeBotSettings = onSnapshot(doc(db, 'settings', 'bot'), (snap) => {
+  unsubscribeBotSettings = cfgWatch(db, 'settings/bot', (snap) => {
     if (snap.exists()) {
       mzSettingsOk = true;
       botSettings = { ...DEFAULT_BOT_SETTINGS, ...snap.data() };
@@ -4358,7 +4359,7 @@ function formatText(t) {
 // ============================================================
 requestAnimationFrame(() => document.body.classList.add('ready'));
 
-onSnapshot(doc(db, 'settings', 'login'), (sn) => {
+cfgWatch(db, 'settings/login', (sn) => {
   const d = sn.data() || {}; const u = logoFrom(d);
   if (u) { siteLogo = u; const ic = document.querySelector('link[rel=icon]'); if (ic) ic.href = u; }
   if (platformDataCache) platformDataCache.settings = d;

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="cfg-cache.js"></script>
 <script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
 
 <meta charset="UTF-8">
@@ -925,7 +926,7 @@ const mapDocs = s => s.docs.map(d => ({id:d.id, ...d.data({serverTimestamps:'est
 onSnapshot(doc(db,'users','all'), s => { S.live.users = true; const it = s.exists() ? s.data().items||[] : []; S.uids = new Set(it.map(u => u.id)); it.forEach(u => S.users[u.id] = u); draw(); saveCache(); saveOne(); });
 onSnapshot(doc(db,'teachers','all'), s => { (s.exists() ? s.data().items||[] : []).forEach(u => S.users[u.id] = u); draw(); saveOne(); });
 if (S.one){ S.loaded.soc = true; watchSoc(uid); } else onSnapshot(collection(db,'user_social'), s => { S.live.soc = true; S.soc = {}; s.forEach(d => S.soc[d.id] = d.data()); S.loaded.soc = true; draw(); saveCache(); }, () => { S.loaded.soc = true; draw(); });
-onSnapshot(doc(db,'settings','postsConfig'), s => { S.live.cfg = true; S.cfg = s.exists() ? s.data() : {}; draw(); });
+cfgWatch(db, 'settings/postsConfig', s => { S.live.cfg = true; S.cfg = s.exists() ? s.data() : {}; draw(); });
 if (uid){
   onSnapshot(query(collection(db,'follows'), where('followerId','==',uid)), s => { S.fol = {}; s.forEach(d => { const x = d.data(); if (x.followedId) S.fol[String(x.followedId)] = true; }); draw(); }, () => {});
   onSnapshot(doc(db,'wallets',uid), s => { S.wal = s.exists() ? Number(s.data().balance||0) : 0; $('bal').textContent = ar(S.wal); });
