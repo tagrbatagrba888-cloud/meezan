@@ -282,9 +282,11 @@ function remStep(dt){const px=pl.position.x,pz=pl.position.z,k=1-Math.exp(-dt*7)
 // رقم واحد فقط: كل لاعب يكتب موضعه كل ROOM_MS، وكل لاعب يقرأ غرفة واحدة كل ROOM_MS.
 // الكتابة والقراءة تستخدمان نفس الرقم حتى لا يفترقا مع الوقت.
 const ROOM_MS=2000;
-const ROOM_TTL=10000;   // مدخل أقدم من كذا يُعتبر لاعبه خرج، حتى لو التبويب اتقفل غصب عنه
-function presence(now){if(!online||!db||!G)return;const p=pl.position,chg=IN!==lin;
- if(!chg&&now-lastPW<ROOM_MS)return;lastPW=now;lin=IN;if(!IN){lpx=p.x;lpz=p.z}
+const ROOM_TTL=10000;
+const IDLE_MS=8000;     // اللاعب الواقف يجدّد قبل انتهاء ROOM_TTL، فمش بيختفي من شاشة غيره   // مدخل أقدم من كذا يُعتبر لاعبه خرج، حتى لو التبويب اتقفل غصب عنه
+function presence(now){if(!online||!db||!G)return;const p=pl.position,mv=!IN&&Math.hypot(p.x-lpx,p.z-lpz)>.4,chg=IN!==lin;
+ const wait=(mv||chg)?ROOM_MS:IDLE_MS;
+ if(!chg&&now-lastPW<wait)return;lastPW=now;lin=IN;if(!IN){lpx=p.x;lpz=p.z}
  db.doc('gamePresence/room').set({[pid]:{name:G.name,gender:G.gender,x:+lpx.toFixed(2),z:+lpz.toFixed(2),in:IN,t:Date.now()}},{merge:true}).catch(()=>{})}
 function leaveRoom(){if(!db)return;db.doc('gamePresence/room').update({[pid]:firebase.firestore.FieldValue.delete()}).catch(()=>{})}
 function pollRoom(){if(!db||!online)return;db.doc('gamePresence/room').get().then(s=>{const d=s.exists()?(s.data()||{}):{},n=Date.now();
