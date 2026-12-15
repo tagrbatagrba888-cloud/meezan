@@ -7,6 +7,8 @@ const FROM = 'منصة ميزان | MEEZAN <tagrbatagrba888@gmail.com>';
 const SITE = 'https://mee7an.vercel.app';
 const LOGO_URL = 'https://i.ibb.co/ymXPqr46/file-00000000af0c820aa687a3c3181a6a24.png';
 const BASE = 'https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents';
+import {withRetry, newBudget} from '../services/parent-backend/retry-policy.mjs';
+const RETRY_BUDGET = newBudget();
 
 const EXAM_CFG = { kind: 'exam', kindLabel: 'الاختبار', coll: 'exam_subs', idKey: 'examId', nameKey: 'examName', prefix: 'exam', resultsPath: 'results.html' };
 const HW_CFG = { kind: 'homework', kindLabel: 'الواجب', coll: 'homework_subs', idKey: 'homeworkId', nameKey: 'homeworkName', prefix: 'hw', resultsPath: 'results.html' };
@@ -102,10 +104,12 @@ function toFs(v) {
   return { mapValue: { fields } };
 }
 async function fsGet(path) {
-  const r = await fetch(`${BASE}/${path}?key=${API_KEY}`, {headers: authHeaders()});
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`Firestore GET ${path}: ${r.status}`);
-  return r.json();
+  return withRetry(async () => {
+    const r = await fetch(`${BASE}/${path}?key=${API_KEY}`, {headers: authHeaders()});
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`Firestore GET ${path}: ${r.status}`);
+    return r.json();
+  }, {label: 'GET ' + path, budget: RETRY_BUDGET});
 }
 async function fsCreate(coll, docId, data) {
   const fields = {}; for (const [k, v] of Object.entries(data)) fields[k] = toFs(v);
@@ -223,19 +227,25 @@ async function main() {
   console.log(`done. claimed=${claimed} sent=${sent} skipped_no_email=${skipped} baseline=${baseline}`);
 }
 
+// القراءة فقط هي ما يُعاد: لا يُعاد أي طلب ينشئ مستندًا أو يرسل بريدًا.
+async function getJson(url, label) {
+  return withRetry(async () => {
+    const r = await fetch(url, {headers: authHeaders()});
+    if (r.status === 404) throw new Error(label + ' not found: 404');
+    if (!r.ok) throw new Error(label + ' failed: ' + r.status);
+    return r.json();
+  }, {label, budget: RETRY_BUDGET});
+}
+
 // ---------- صندوق الأدمن: إيميلات جماعية من صفحة الأدمن ----------
 async function processAdminOutbox(onlyId) {
   let docs;
   if (onlyId) {
     // Scoped release: read exactly one outbox document by id. No listing, so no other queued mail can be touched.
-    const one = await fetch(`${BASE}/admin_outbox/${encodeURIComponent(onlyId)}?key=${API_KEY}`, {headers: authHeaders()});
-    if (one.status === 404) throw new Error('release outbox document not found: ' + onlyId);
-    if (!one.ok) throw new Error('release outbox read failed: ' + one.status);
-    docs = [await one.json()];
+    docs = [await getJson(`${BASE}/admin_outbox/${encodeURIComponent(onlyId)}?key=${API_KEY}`, 'release outbox read')];
   } else {
-    const res = await fetch(`${BASE}/admin_outbox?pageSize=50&key=${API_KEY}`, {headers: authHeaders()});
-    if (!res.ok) { console.error('outbox list failed', res.status); return; }
-    docs = (await res.json()).documents || [];
+    try { docs = (await getJson(`${BASE}/admin_outbox?pageSize=50&key=${API_KEY}`, 'outbox list')).documents || []; }
+    catch (e) { console.error('outbox list failed', e.message); return; }
   }
   for (const d of docs) {
     const id = d.name.split('/').pop();
