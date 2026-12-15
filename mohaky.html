@@ -279,16 +279,22 @@ function remDel(id){const r=REM[id];if(!r)return;out.remove(r.g);delete REM[id];
 function remStep(dt){const px=pl.position.x,pz=pl.position.z,k=1-Math.exp(-dt*7);for(const id in REM){const r=REM[id],dx=r.tx-r.x,dz=r.tz-r.z,dd=Math.hypot(dx,dz),mv=dd>.08;
  if(dd>40){r.x=r.tx;r.z=r.tz}else{r.x+=dx*k;r.z+=dz*k}if(mv)r.ry=Math.atan2(dx,dz);
  r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.ry;const d=Math.hypot(r.x-px,r.z-pz);r.g.visible=!r.inside&&d<120;r.lb.visible=d<18;if(r.g.visible)animP(r,dt,mv,d)}}
-const ROOM_SOFT=8;      // حتى هذا العدد من اللاعبين تبقى النبضة كما هي
-const MOVE_MS_SLOW=2000; // فوقه نبطّأ نبضة الحركة، والانتربوليشين الموجود بينعّم الحركة
-function presence(now){if(!online||!db||!G)return;const p=pl.position,mv=!IN&&Math.hypot(p.x-lpx,p.z-lpz)>.4,chg=IN!==lin;
- const moveMs=(Object.keys(REM).length+1)>ROOM_SOFT?MOVE_MS_SLOW:800;
- if(!chg&&now-lastPW<(mv?moveMs:8000))return;lastPW=now;lin=IN;if(!IN){lpx=p.x;lpz=p.z}
- db.collection('gamePresence').doc(pid).set({name:G.name,gender:G.gender,x:+lpx.toFixed(2),z:+lpz.toFixed(2),in:IN,t:Date.now()}).catch(()=>{})}
+// رقم واحد فقط: كل لاعب يكتب موضعه كل ROOM_MS، وكل لاعب يقرأ غرفة واحدة كل ROOM_MS.
+// الكتابة والقراءة تستخدمان نفس الرقم حتى لا يفترقا مع الوقت.
+const ROOM_MS=2000;
+const ROOM_TTL=10000;   // مدخل أقدم من كذا يُعتبر لاعبه خرج، حتى لو التبويب اتقفل غصب عنه
+function presence(now){if(!online||!db||!G)return;const p=pl.position,chg=IN!==lin;
+ if(!chg&&now-lastPW<ROOM_MS)return;lastPW=now;lin=IN;if(!IN){lpx=p.x;lpz=p.z}
+ db.doc('gamePresence/room').set({[pid]:{name:G.name,gender:G.gender,x:+lpx.toFixed(2),z:+lpz.toFixed(2),in:IN,t:Date.now()}},{merge:true}).catch(()=>{})}
+function leaveRoom(){if(!db)return;db.doc('gamePresence/room').update({[pid]:firebase.firestore.FieldValue.delete()}).catch(()=>{})}
+function pollRoom(){if(!db||!online)return;db.doc('gamePresence/room').get().then(s=>{const d=s.exists()?(s.data()||{}):{},n=Date.now();
+ for(const id in REM){if(id===pid)continue;const v=d[id];if(!v||n-(v.t||0)>ROOM_TTL)remDel(id)}
+ for(const id in d){if(id===pid)continue;const v=d[id]||{};if(n-(v.t||0)>ROOM_TTL)continue;remUpd(id,v)}
+ }).catch(()=>{})}
 function goOnline(){if(!db){toast('مفيش اتصال بالسيرفر، هتلعب أوفلاين');online=false;return}online=true;lin='?';lastPW=0;
- unsubP&&unsubP();unsubP=db.collection('gamePresence').onSnapshot(s=>{s.docChanges().forEach(c=>{const id=c.doc.id;if(id===pid)return;if(c.type==='removed')remDel(id);else{const v=c.doc.data();if(!REM[id]&&Math.abs(Date.now()-(v.t||0))>90000)return;remUpd(id,v)}})},()=>{});
+ unsubP&&clearInterval(unsubP);unsubP=setInterval(pollRoom,ROOM_MS);pollRoom();
  unsubC&&unsubC();unsubC=db.collection('gameChat').where('to','==',pid).onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type!=='added')return;const m=c.doc.data();if(Date.now()-(m.at||0)>180000)c.doc.ref.delete().catch(()=>{});if(Date.now()-(m.at||0)<180000)incoming(m)})},()=>{});hud()}
-function goOffline(){online=false;unsubP&&unsubP();unsubC&&unsubC();unsubP=unsubC=null;Object.keys(REM).forEach(remDel);if(db)db.collection('gamePresence').doc(pid).delete().catch(()=>{})}
+function goOffline(){online=false;unsubP&&clearInterval(unsubP);unsubC&&unsubC();unsubP=unsubC=null;Object.keys(REM).forEach(remDel);leaveRoom()}
 setInterval(()=>{const n=Date.now();for(const id in REM)if(n-REM[id].rec>25000)remDel(id)},3000);
 /* ---------- chat ---------- */
 let TK=null,TKw=null;const LOG={};
@@ -469,7 +475,7 @@ document.querySelectorAll('#qr button').forEach(b=>b.onclick=()=>{ST.q=b.dataset
 $('sapply').onclick=()=>{ST.mus=$('mus').checked;ST.vol=+$('vol').value;ST.sen=+$('sen').value;localStorage.uniSet=JSON.stringify(ST);applyQ();applyModels();music();if(G)save();$('set').classList.remove('on');paused=!!TK;if(mode==='play')toast('تم تطبيق الإعدادات')};
 $('sclose').onclick=()=>{ST=Object.assign(ST,jp('uniSet',{}));$('set').classList.remove('on');paused=!!TK};
 setInterval(()=>{if(mode==='play'&&G&&!paused){adv(1/15);G.energy=cl(G.energy-C.diff.drain/100*2.5/15,0,100);hud();if(++tick%15===0)saveNow()}},1000);
-addEventListener('pagehide',()=>{if(G&&!G.done){try{localStorage.uniG=JSON.stringify(G)}catch(e){}}if(db&&online)db.collection('gamePresence').doc(pid).delete().catch(()=>{})});
+addEventListener('pagehide',()=>{if(G&&!G.done){try{localStorage.uniG=JSON.stringify(G)}catch(e){}}if(db&&online)leaveRoom()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.done)saveNow()});
 (async function boot(){rs();$('co').innerHTML=C.colleges.map(c=>'<option>'+esc(c.name)+'</option>').join('');refreshMenu();world();applyQ();requestAnimationFrame(frame);
  if(db){try{const s=await tmo(db.collection('game').doc('config').get(),5000);if(s.exists){const d=s.data();for(const k in d)if(d[k]!=null&&k!=='fb')C[k]=d[k]}}catch(e){}
