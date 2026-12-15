@@ -97,6 +97,7 @@ h1,h3{margin:0}p{margin:0;line-height:1.7}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 const FBC={apiKey:"AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",authDomain:"qanon-c716d.firebaseapp.com",projectId:"qanon-c716d",storageBucket:"qanon-c716d.firebasestorage.app",messagingSenderId:"757756130875",appId:"1:757756130875:web:63c53534c6843e2a29ce1e"};
 const $=id=>document.getElementById(id),R=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)],esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -282,24 +283,34 @@ function remStep(dt){const px=pl.position.x,pz=pl.position.z,k=1-Math.exp(-dt*7)
 // رقم واحد فقط: كل لاعب يكتب موضعه كل ROOM_MS، وكل لاعب يقرأ غرفة واحدة كل ROOM_MS.
 // الكتابة والقراءة تستخدمان نفس الرقم حتى لا يفترقا مع الوقت.
 const ROOM_MS=2000;
+// Realtime Database بدل Firestore لحركة اللاعبين: الكتابة هنا مش بتتحسب على حد
+// الكتابة اليومي في Firestore. لو الاتصال اترفض أو فشل، اللعبة بتكمل عادي
+// واللاعبين بس مش شايفين بعض — مفيش صفحة هتقع ومفيش حفظ هيتأثر.
+const RT_PATH='presence/main';
+let rtdb=null;
+try{ if(firebase.apps&&firebase.apps.length&&firebase.database)rtdb=firebase.database(firebase.app()); }catch(e){ rtdb=null; }
+let rtdbFails=0,rtdbOff=false;
+const rtdbOk=()=>!!rtdb&&!rtdbOff;
+const rtdbFail=()=>{ if(++rtdbFails>=5)rtdbOff=true; };
 const ROOM_TTL=10000;
 const IDLE_MS=8000;
 const ROOM_MS_FAR=6000;  // مفيش حد قريب: قراءة أبطأ بكتير، ومفيش حاجة ظاهرة تتأثر     // اللاعب الواقف يجدّد قبل انتهاء ROOM_TTL، فمش بيختفي من شاشة غيره   // مدخل أقدم من كذا يُعتبر لاعبه خرج، حتى لو التبويب اتقفل غصب عنه
-function presence(now){if(!online||!db||!G)return;const p=pl.position,mv=!IN&&Math.hypot(p.x-lpx,p.z-lpz)>.4,chg=IN!==lin;
+function presence(now){if(!online||!G||!rtdbOk())return;const p=pl.position,mv=!IN&&Math.hypot(p.x-lpx,p.z-lpz)>.4,chg=IN!==lin;
  const wait=(mv||chg)?ROOM_MS:IDLE_MS;
  if(!chg&&now-lastPW<wait)return;lastPW=now;lin=IN;if(!IN){lpx=p.x;lpz=p.z}
- db.doc('gamePresence/room').set({[pid]:{name:G.name,gender:G.gender,x:+lpx.toFixed(2),z:+lpz.toFixed(2),in:IN,t:Date.now()}},{merge:true}).catch(()=>{})}
-function leaveRoom(){if(!db)return;db.doc('gamePresence/room').update({[pid]:firebase.firestore.FieldValue.delete()}).catch(()=>{})}
+ rtdb.ref(RT_PATH+'/'+pid).set({name:G.name,gender:G.gender,x:+lpx.toFixed(2),z:+lpz.toFixed(2),in:IN,t:Date.now()}).catch(rtdbFail)}
+function leaveRoom(){if(!rtdbOk())return;rtdb.ref(RT_PATH+'/'+pid).remove().catch(()=>{})}
+function watchDisconnect(){if(!rtdbOk())return;try{rtdb.ref(RT_PATH+'/'+pid).onDisconnect().remove()}catch(e){rtdbFail()}}
 let pollTimer=null;
 function stopPolling(){if(pollTimer)clearTimeout(pollTimer);pollTimer=null}
 function pollDelay(){const p=pl.position;for(const id in REM){const r=REM[id];if(Math.hypot(r.x-p.x,r.z-p.z)<40)return ROOM_MS}return ROOM_MS_FAR}
 function pollLoop(){if(!online||!db)return;pollRoom();stopPolling();pollTimer=setTimeout(pollLoop,pollDelay())}
-function pollRoom(){if(!db||!online)return;db.doc('gamePresence/room').get().then(s=>{const d=s.exists()?(s.data()||{}):{},n=Date.now();
+function pollRoom(){if(!rtdbOk()||!online)return;rtdb.ref(RT_PATH).once('value').then(s=>{const d=s.exists()?(s.val()||{}):{},n=Date.now();
  for(const id in REM){if(id===pid)continue;const v=d[id];if(!v||n-(v.t||0)>ROOM_TTL)remDel(id)}
  for(const id in d){if(id===pid)continue;const v=d[id]||{};if(n-(v.t||0)>ROOM_TTL)continue;remUpd(id,v)}
- }).catch(()=>{})}
+ }).catch(rtdbFail)}
 function goOnline(){if(!db){toast('مفيش اتصال بالسيرفر، هتلعب أوفلاين');online=false;return}online=true;lin='?';lastPW=0;
- stopPolling();pollLoop();
+ stopPolling();pollLoop();watchDisconnect();
  unsubC&&unsubC();unsubC=db.collection('gameChat').where('to','==',pid).onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type!=='added')return;const m=c.doc.data();if(Date.now()-(m.at||0)>180000)c.doc.ref.delete().catch(()=>{});if(Date.now()-(m.at||0)<180000)incoming(m)})},()=>{});hud()}
 function goOffline(){online=false;stopPolling();unsubC&&unsubC();unsubP=unsubC=null;Object.keys(REM).forEach(remDel);leaveRoom()}
 setInterval(()=>{const n=Date.now();for(const id in REM)if(n-REM[id].rec>25000)remDel(id)},3000);
