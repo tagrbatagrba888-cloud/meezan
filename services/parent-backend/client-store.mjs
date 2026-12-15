@@ -2,12 +2,13 @@
 // rules and verifies the exact existing admin UID. No service-account key needed.
 import {initializeApp,getApps} from 'firebase/app';
 import {getAuth,signInWithEmailAndPassword,connectAuthEmulator} from 'firebase/auth';
-import {getFirestore,connectFirestoreEmulator,doc,collection,getDoc,getDocs,setDoc,updateDoc,runTransaction,query,where,limit} from 'firebase/firestore';
+import {getFirestore,connectFirestoreEmulator,doc,collection,getDoc,getDocs,setDoc,updateDoc,runTransaction,query,where,limit,writeBatch} from 'firebase/firestore';
 const snap=s=>({exists:s.exists(),id:s.id,data:()=>s.data()});
 export function clientStore(firestore){
  const ref=path=>({path,get:async()=>snap(await getDoc(doc(firestore,path))),set:(data,opts)=>setDoc(doc(firestore,path),data,opts||{}),update:data=>updateDoc(doc(firestore,path),data)});
  const native=r=>doc(firestore,r.path);
- const store={doc:ref,runTransaction:fn=>runTransaction(firestore,tx=>fn({
+ const batch=()=>{const b=writeBatch(firestore);return {set:(path,data,opts)=>{b.set(doc(firestore,path),data,opts||{});},commit:()=>b.commit()};};
+ const store={doc:ref,batch,runTransaction:fn=>runTransaction(firestore,tx=>fn({
   get:async r=>snap(await tx.get(native(r))),set:(r,d,o)=>{tx.set(native(r),d,o||{});},update:(r,d)=>{tx.update(native(r),d);},create:(r,d)=>{tx.set(native(r),d);}
  }))};
  store.collection=path=>{

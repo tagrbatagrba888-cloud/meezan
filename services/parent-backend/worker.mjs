@@ -4,6 +4,7 @@ import {reportSettings,settingsDocument} from './settings.mjs';
 import {stageResult} from './reports.mjs';
 import {homeworkEvents,stageHomeworkNotice} from './homework.mjs';
 import {homeworkWindowOpen} from './homework-window.mjs';
+import {chunksOf} from './batch-writes.mjs';
 export async function projectLegacyData(db,{now=Date.now()}={}){
  const metaRef=db.doc('parent_reports_meta/functional-state');
  const baseline=!(await metaRef.get()).exists;
@@ -22,8 +23,16 @@ export async function projectLegacyData(db,{now=Date.now()}={}){
   if(codeOwner.has(norm)&&codeOwner.get(norm)!==String(u.id))codeOwner.set(norm,null);
   else if(!codeOwner.has(norm))codeOwner.set(norm,String(u.id));
  }
+ const codeWrites=[];
  for(const [norm,sid] of codeOwner){
-  if(sid){await db.doc('student_codes/'+norm).set({studentId:sid});codesWritten++;}
+  if(!sid)continue;
+  codeWrites.push([norm,sid]);
+  codesWritten++;
+ }
+ for(const part of chunksOf(codeWrites)){
+  const b=db.batch();
+  for(const [norm,sid] of part)b.set('student_codes/'+norm,{studentId:sid});
+  await b.commit();
  }
  for(const c of [{coll:'exam_subs',kind:'exam',id:'examId',name:'examName'},{coll:'homework_subs',kind:'homework',id:'homeworkId',name:'homeworkName'}]){
   const items=(await db.doc(c.coll+'/all').get()).data()?.items||[];
