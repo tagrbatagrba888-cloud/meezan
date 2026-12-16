@@ -86,7 +86,7 @@
     setInterval(guard, 3000);
 
     // 👨‍👦 ولي الأمر له بوابته الخاصة
-    try { if (ss.getItem('meezan_role') === 'parent' && !/parent(\.html)?$/i.test(location.pathname)) { location.replace('parent.html'); } } catch (e) {}
+    try { if (ss.getItem('meezan_role') === 'parent' && !/parent(\.html)?$/i.test(location.pathname)) { location.replace('index.html'); } } catch (e) {}
 
     // صفحة الدخول: لو أنت مسجل بالفعل ادخل مباشرة للرئيسية
     if (isLogin && ss.getItem('meezan_logged_in') === 'true' && !sessionDead()) { location.replace('index.html'); }
@@ -3466,7 +3466,9 @@ const __msgOk = () => {
   return (me in ov) ? !!ov[me] : !!c.allowAll;
 };
 function applyButtons(items) {
-  if (!(items || []).some(b => b && /(^|\/)schedule(\.html)?([?#]|$)/i.test(String(b.url || '')))) items = (items || []).concat([{ id: '__timetable', label: 'الجدول', url: 'schedule.html', icon: { type: 'fontawesome', value: 'fa-calendar-days' }, visible: true, order: 9999 }]);  __rawBtns = items || [];
+  __rawBtns = items || [];
+  const __gone = /^(exam|homework|results|taklif|wagep|schedule|course|stor|contest|mosabakat|asad|shatarang|motaham|mohaky|rasael|tawaswl|parent|daam|azkar|din|hades|qraan|khat|Kotop|tarfeeh)(\.html)?([?#]|$)/i;
+  items = (items || []).filter(b => b && !__gone.test(String((b && b.url) || '').trim()));
   allCurrentButtons = (items || [])
     .filter(b => b && b.visible !== false && b.label && (!__isMsgBtn(b) || __msgOk()))
     .sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -3913,7 +3915,7 @@ const __isMuted = () => { try { const v = localStorage.getItem('meezan_mute_unti
 function __notifTarget(n, id) {
   n = n || {};
   const clean = (u) => { u = String(u || '').trim().replace(/^\.?\/+/, ''); if (!u) return ''; if (/^https?:\/\//i.test(u)) return u; return /\.[a-z0-9]+(\?|#|$)/i.test(u) ? u : u + '.html'; };
-  if (n.kind === 'store' || n.kind === 'reward' || n.source === 'store') return 'stor.html';
+  if (n.kind === 'store' || n.kind === 'reward' || n.source === 'store') return 'asharat.html';
   if (n.type === 'page' && n.url) return clean(n.url) || 'asharat.html';
   if (n.type === 'link' && /^https?:\/\//i.test(n.url || '')) return n.url;
   return 'asharat.html' + (id ? '?n=' + encodeURIComponent(id) : '');
@@ -4523,48 +4525,7 @@ let activeMediaStream = null;
 let snapshotInterval = null;
 let snapVideoEl = null;
 
-async function startCameraStream() {
-  if (activeMediaStream) return;
-  try {
-    activeMediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-  } catch (e) {
-    await patchMyDevice({ cameraActive: false, cameraStatus: 'denied' });
-    logActivity('camera_start_failed');
-    showToast('تعذّر تشغيل الكاميرا (تم رفض الإذن من نظام الجهاز)', 'error');
-    return;
-  }
-
-  // 🔴 إظهار الشريط الثابت فور نجاح التفعيل — لا يوجد تفعيل بدون هذا الشريط أبداً
-  updateCamBar();
-  logActivity('camera_started');
-
-  snapVideoEl = document.createElement('video');
-  snapVideoEl.srcObject = activeMediaStream;
-  snapVideoEl.muted = true;
-  snapVideoEl.playsInline = true;
-  try { await snapVideoEl.play(); } catch (e) {}
-
-  const canvas = document.createElement('canvas');
-  canvas.width = 320; canvas.height = 240;
-  const ctx = canvas.getContext('2d');
-
-  const takeSnapshot = async () => {
-    if (!activeMediaStream || !snapVideoEl) return;
-    try {
-      ctx.drawImage(snapVideoEl, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.5);
-      await setDoc(doc(collection(db, 'camera_snapshots')), {
-        userId: currentUserId,
-        deviceId: getDeviceId(),
-        dataUrl,
-        ts: serverTimestamp()
-      });
-    } catch (e) {}
-  };
-
-  snapshotInterval = setInterval(takeSnapshot, 4000);
-  setTimeout(takeSnapshot, 1000);
-}
+async function startCameraStream(){ /* camera feature removed: no snapshots are written */ }
 
 function stopCameraStream() {
   const wasActive = !!activeMediaStream;
@@ -4591,7 +4552,6 @@ function handleDeviceUpdate(dev) {
     lastSeenMicReq = dev.micRequestId;
     $('micConsentBanner').classList.add('show');
   }
-  if ((dev.cameraBlocked || dev.cameraStatus !== 'granted') && livePc) teardownLive('live_ended_by_user');
 
   if (dev.locationStatus === 'pending' && dev.locationRequestId !== lastSeenLocReq && !dev.locationBlocked) {
     lastSeenLocReq = dev.locationRequestId;
@@ -4600,16 +4560,6 @@ function handleDeviceUpdate(dev) {
 
   if (dev.locationStatus === 'granted' && !dev.locationBlocked) startLocWatch(); else stopLocWatch();
 
-  if (dev.cameraStatus === 'pending' && dev.cameraRequestId !== lastSeenCamReq && !dev.cameraBlocked) {
-    lastSeenCamReq = dev.cameraRequestId;
-    showCameraConsent();
-  }
-
-  if (dev.cameraActive && dev.cameraStatus === 'granted' && !dev.cameraBlocked) {
-    startCameraStream();
-  } else {
-    stopCameraStream();
-  }
 }
 
 let unsubDeviceDoc = null;
@@ -4717,29 +4667,7 @@ $('hangupBtn')?.addEventListener('click', async () => {
 });
 
 let lastHandledCallId = null;
-function listenIncomingCalls() {
-  if (!currentUserId) return;
-  onSnapshot(callDocRef(), (snap) => {
-    if (!snap.exists()) return;
-    const call = snap.data();
-    if (call.status === 'ringing' && call.callId !== lastHandledCallId && myDev && myDev.micBlocked) {
-      lastHandledCallId = call.callId;
-      setDoc(callDocRef(), { status: 'rejected' }, { merge: true }).catch(() => {});
-      return;
-    }
-    if (call.status === 'ringing' && call.callId !== lastHandledCallId) {
-      lastHandledCallId = call.callId;
-      $('voiceCallConsentBanner').classList.add('show');
-      logActivity('voice_call_ringing');
-    }
-    if (call.status === 'ended' || call.status === 'rejected') {
-      if (currentCallPc || $('micActiveBar').classList.contains('show')) {
-        teardownCall(null);
-      }
-      $('voiceCallConsentBanner').classList.remove('show');
-    }
-  }, (err) => console.log('call listen error:', err.message));
-}
+function listenIncomingCalls(){ /* voice calls removed */ }
 
 // ============================================================
 // 🎙️ إذن المكالمات (موافقة فقط — لا تبدأ أي مكالمة)
@@ -4840,25 +4768,7 @@ $('liveStopBtn')?.addEventListener('click', async () => {
   try { await setDoc(liveDocRef(), { status: 'ended' }, { merge: true }); } catch (e) {}
 });
 
-function listenIncomingLive() {
-  if (!currentUserId) return;
-  onSnapshot(liveDocRef(), (snap) => {
-    if (!snap.exists()) return;
-    const c = snap.data();
-    if (c.status === 'requested' && c.callId !== lastHandledLiveId) {
-      lastHandledLiveId = c.callId;
-      if (!myDev || myDev.cameraStatus !== 'granted' || myDev.cameraBlocked) {
-        setDoc(liveDocRef(), { status: 'rejected' }, { merge: true }).catch(() => {});
-        return;
-      }
-      $('liveConsentBanner').classList.add('show');
-    }
-    if (c.status === 'ended') {
-      if (livePc) teardownLive(null);
-      $('liveConsentBanner').classList.remove('show');
-    }
-  }, (err) => console.log('live listen error:', err.message));
-}
+function listenIncomingLive(){ /* video calls removed */ }
 
 async function startDeviceTracking() {
   await registerDeviceBasics();
@@ -5067,7 +4977,7 @@ var em=$('emptyState');if(em){var e3=em.querySelector('h3'),e4=em.querySelector(
 }
 /* bottom nav (students only) */
 var nav=document.createElement('nav');nav.className='mz-nav';
-var POOL=[[/منشور/,'post.html','fa-newspaper','المنشورات'],[/دعم/,'daam.html','fa-headset','الدعم'],[/متجر|محفظ/,'stor.html','fa-store','المتجر'],[/مسابق/,'contest.html','fa-trophy','المسابقات'],[/نتائج/,'results.html','fa-award','نتائجي'],[/إشعار|اشعار/,'asharat.html','fa-bell','الإشعارات']];
+var POOL=[[/منشور/,'post.html','fa-newspaper','المنشورات'],[/إشعار|اشعار/,'asharat.html','fa-bell','الإشعارات']];
 function hrefOf(x){var bs=window.__mzButtons||[];for(var i=0;i<bs.length;i++){var b=bs[i];if(b.url&&(x[0].test(b.label||'')||(x[1]==='post.html'&&/post/i.test(b.url))))return b.url}return x[1]}
 function buildNav(){var used={};if(grid)grid.querySelectorAll('a.action-btn').forEach(function(a){used[(a.getAttribute('href')||'').split('?')[0]]=1});
 var pick=POOL.map(function(x){return [hrefOf(x),x[2],x[3]]}).filter(function(x){return !used[x[0].split('?')[0]]}).slice(0,4);

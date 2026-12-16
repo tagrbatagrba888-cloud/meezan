@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script src="cfg-cache.js"></script>
-<script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
+<script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('index.html')}catch(e){}</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -588,7 +588,7 @@ body:has(.rlx:not(.mini)) #bnav{max-width:none;background:var(--bg-card)}
     <div class="tb-title"><span>ميزان</span><small>المنشورات</small></div>
   </div>
   <button class="ib" data-a="sqToggle" title="بحث" aria-label="بحث"><i class="fas fa-magnifying-glass"></i></button>
-  <a class="wal" href="stor.html" aria-label="المحفظة"><i class="fas fa-wallet"></i><span id="bal">0</span> ج.م</a>
+  
   <button class="ib" data-a="myAds" title="إعلاناتي" aria-label="إعلاناتي"><i class="fas fa-rectangle-ad"></i><span class="cnt" id="adCnt" hidden>0</span></button>
   <div class="menu-wrap tb-menu">
     <button class="ib" data-a="menu" title="المزيد" aria-label="المزيد"><i class="fas fa-ellipsis-vertical"></i></button>
@@ -1503,7 +1503,7 @@ const giftIco = g => g.img ? `<img src="${esc(g.img)}" alt="">` : `<span class="
 let giftsCb = null, walCb = null;
 S.cgifts = {}; S.pgtmp = {};
 const r2 = n => Math.round(n*100)/100;
-const needChargeG = async () => { if (await dialog({title:'رصيد المحفظة لا يكفي', body:'رصيدك الحالي لا يكفي لإرسال هذه الهدية — اشحن المحفظة أولاً.', confirm:'شحن المحفظة'})) location.href = 'stor.html'; };
+const needChargeG = async () => { if (await dialog({title:'رصيد المحفظة لا يكفي', body:'رصيدك الحالي لا يكفي لإرسال هذه الهدية — اشحن المحفظة أولاً.', confirm:'شحن المحفظة'})) location.href = 'index.html'; };
 /* طابور الإرسال: الضغط السريع لا يضيع — الإرسالات المتتالية لنفس الهدية تُدمج في إرسال واحد */
 const GQ = {list:[], busy:false, cost:0};
 function gqAdd(job){ const same = GQ.list.find(x => x.key === job.key && !x.started);
@@ -1772,173 +1772,8 @@ function liveReqPending(pe){
     <div class="mf"><button class="btn ghost" data-a="closeModal">إغلاق</button><button class="btn danger" id="lrCx"><i class="fas fa-ban"></i> سحب الطلب</button></div>`);
   ov.querySelector('#lrCx').onclick = async () => { try { await deleteDoc(doc(db,'live_requests',pe.id)); toast('تم سحب الطلب'); ov._close(); } catch(_){ toast('تعذّر سحب الطلب','error'); } };
 }
-function liveStartCard(){
-  if (!uid) return '';
-  const need = needLive(), ap = need && lrApproved(), pe = need && !ap && lrPending(), last = myLR()[0], rej = need && !ap && !pe && last && last.status === 'rejected' ? last : null;
-  let tt = 'ابدأ بثك المباشر', sub = 'افتح الكاميرا أو الميكروفون وتحدّث مع المشاهدين مباشرة', bt = '<i class="fas fa-circle"></i> بدء بث مباشر', cls = 'danger';
-  if (need){
-    if (ap){ tt = 'تمت الموافقة على بثك ✅'; sub = 'يمكنك بدء البث الآن'; }
-    else if (pe){ tt = 'طلبك قيد المراجعة'; sub = 'سيصلك إشعار فور رد الإدارة'; bt = '<i class="fas fa-hourglass-half"></i> عرض الطلب'; cls = ''; }
-    else { tt = 'اطلب إذن البث'; sub = rej ? `رُفض طلبك السابق${rej.rejectReason?' — '+esc(rej.rejectReason):''}` : 'يحتاج البث إلى موافقة الإدارة أولاً'; bt = '<i class="fas fa-paper-plane"></i> إرسال طلب بث'; cls = 'gold'; } }
-  return `<div class="card lsc"><div class="lsc-i"><i class="fas fa-tower-broadcast"></i></div><div class="lsc-t"><b>${tt}</b><small>${sub}</small></div><button class="btn ${cls}" data-a="liveStart">${bt}</button></div>`;
-}
-function userLiveStudio(reqId){
-{ const mm = document.querySelector('.lvx.mini'); if (mm && mm._close) mm._close(); const rm = document.querySelector('.rlx.mini'); if (rm) closeReels(); }
-if (document.querySelector('.lvx')) return; try { window.__stopAll && window.__stopAll(); } catch(_){}
-if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast(window.isSecureContext ? 'المتصفح لا يدعم تشغيل الكاميرا — استخدم Chrome' : 'البث يحتاج فتح الصفحة عبر رابط آمن (https) وليس كملف مباشر', 'error'); return; }
-const ov = document.createElement('div'); ov.className = 'lvx';
-let ms = null, rec = null, sid = null, k = 0, t0 = 0, pausedMs = 0, pAt = 0, tm = null, hb = null, cd = null, q = Promise.resolve(), face = 'user', backlog = 0, starting = false, muted = false, camOff = false, paused = false, unsubC = null, closed = false, audioOnly = false, cover = '', mode = 'video', vsrc = null, scrS = null, coverImg = null, cv = null, cctx = null, out = null, tick = null, wk = null, unsubS = null, onHide = null;
-  ov.dataset.host = '1'; ov.innerHTML = `<video id="lvV" autoplay muted playsinline></video><div class="lvcv" id="lvCv"><div class="ph" id="lvPh"><i class="fas fa-headphones"></i><div>بث صوتي فقط<br><small>اضغط زر الصورة لإضافة صورة تظهر للمشاهدين</small></div></div><img id="lvCvI" alt="" style="display:none"></div><div class="lvshade"></div>
-    <div class="lvctr" id="lvCd"><div class="big" id="lvCn">10</div><div>يبدأ البث بعد لحظات… استعد</div></div>
-    <div class="lvctr" id="lvPz"><i class="fas fa-circle-pause"></i><div>البث متوقف مؤقتاً</div></div>
-    <div class="lvctr" id="lvCo"><i class="fas fa-video-slash"></i><div>الكاميرا مغلقة</div></div>
-    <div class="lvtop"><button class="rb" id="lvX" title="إغلاق"><i class="fas fa-xmark"></i></button><span class="lvt" id="lvT">جاهز</span><button class="lvvw" id="lvVw" title="المشاهدون"><i class="fas fa-eye"></i> <b id="lvVn">٠</b></button><input class="lvn" id="lvN" placeholder="عنوان البث…" maxlength="80"><button class="lvend" id="lvEnd">إنهاء</button></div>
-    <div class="lvside"><button class="rb" id="lvAu" title="بث صوتي فقط"><i class="fas fa-headphones"></i></button><button class="rb" id="lvSc" title="مشاركة الشاشة"><i class="fas fa-desktop"></i></button><button class="rb" id="lvIm" title="تغيير الصورة" style="display:none"><i class="fas fa-image"></i></button><input type="file" id="lvFile" accept="image/*" hidden><button class="rb" id="lvF" title="تبديل الكاميرا"><i class="fas fa-camera-rotate"></i></button><button class="rb" id="lvM" title="كتم/تشغيل الصوت"><i class="fas fa-microphone"></i></button><button class="rb" id="lvC" title="إغلاق/تشغيل الكاميرا"><i class="fas fa-video"></i></button><button class="rb" id="lvP" title="إيقاف مؤقت" style="display:none"><i class="fas fa-pause"></i></button></div>
-    <div class="lvcm" id="lvCm"></div>
-    <div class="lvbar"><button class="lvgo" id="lvGo"></button><div class="lvin" id="lvIn"><input id="lvCi" placeholder="اكتب تعليقاً…" maxlength="300"><button id="lvCs" title="إرسال"><i class="fas fa-paper-plane"></i></button></div></div>
-    <div class="lvsh" id="lvSh"></div>`;
-  document.body.appendChild(ov); document.body.style.overflow = 'hidden';
-  const $$ = s => ov.querySelector(s), v = $$('#lvV'), go = $$('#lvGo'), T = $$('#lvT'), feed = $$('#lvCm'), sh = $$('#lvSh');
-  const GO = '<i class="fas fa-circle"></i> بدء البث';  go.innerHTML = GO;
-  const elapsed = () => (Date.now() - t0 - pausedMs - (paused ? Date.now() - pAt : 0)) / 1000;
-  const upd = d => sid ? updateDoc(doc(db,'live_streams',sid), d).catch(() => {}) : null;
-  async function cam(){
-    try { if (!ms){ const raw = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}}); ms = MIX.wrap(raw); MIX.micOn(!muted); } }
-    catch(_){ toast('تعذر تشغيل الميكروفون — اسمح بالصلاحيات','error'); return; }
-    await showSrc(); }
-  function stopVis(){ try { MIX.sysOn(null); } catch(_){} [vsrc, scrS].forEach(x => x && x.getTracks().forEach(t => { t.onended = null; t.stop(); })); vsrc = null; scrS = null; }
-  async function showSrc(){
-    stopVis(); if (mode === 'audio'){ v.srcObject = null; return; }
-    try {
-      if (mode === 'screen'){
-        if (!navigator.mediaDevices.getDisplayMedia) throw new Error('nodisplay');
-        scrS = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15, max:24}}, audio:true}); vsrc = scrS; MIX.sysOn(scrS);
-        const vt = scrS.getVideoTracks()[0]; if (vt) vt.onended = () => { if (mode === 'screen') setMode('video'); };
-      } else vsrc = await navigator.mediaDevices.getUserMedia({video:{facingMode:face, width:{ideal:854}, height:{ideal:480}, frameRate:{ideal:24, max:30}}});
-      v.srcObject = vsrc; v.style.objectFit = mode === 'screen' ? 'contain' : ''; v.classList.toggle('mir', mode === 'video' && face === 'user');
-    } catch(_){ if (mode === 'screen'){ toast('تعذر مشاركة الشاشة — اسمح بها أو جرّب من الكمبيوتر','error'); setMode('video'); } else toast('تعذر تشغيل الكاميرا — اسمح بالصلاحيات','error'); } }
-  function loadCover(){ if (cover){ coverImg = new Image(); coverImg.src = cover; } else coverImg = null; }
-  function drawFrame(){ if (!cctx) return; const W = cv.width, H = cv.height, c = cctx; c.fillStyle = '#000'; c.fillRect(0,0,W,H);
-    const fit = (el, w, h, cov) => { const k = cov ? Math.max(W/w, H/h) : Math.min(W/w, H/h), dw = w*k, dh = h*k; c.drawImage(el, (W-dw)/2, (H-dh)/2, dw, dh); };
-    try {
-      if (mode === 'audio'){ const g = c.createRadialGradient(W/2, H*.4, 10, W/2, H*.4, Math.max(W,H)*.7); g.addColorStop(0,'#1d2a24'); g.addColorStop(1,'#050505'); c.fillStyle = g; c.fillRect(0,0,W,H);
-        if (coverImg && coverImg.complete && coverImg.naturalWidth) fit(coverImg, coverImg.naturalWidth, coverImg.naturalHeight, false);
-        else { c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = Math.round(Math.min(W,H)*.28) + 'px sans-serif'; c.fillText('🎧', W/2, H*.42); c.fillStyle = '#C9A961'; c.font = '700 ' + Math.round(Math.min(W,H)*.06) + 'px sans-serif'; c.fillText('بث صوتي', W/2, H*.66); } }
-      else if (mode === 'video' && camOff){ }
-      else if (v.videoWidth) fit(v, v.videoWidth, v.videoHeight, mode === 'video');
-    } catch(_){} }
-  function startOut(){ stopOut(); const portrait = (v.videoHeight > v.videoWidth) || (!v.videoWidth && innerHeight > innerWidth);
-    cv = document.createElement('canvas'); cv.width = portrait ? 480 : 854; cv.height = portrait ? 854 : 480; cctx = cv.getContext('2d'); drawFrame();
-    out = new MediaStream([...cv.captureStream(24).getVideoTracks(), ...ms.getAudioTracks()]);
-    try { const bl = new Blob(['setInterval(function(){postMessage(0)},42)'], {type:'text/javascript'}); wk = new Worker(URL.createObjectURL(bl)); wk.onmessage = drawFrame; } catch(_){ tick = setInterval(drawFrame, 42); } }
-  function stopOut(){ try { wk && wk.terminate(); } catch(_){} wk = null; clearInterval(tick); tick = null; try { out && out.getVideoTracks().forEach(t => t.stop()); } catch(_){} out = null; cctx = null; cv = null; }
-  /* ---- 🎧 بث صوتي فقط + صورة العرض ---- */
-  const showCover = () => { const i = $$('#lvCvI'); if (cover){ i.src = cover; i.style.display = 'block'; $$('#lvPh').style.display = 'none'; } else { i.style.display = 'none'; $$('#lvPh').style.display = 'flex'; } };
-  const imgToCover = file => new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const M = 720, r = Math.min(M/im.width, M/im.height, 1), c = document.createElement('canvas'); c.width = Math.max(1,Math.round(im.width*r)); c.height = Math.max(1,Math.round(im.height*r)); c.getContext('2d').drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg',0.8)); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; im.src = u; });
-  function setMode(m){ if (mode === m) return; mode = m; audioOnly = m === 'audio'; const a = m === 'audio';
-    $$('#lvCv').style.display = a ? 'flex' : 'none'; $$('#lvF').style.display = m === 'video' ? '' : 'none'; $$('#lvC').style.display = m === 'video' ? '' : 'none'; $$('#lvIm').style.display = a ? '' : 'none'; $$('#lvCo').style.display = 'none';
-    const b = $$('#lvAu'), sc = $$('#lvSc'); b.classList.toggle('on', a); b.title = a ? 'العودة للبث بالفيديو' : 'بث صوتي فقط'; sc.classList.toggle('on', m === 'screen'); sc.title = m === 'screen' ? 'إيقاف مشاركة الشاشة' : 'مشاركة الشاشة';
-    if (a){ showCover(); loadCover(); } camOff = false; const cb = $$('#lvC'); cb.classList.remove('off'); cb.innerHTML = '<i class="fas fa-video"></i>';
-    upd({mode:m, camOff:false, lastAt:serverTimestamp()}); showSrc(); }
-  $$('#lvAu').onclick = () => setMode(mode === 'audio' ? 'video' : 'audio');
-  $$('#lvSc').onclick = () => setMode(mode === 'screen' ? 'video' : 'screen'); if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) $$('#lvSc').style.display = 'none';
-  $$('#lvIm').onclick = () => $$('#lvFile').click();
-  $$('#lvFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { cover = await imgToCover(f); showCover(); loadCover(); if (sid){ await updateDoc(doc(db,'live_streams',sid),{cover, coverAt:serverTimestamp(), lastAt:serverTimestamp()}); toast('تم تغيير الصورة'); } } catch(_){ toast('تعذّر قراءة الصورة','error'); } };
-  /* ---- التحكم: كاميرا / صوت / إيقاف مؤقت ---- */
-  $$('#lvF').onclick = () => { face = face==='user' ? 'environment' : 'user'; if (mode === 'video') showSrc(); };
-  $$('#lvM').onclick = () => { muted = !muted; MIX.micOn(!muted); const b = $$('#lvM'); b.classList.toggle('off', muted); b.innerHTML = `<i class="fas ${muted?'fa-microphone-slash':'fa-microphone'}"></i>`; upd({muted}); };
-  $$('#lvC').onclick = () => { camOff = !camOff; ms?.getVideoTracks().forEach(t => t.enabled = !camOff); const b = $$('#lvC'); b.classList.toggle('off', camOff); b.innerHTML = `<i class="fas ${camOff?'fa-video-slash':'fa-video'}"></i>`; $$('#lvCo').style.display = camOff ? 'flex' : 'none'; upd({camOff}); };
-  $$('#lvP').onclick = () => { if (!rec) return; paused = !paused;
-    try { paused ? rec.pause() : rec.resume(); } catch(_){}
-    if (paused) pAt = Date.now(); else pausedMs += Date.now() - pAt;
-    const b = $$('#lvP'); b.classList.toggle('on', paused); b.innerHTML = `<i class="fas ${paused?'fa-play':'fa-pause'}"></i>`; b.title = paused ? 'استئناف البث' : 'إيقاف مؤقت'; $$('#lvPz').style.display = paused ? 'flex' : 'none';
-    T.className = 'lvt ' + (paused ? 'pz' : 'live'); upd({paused, lastAt:serverTimestamp()}); toast(paused ? 'تم إيقاف البث مؤقتاً' : 'تم استئناف البث'); };
-  /* ---- العدّ التنازلي وبدء البث ---- */
-  function cancelCd(){ clearInterval(cd); cd = null; $$('#lvCd').style.display = 'none'; go.innerHTML = GO; T.textContent = 'جاهز'; }
-  async function startCd(){
-    if (starting || cd || rec) return; if (!ms) await cam(); if (!ms) return;
-    let n = 10; $$('#lvCn').textContent = n; $$('#lvCd').style.display = 'flex'; T.textContent = 'العدّ التنازلي'; go.innerHTML = '<i class="fas fa-xmark"></i> إلغاء العدّ';
-    cd = setInterval(() => { n--; if (n <= 0){ clearInterval(cd); cd = null; $$('#lvCd').style.display = 'none'; begin(); } else $$('#lvCn').textContent = n; }, 1000);
-  }
-  async function begin(){
-    if (starting || rec) return; if (!ms || !window.MediaRecorder){ go.innerHTML = GO; return toast('المتصفح لا يدعم البث — استخدم Chrome','error'); }
-    starting = true; let id = null;
-    const mime = ['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(m => MediaRecorder.isTypeSupported(m)) || '', dmime = 'video/webm', base = (mime || dmime).split(';')[0], title = $$('#lvN').value.trim();
-    try {
-      const gate = await liveGateCheck(reqId); if (!gate.ok){ starting = false; go.innerHTML = GO; T.textContent = 'جاهز'; return toast(gate.msg,'error'); }
-      const ref = await addDoc(collection(db,'live_streams'),{title:title||(mode==='audio'?'بث صوتي':mode==='screen'?'مشاركة شاشة':'بث مباشر'), hostId:uid, hostName:uName(uid), hostAvatar:uAvatar(S.users[uid]||me), hostRole:'user', status:'live', paused:false, camOff:mode==='video'?camOff:false, muted, audioOnly:false, mode, cover:'', mime:mime||dmime, chunks:0, duration:0, startedAt:serverTimestamp(), lastAt:serverTimestamp()});
-      id = sid = ref.id; if (reqId) updateDoc(doc(db,'live_requests',reqId),{status:'used', sid:id, usedAt:serverTimestamp()}).catch(() => {});
-      k = 0; t0 = Date.now(); pausedMs = 0; paused = false; backlog = 0;
-      startOut(); const r = new MediaRecorder(out, {...(mime?{mimeType:mime}:{}), videoBitsPerSecond:600000, videoKeyFrameIntervalDuration:1000, audioBitsPerSecond:64000}); rec = r;
-      /* رفع الأجزاء: 3 بالتوازي + مهلة 15ث + إعادة محاولة — جزء واحد معلّق ما يوقفش البث */
-      const LIMIT = 4; let run = 0; const wq = [], doneS = new Set(); let front = -1; const markDone = n => { doneS.add(n); while (doneS.has(front+1)) front++; };
-      const slot = () => new Promise(res => { const g2 = () => { run++; res(); }; run < LIMIT ? g2() : wq.push(g2); }), free = () => { run--; wq.shift()?.(); };
-      const sendChunk = async (n, blob) => { for (let a = 0; a < 5; a++){ try { const d = await blobToDataUrl(new Blob([blob], {type:base})), b = writeBatch(db);
-            b.set(doc(db,'live_chunks',`${id}_${n}`),{sid:id, i:n, data:d, createdAt:serverTimestamp()});
-            await Promise.race([b.commit(), new Promise((_,rej) => setTimeout(() => rej(new Error('timeout')), 10000))]); markDone(n); return true;
-          } catch(err){ console.warn('chunk retry', n, a, err); await sleepMs(700*(a+1)); } } console.error('chunk lost', n); markDone(n); return false; };
-      r.ondataavailable = e => { if (!e.data.size) return; const n = k++; backlog++;
-        const pr = (async () => { await slot(); try { await sendChunk(n, e.data); } finally { free(); backlog--; } })(); q = Promise.all([q, pr.catch(() => {})]);
-        if (n === 0) upd({chunks:1, lastAt:serverTimestamp()}); };
-      r.start(1000);
-      unsubS = onSnapshot(doc(db,'live_streams',id), s => { if (rec && sid === id && s.exists() && s.data().status === 'ended'){ toast('أنهت الإدارة هذا البث','error'); closeAll(); } }, () => {});
-      onHide = () => { if (sid) updateDoc(doc(db,'live_streams',sid),{status:'ended', paused:false, endedAt:serverTimestamp(), duration:Math.round(elapsed())}).catch(() => {}); }; addEventListener('pagehide', onHide);
-      hb = setInterval(() => upd({lastAt:serverTimestamp(), chunks:k, head:front, duration:Math.round(elapsed())}), 3000);   // يُبقي البث "مباشراً" حتى أثناء الإيقاف المؤقت
-      listenComments(id); listenViewers(id);
-      go.style.display = 'none'; $$('#lvIn').style.display = 'flex'; $$('#lvEnd').style.display = 'inline-block'; $$('#lvP').style.display = 'flex'; $$('#lvN').readOnly = true;
-      T.className = 'lvt live';
-      tm = setInterval(() => { T.textContent = (paused ? '⏸ متوقف ' : '● مباشر ') + clk(elapsed()); if (!paused && backlog > 3) T.textContent += ' ⚠️'; }, 500);
-    } catch(e){ console.error(e); toast('فشل بدء البث — تحقق من الصلاحيات','error'); if (id) updateDoc(doc(db,'live_streams',id),{status:'ended', endedAt:serverTimestamp()}).catch(() => {}); rec = null; sid = null; go.innerHTML = GO; }
-    starting = false;
-  }
-  function endNow(){   // إنهاء فوري: الحالة تتغير الآن، وآخر جزء يُحفظ في الخلفية
-    clearInterval(tm); clearInterval(cd); clearInterval(hb); clearInterval(vtk); cd = null; unsubC?.(); unsubC = null; unsubV?.(); unsubV = null; unsubS?.(); unsubS = null; if (onHide){ removeEventListener('pagehide', onHide); onHide = null; }
-    const r = rec, id = sid, dur = Math.round(elapsed()); rec = null; sid = null;
-    const fin = new Promise(res => r ? r.addEventListener('stop', res, {once:true}) : res());
-    try { if (r && r.state !== 'inactive') r.stop(); } catch(_){}
-    stopOut(); stopVis(); ms?.getTracks().forEach(x => x.stop()); ms = null;
-    if (!id) return;
-    updateDoc(doc(db,'live_streams',id),{status:'ended', paused:false, endedAt:serverTimestamp(), duration:dur}).catch(() => {});
-    Promise.race([fin, new Promise(res => setTimeout(res,3000))]).then(() => Promise.race([q, new Promise(res => setTimeout(res,20000))])).then(() => updateDoc(doc(db,'live_streams',id),{chunks:k, duration:dur, finalized:true})).catch(() => {});
-  }
-  function closeAll(){ if (closed) return; closed = true; endNow(); document.removeEventListener('keydown', onKey); ov.remove(); if (!modals.length) document.body.style.overflow = ''; }
-  const askClose = () => { if (rec && !confirm('هل تريد إنهاء البث؟ سيتم حفظه تلقائياً لإعادة مشاهدته.')) return; if (rec) toast('انتهى البث وتم حفظه'); closeAll(); };
-  const onKey = e => { if (e.key === 'Escape'){ if (sh.style.display !== 'none') sh.style.display = 'none'; else askClose(); } };
-  document.addEventListener('keydown', onKey);
-  $$('#lvX').onclick = askClose; $$('#lvEnd').onclick = askClose;
-  go.onclick = async () => { if (cd){ cancelCd(); return; } await startCd(); };
-  /* ---- 👁️ المشاهدون: العدد + قائمة بحث + «فلان دخل» ---- */
-  let vw = new Map(), joined = new Map(), unsubV = null, vtk = null, vMode = false;
-  const nq = x => String(x||'').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
-  const onl = x => x.at && Date.now() - x.at < 55000;
-  const vList = () => { const m = new Map(); joined.forEach((x,k) => m.set(k,{...x,online:false})); vw.forEach((x,k) => m.set(k,{...(m.get(k)||{}),...x,online:onl(x)})); return [...m.entries()].map(([id,x]) => ({id,...x})); };
-  const fillV = () => { const L = sh.querySelector('#vwL'); if (!L) return; const q = nq(sh.querySelector('#vwQ')?.value), all = vList(), list = all.filter(x => !q || nq(x.name).includes(q)).sort((a,b) => (b.online-a.online) || String(a.name).localeCompare(String(b.name),'ar'));
-    sh.querySelector('#vwC').textContent = `${ar(all.filter(x => x.online).length)} متصل الآن · ${ar(all.length)} دخلوا`;
-    L.innerHTML = list.map(x => `<div class="vwr">${avatar(x.avatar, x.name, 'av34')}<span>${esc(x.name||'مستخدم')}</span><small class="${x.online?'on':''}">${x.online?'● متصل الآن':'غادر'}</small></div>`).join('') || '<div class="cm-empty">لا يوجد مشاهدون مطابقون</div>'; };
-  const showV = () => { const n = [...vw.values()].filter(onl).length, c = $$('#lvVn'); if (c) c.textContent = ar(n); $$('#lvVw').style.display = 'inline-flex'; if (vMode) fillV(); };
-  function listenViewers(id){ unsubV?.(); clearInterval(vtk);
-    unsubV = onSnapshot(query(collection(db,'live_viewers'), where('sid','==',id)), s => { vw = new Map(s.docs.map(d => { const x = d.data({serverTimestamps:'estimate'}); return [x.uid||d.id, {name:x.name||'مستخدم', avatar:x.avatar||'', at:tsd(x.lastAt)?.getTime()||Date.now()}]; })); showV(); }, e => console.error('live_viewers', e));
-    vtk = setInterval(showV, 8000); }
-  $$('#lvVw').onclick = () => { vMode = true; sh.style.display = 'flex';
-    sh.innerHTML = `<div class="shh"><b style="font-size:16px"><i class="fas fa-eye" style="color:var(--gold)"></i> المشاهدون</b><span id="vwC" style="font-size:12.5px;font-weight:800;color:var(--text-sub)"></span><span style="flex:1"></span><button class="rb2" data-g="close"><i class="fas fa-xmark"></i></button></div><div class="shb"><input class="inp" id="vwQ" placeholder="ابحث في المشاهدين…" autocomplete="off" style="margin-bottom:8px"><div id="vwL"></div></div>`; fillV(); };
-  sh.addEventListener('input', e => { if (e.target.id === 'vwQ') fillV(); });
-  /* ---- التعليقات (المستخدمون يكتبون من تطبيقهم في live_comments) ---- */
-    function addMsg(m){ if (m.type === 'gift') return; const el = document.createElement('div'); el.className = 'lvm';
-    const fresh = Date.now() - (tsd(m.createdAt)?.getTime() || Date.now()) < 60000;
-    if (m.uid && m.uid !== uid && !m.host){ joined.set(m.uid, {name:m.name||'مستخدم', avatar:m.avatar||''}); if (vMode) fillV(); }
-    if (m.type === 'join'){ el.className = 'lvm join'; el.innerHTML = `<span>👋 <b>${esc(m.name||'مستخدم')}</b> دخل البث</span>`; feed.appendChild(el); feed.scrollTop = feed.scrollHeight; if (fresh) SFX.play('pop'); return; }
-    {
-      el.innerHTML = `${m.avatar?`<img class="mav" src="${esc(m.avatar)}" alt="">`:`<span class="mav">${esc(String(m.name||'؟').slice(0,1))}</span>`}<span><b>${esc(m.name||'مستخدم')}${m.host?' <i class="fas fa-circle-check" style="color:var(--gold)"></i>':''}</b> ${esc(m.text||'')}</span>`;
-    }
-    feed.appendChild(el); while (feed.children.length > 80) feed.firstChild.remove(); feed.scrollTop = feed.scrollHeight; }
-  function listenComments(id){ unsubC?.();
-    unsubC = onSnapshot(query(collection(db,'live_comments'), where('sid','==',id)), s => { const a = []; s.docChanges().forEach(c => { if (c.type === 'added') a.push(c.doc.data({serverTimestamps:'estimate'})); });
-      a.sort((x,y) => (tsd(x.createdAt)?.getTime()||Date.now()) - (tsd(y.createdAt)?.getTime()||Date.now())).forEach(addMsg); }, e => console.error('live_comments', e)); }
-  const sendC = async () => { const inp = $$('#lvCi'), t = inp.value.trim(); if (!t || !sid) return; inp.value = '';
-    try { await addDoc(collection(db,'live_comments'),{sid, uid, name:uName(uid), avatar:uAvatar(S.users[uid]||me), text:t.slice(0,300), type:'comment', host:true, createdAt:serverTimestamp()}); } catch(e){ console.error(e); toast('تعذّر إرسال التعليق','error'); } };
-  $$('#lvCs').onclick = sendC; $$('#lvCi').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); sendC(); } });
-  cam();
-}
+function liveStartCard(){ return ''; }
+function userLiveStudio(reqId){ toast('البث المباشر غير متاح حالياً','error'); }
 
 /* ===== 🎵 خلط الصوت (ميكروفون + صوت الشاشة + الأغاني) — لاستوديو البث فقط ===== */
 (() => {
@@ -2081,7 +1916,7 @@ async function liveView(id, X){
     sh.innerHTML = `<div class="shh"><b style="font-size:16px"><i class="fas fa-gift" style="color:var(--gold)"></i> أرسل هدية</b><span style="flex:1"></span><span style="font-weight:800;font-size:13px"><i class="fas fa-wallet" style="color:var(--gold)"></i> ${ar(S.wal)} ج.م</span><button class="rb2" data-g="close"><i class="fas fa-xmark"></i></button></div>
       <div class="shb"><div class="gg">${S.gifts.map(g => `<div class="gi" data-g="send:${g.id}">${giftIco(g)}<b>${esc(g.name)}</b><small>${ar(g.price)} ج.م</small></div>`).join('') || '<div class="cm-empty" style="grid-column:1/-1">لا توجد هدايا متاحة حالياً</div>'}</div></div>`; };
   giftsCb = drawGifts; let gbusy = false;
-  const needCharge = async () => { if (await dialog({title:'رصيد المحفظة لا يكفي', body:'رصيدك الحالي لا يكفي لإرسال هذه الهدية — اشحن المحفظة أولاً.', confirm:'شحن المحفظة'})) location.href = 'stor.html'; };
+  const needCharge = async () => { if (await dialog({title:'رصيد المحفظة لا يكفي', body:'رصيدك الحالي لا يكفي لإرسال هذه الهدية — اشحن المحفظة أولاً.', confirm:'شحن المحفظة'})) location.href = 'index.html'; };
   $$('#lvG').onclick = () => giftSheet({title:'أرسل هدية للبث', keepOpen:true, onSend:(g, qty, total) => {
     effect({giftName:g.name, giftIcon:g.icon||'', giftImg:g.img||'', name:uName(uid), price:total, qty});
     gqAdd({key:'live:'+id+':'+g.id, g, qty, total, run: async (q, t) => { await debit(t, `هدية بث مباشر: ${g.name}${q>1?' ×'+q:''}`, 'live_gift', {liveId:id, giftId:g.id, qty:q});
