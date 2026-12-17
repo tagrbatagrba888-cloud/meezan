@@ -1,0 +1,21 @@
+name: remove-pages
+# one-shot: removes the feature pages the platform no longer has. deletes itself in the same commit.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: remove the feature pages
+        run: |
+          git config user.name "meezan-bot"
+          git config user.email "bot@users.noreply.github.com"
+          for f in exam.html homework.html results.html taklif.html wagep.html schedule.html course.html stor.html contest.html mosabakat.html asad.html shatarang.html motaham.html mohaky.html rasael.html tawaswl.html parent.html daam.html azkar.html din.html hades.html qraan.html khat.html Kotop.html tarfeeh.html "rasael .html"; do
+            git rm -q --ignore-unmatch "$f" || true
+          done
+          git rm -q --ignore-unmatch .github/workflows/remove-pages.yml || true
+          git commit -m "remove the feature pages: the platform is users and posts only" || echo "nothing to remove"
+          git push
