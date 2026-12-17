@@ -1,0 +1,34 @@
+name: restore removed pages
+on:
+  push:
+    paths:
+      - .github/workflows/restore-all.yml
+permissions:
+  contents: write
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: restore
+        run: |
+          set -e
+          PREV=c61bc91467aa05041fdc6509b52cd8d084ef0fd8
+          for p in Kotop asad azkar contest course daam din exam hades homework khat mohaky mosabakat motaham parent qraan rasael results schedule shatang stor taklif tarfeeh tawaswl wagep; do
+            git checkout $PREV -- "$p.html"
+          done
+          git checkout $PREV -- "rasael .html" || true
+          node -e "
+          const fs=require('fs');
+          const drop=new Set('Kotop asad azkar contest course daam din exam hades homework khat mohaky mosabakat motaham parent qraan rasael results schedule shatang stor taklif tarfeeh tawaswl wagep'.split(' ').map(p=>'/'+p+'.html'));
+          const d=JSON.parse(fs.readFileSync('vercel.json','utf8'));
+          d.redirects=(d.redirects||[]).filter(r=>!drop.has(r.source));
+          fs.writeFileSync('vercel.json',JSON.stringify(d,null,1)+'\n');
+          "
+          git config user.name meezan
+          git config user.email tagrbatagrba888@gmail.com
+          git add -A
+          git commit -m "restore the twenty-five removed pages and drop their redirects"
+          git push
