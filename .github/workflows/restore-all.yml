@@ -14,15 +14,15 @@ jobs:
           fetch-depth: 0
       - name: restore
         run: |
-          set -e
+          set -ex
           PREV=c61bc91467aa05041fdc6509b52cd8d084ef0fd8
-          for p in Kotop asad azkar contest course daam din exam hades homework khat mohaky mosabakat motaham parent qraan rasael results schedule shatang stor taklif tarfeeh tawaswl wagep; do
+          for p in Kotop asad azkar contest course daam din exam hades homework khat mohaky mosabakat motaham parent qraan rasael results schedule shatarang stor taklif tarfeeh tawaswl wagep; do
             git checkout $PREV -- "$p.html"
           done
           git checkout $PREV -- "rasael .html" || true
           node -e "
           const fs=require('fs');
-          const drop=new Set('Kotop asad azkar contest course daam din exam hades homework khat mohaky mosabakat motaham parent qraan rasael results schedule shatang stor taklif tarfeeh tawaswl wagep'.split(' ').map(p=>'/'+p+'.html'));
+          const drop=new Set('Kotop asad azkar contest course daam din exam hades homework khat mohaky mosabakat motaham parent qraan rasael results schedule shatarang stor taklif tarfeeh tawaswl wagep'.split(' ').map(p=>'/'+p+'.html'));
           const d=JSON.parse(fs.readFileSync('vercel.json','utf8'));
           d.redirects=(d.redirects||[]).filter(r=>!drop.has(r.source));
           fs.writeFileSync('vercel.json',JSON.stringify(d,null,1)+'\n');
