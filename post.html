@@ -1368,7 +1368,7 @@ watchSocial(uid);
 
 cfgWatch(db, 'settings/postsConfig', s => { S.live.cfg = true; S.cfg = s.exists() ? s.data() : {}; const na = JSON.stringify(S.cfg.algo||{}); if (S._na !== undefined && S._na !== na) S.order = null; S._na = na; draw(); });
 if (uid){
-  onSnapshot(doc(db,'wallets',uid), s => { S.wal = s.exists() ? Number(s.data().balance||0) : 0; $('bal').textContent = ar(S.wal); walCb && walCb(); });
+  onSnapshot(doc(db,'wallets',uid), s => { S.wal = s.exists() ? Number(s.data().balance||0) : 0; const balEl = document.getElementById('bal'); if (balEl) balEl.textContent = ar(S.wal); walCb && walCb(); });
   onSnapshot(query(collection(db,'verifyRequests'), where('uid','==',uid)), s => { S.reqs = s.docs.map(d => ({id:d.id, ...d.data({serverTimestamps:'estimate'})})); }, () => {});
   /* إعلاناتي: تُجلب دائماً حتى لو كان المنشور خارج آخر 100 منشور */
   onSnapshot(query(collection(db,'posts'), where('authorId','==',uid), where('isAd','==',true)), s => { S.myAdP = mapDocs(s); rebuild(); if (S.one) updAdCnt(); }, () => {});
@@ -2497,7 +2497,7 @@ function init(el){
   io.observe(el);
   if(yt)ytReady().then(()=>{const h=document.createElement('div');m.appendChild(h);const st=Math.floor(POS[key]||0);
     const p=new YT.Player(h,{videoId:yt,playerVars:{controls:0,disablekb:1,fs:0,modestbranding:1,rel:0,iv_load_policy:3,playsinline:1,cc_load_policy:0,start:st>1?st:0,origin:location.origin}});
-    A={play:()=>{p.playVideo();setTimeout(()=>{const st=p.getPlayerState?p.getPlayerState():-1;if(st!==1&&st!==3&&st!==0&&!el._u){p.mute();el._fm=true;p.playVideo()}},1300)},pause:()=>p.pauseVideo(),t:()=>p.getCurrentTime?p.getCurrentTime():0,d:()=>p.getDuration?p.getDuration():0,seek:s=>p.seekTo(s,true),rate:r=>p.setPlaybackRate(r),mute:b=>b?p.mute():p.unMute(),paused:()=>{const s=p.getPlayerState?p.getPlayerState():-1;return s!==1&&s!==3}}});
+    A={play:()=>{p.playVideo();setTimeout(()=>{const st=p.getPlayerState?p.getPlayerState():-1;if(st!==1&&st!==3&&st!==0&&!el._u){p.mute();el._fm=true;p.playVideo()}},1300)},pause:()=>p.pauseVideo(),t:()=>p.getCurrentTime?p.getCurrentTime():0,d:()=>p.getDuration?p.getDuration():0,seek:s=>p.seekTo(s,true),rate:r=>p.setPlaybackRate(r),mute:b=>{try{b?p.mute():(p.unMute&&p.unMute())}catch(e){}},paused:()=>{const s=p.getPlayerState?p.getPlayerState():-1;return s!==1&&s!==3}}});
   else if(link&&/facebook\.com|fb\.watch|fb\.com|tiktok\.com|instagram\.com/.test(link))fallback();
   else native(link||src);
 }
