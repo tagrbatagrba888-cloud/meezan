@@ -20,6 +20,9 @@ jobs:
             git checkout $PREV -- "$p.html"
           done
           git checkout $PREV -- "rasael .html" || true
+          sed -i '/__gone = \/\^/d' index.html
+          sed -i '/__gone\.test/d' index.html
+          ! grep -q __gone index.html
           node -e "
           const fs=require('fs');
           const drop=new Set('Kotop asad azkar contest course daam din exam hades homework khat mohaky mosabakat motaham parent qraan rasael results schedule shatarang stor taklif tarfeeh tawaswl wagep'.split(' ').map(p=>'/'+p+'.html'));
@@ -30,5 +33,5 @@ jobs:
           git config user.name meezan
           git config user.email tagrbatagrba888@gmail.com
           git add -A
-          git commit -m "restore the twenty-five removed pages and drop their redirects"
+          git commit -m "restore the twenty-five pages, drop their redirects, and remove the button guard"
           git push
