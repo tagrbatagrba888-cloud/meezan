@@ -3467,8 +3467,6 @@ const __msgOk = () => {
 };
 function applyButtons(items) {
   __rawBtns = items || [];
-  const __gone = /^(exam|homework|results|taklif|wagep|schedule|course|stor|contest|mosabakat|asad|shatarang|motaham|mohaky|rasael|tawaswl|parent|daam|azkar|din|hades|qraan|khat|Kotop|tarfeeh)(\.html)?([?#]|$)/i;
-  items = (items || []).filter(b => b && !__gone.test(String((b && b.url) || '').trim()));
   allCurrentButtons = (items || [])
     .filter(b => b && b.visible !== false && b.label && (!__isMsgBtn(b) || __msgOk()))
     .sort((a, b) => (a.order || 0) - (b.order || 0));
