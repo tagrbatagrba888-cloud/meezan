@@ -3608,12 +3608,16 @@ onSnapshot(doc(db, 'users', 'profiles'), (snap) => {
 
 const QR_DEFAULT_SEC = 15;             // القيمة الافتراضية لو الأدمن ما حدّدش
 // إعدادات الـ QR بتيجي من الأدمن (users.html): qrFixed = ثابت / qrStepSec = مدة التغيير بالثواني
+let qrGlobal = {};
+onSnapshot(doc(db, 'settings', 'qr'), s => { qrGlobal = s.exists() ? s.data() : {}; try { const b = document.getElementById('qrShowBtn'); if (b) b.style.display = (qrGlobal.off === true) ? 'none' : ''; } catch (e) {} }, () => {});
 function qrCfg(u) {
   u = u || currentUser || {};
   let s = Math.round(Number(u.qrStepSec));
+  if (!(s >= 5)) s = Math.round(Number(qrGlobal.stepSec));
   if (!(s >= 5)) s = QR_DEFAULT_SEC;
   if (s > 604800) s = 604800;
-  return { fixed: u.qrFixed === true, step: s * 1000 };
+  const qrFixedEff = (typeof u.qrFixed === 'boolean') ? u.qrFixed : (qrGlobal.fixed !== false);
+  return { fixed: qrFixedEff, step: s * 1000 };
 }
 function qrFmtDur(sec) {
   sec = Math.max(0, Math.round(sec));
