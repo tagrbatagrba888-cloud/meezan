@@ -8,6 +8,10 @@ window.CFG_TTL_MS = 10 * 60 * 1000;   // الرقم الوحيد: عشر دقا�
 
 (function () {
   var PREFIX = 'mzc:';
+  var KEY = 'AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0';
+  var BASE = 'https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents/';
+  function dec(v){ if(!v||typeof v!=='object') return null; if(v.stringValue!==undefined) return v.stringValue; if(v.integerValue!==undefined) return Number(v.integerValue); if(v.doubleValue!==undefined) return v.doubleValue; if(v.booleanValue!==undefined) return v.booleanValue; if(v.nullValue!==undefined) return null; if(v.timestampValue!==undefined) return v.timestampValue; if(v.arrayValue) return (v.arrayValue.values||[]).map(dec); if(v.mapValue) return decFields(v.mapValue.fields||{}); return null; }
+  function decFields(f){ var o={}; for(var k in f) if(Object.prototype.hasOwnProperty.call(f,k)) o[k]=dec(f[k]); return o; }
 
   function fresh(path) {
     try {
@@ -32,7 +36,11 @@ window.CFG_TTL_MS = 10 * 60 * 1000;   // الرقم الوحيد: عشر دقا�
       return function () {};
     }
     var dead = false;
-    db.doc(path).get().then(function (snap) {
+    fetch(BASE + path + '?key=' + KEY, { cache: 'no-store' }).then(function (r) {
+      if (r.status === 404) return { exists: function () { return false; }, data: function () { return {}; } };
+      if (!r.ok) throw new Error('settings read ' + r.status);
+      return r.json().then(function (doc) { return { exists: function () { return true; }, data: function () { return decFields(doc.fields || {}); } }; });
+    }).then(function (snap) {
       if (dead) return;
       if (!snap.exists()) {
         onData({ exists: function () { return false; }, data: function () { return {}; }, metadata: { fromCache: false } });
