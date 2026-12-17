@@ -1,0 +1,40 @@
+name: qr fixed
+on:
+  push:
+    paths:
+      - .github/workflows/qr-fix.yml
+permissions:
+  contents: write
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: patch
+        run: |
+          set -ex
+          python3 - <<'PY'
+          def patch(path, old, new):
+              t = open(path, encoding='utf-8').read()
+              if new in t:
+                  print('already', path); return
+              assert t.count(old) == 1, (path, t.count(old))
+              open(path, 'w', encoding='utf-8').write(t.replace(old, new))
+              print('patched', path)
+          patch('sora.html',
+                "  let s = Math.round(Number(u.qrStepSec));\n  if (!(s >= 5)) s = QR_DEFAULT_SEC;\n  if (s > 604800) s = 604800;\n  return { fixed: u.qrFixed === true, step: s * 1000 };",
+                "  let s = Math.round(Number(u.qrStepSec));\n  if (!(s >= 5)) s = Math.round(Number(qrGlobal.stepSec));\n  if (!(s >= 5)) s = QR_DEFAULT_SEC;\n  if (s > 604800) s = 604800;\n  const qrFixedEff = (typeof u.qrFixed === 'boolean') ? u.qrFixed : (qrGlobal.fixed !== false);\n  return { fixed: qrFixedEff, step: s * 1000 };")
+          patch('sora.html',
+                'function qrCfg(u) {',
+                "let qrGlobal = {};\nonSnapshot(doc(db, 'settings', 'qr'), s => { qrGlobal = s.exists() ? s.data() : {}; try { const b = document.getElementById('qrShowBtn'); if (b) b.style.display = (qrGlobal.off === true) ? 'none' : ''; } catch (e) {} }, () => {});\nfunction qrCfg(u) {")
+          patch('user.html',
+                "if(m){ const w=parseInt(m[1],36); qrOk=!!id&&qrToken(id,w)===m[2]; }",
+                "if(m){ const w=(m[1]==='f')?'fixed':parseInt(m[1],36); qrOk=!!id&&qrToken(id,w)===m[2]; }")
+          PY
+          git config user.name meezan
+          git config user.email tagrbatagrba888@gmail.com
+          git add -A
+          git commit -m "QR: fixed by default, fixed token validates, global switch from settings/qr"
+          git push
