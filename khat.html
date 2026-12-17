@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+
+<script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
+
+<meta charset="utf-8">
+<meta name="theme-color" content="#0B3D2E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ميزان | مصنع خط اليد</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#F5F1E8;--sf:#fff;--tx:#0B3D2E;--mt:#5A6B66;--bd:#E0E5E1;--ac:#0B3D2E;--ac2:#E6EFE9;--ac-tx:#fff;--dg:#C0392B;--ok:#1E7A5A;--pg:linear-gradient(135deg,#0B3D2E,#1E7A5A);--sh:rgba(11,61,46,.2);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[data-theme="dark"]{--bg:#0F1B16;--sf:#182720;--tx:#ECE9DF;--mt:#A4B6AE;--bd:#2A443A;--ac:#93C4AE;--ac2:#1E3028;--ac-tx:#0F1B16;--dg:#E74C3C;--ok:#2ECC71;--pg:linear-gradient(135deg,#93C4AE,#DDF0E7);--sh:rgba(0,0,0,.4);color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Cairo,"Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--bd);padding:10px 14px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+h1{font-size:18px;margin:0 0 8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,select,input[type=text]{font:inherit;font-weight:700;color:var(--tx);background:var(--sf);border:2px solid var(--bd);border-radius:12px;padding:9px 14px;transition:.2s}input[type=text]:focus,select:focus{outline:none;border-color:var(--ac)}
+button{cursor:pointer}button:hover{border-color:var(--ac)}
+.pri{background:var(--pg);color:var(--ac-tx);border-color:transparent;font-weight:800;box-shadow:0 6px 18px var(--sh)}
+.dg{color:var(--dg)}select{flex:1;min-width:140px}
+main{max-width:900px;margin:0 auto;padding:14px}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:6px 0 12px}.bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .3s}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.tabs button{white-space:nowrap}.tabs .on{background:var(--ac2);border-color:var(--ac);color:var(--ac);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.cell{aspect-ratio:1;padding:2px;position:relative;display:flex;align-items:center;justify-content:center;font-size:22px;border-radius:12px;overflow:hidden}
+.cell img{width:100%;height:100%;object-fit:contain;border-radius:8px;background:#fff}
+.cell.done{border-color:var(--ac)}
+.cv.l{box-shadow:inset 5px 0 0 var(--ac)}.cv.r{box-shadow:inset -5px 0 0 var(--ac)}.cv.l.r{box-shadow:inset 5px 0 0 var(--ac),inset -5px 0 0 var(--ac)}#forms .on{background:var(--ac2);border-color:var(--ac);color:var(--ac);font-weight:600}
+.hint{color:var(--mt);font-size:13px;margin:10px 0}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}.ov.show{display:flex}
+.md{background:var(--sf);border:2px solid var(--bd);border-radius:20px;padding:22px;width:100%;max-width:420px;max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.md h2{margin:0 0 10px;font-size:17px}
+.cv{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:0 auto;border:1px solid var(--bd);border-radius:12px;overflow:hidden;background:#fff;touch-action:none}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.gl{position:absolute;inset-inline:0;height:0;border-top:1px dashed #9ab;pointer-events:none}.gl b{position:absolute;inset-inline-start:3px;top:-14px;font:10px sans-serif;color:#789;font-weight:400}
+.tools{margin:10px 0}.tools label{font-size:13px;color:var(--mt)}
+.pv{margin:10px 0;padding:14px;background:#fff;color:#000;border:2px solid var(--ac);border-radius:12px;min-height:150px;max-height:50vh;font-size:80px;line-height:1.5;word-break:break-word;overflow:auto;-webkit-font-smoothing:antialiased}#dlov .md{max-width:620px}#dlov label input{vertical-align:middle}
+.toast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%) translateY(140px);background:var(--sf);color:var(--tx);padding:14px 22px;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);border:2px solid var(--bd);font-weight:700;font-size:14px;display:flex;align-items:center;gap:10px;z-index:99999;transition:transform .4s ease,opacity .3s;opacity:0;max-width:calc(100vw - 32px)}.toast.show{transform:translateX(-50%) translateY(0);opacity:1}.toast.success{border-color:var(--ok)}.toast.success i{color:var(--ok)}.toast.error{border-color:var(--dg)}.toast.error i{color:var(--dg)}
+.dl{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));margin-top:16px;width:100%;padding:12px}
+.lims{display:flex;gap:6px;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;padding:7px 12px;border-radius:12px;background:var(--ac2);color:var(--ac);border:2px solid var(--bd)}.chip.full{color:var(--dg);border-color:var(--dg)}
+.md h2{font-weight:900}#dgov{z-index:40}
+#gd{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
+.gdt{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:700}.gdt input{accent-color:var(--ac);width:16px;height:16px}
+
+/* ===== MEEZAN: راحة العين ولمسة حديثة ===== */
+:root{color-scheme:light}
+[data-theme="dark"],[data-theme=dark]{color-scheme:dark}
+html{-webkit-tap-highlight-color:transparent}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transition:background-color .3s ease,color .3s ease}
+::selection{background:rgba(201,169,97,.35)}[data-theme="dark"] ::selection,[data-theme=dark] ::selection{background:rgba(147,196,174,.35)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border,var(--bd,rgba(140,150,145,.5)));border-radius:8px;border:2px solid var(--bg-page,var(--bg,transparent))}
+</style>
+</head>
+<body>
+<header>
+  <h1>✍️ مصنع خط اليد</h1>
+  <div class="row">
+    <select id="proj" aria-label="المشروع"></select>
+    <button id="np">+ مشروع</button><button id="rn">تسمية</button><button id="dp" class="dg">حذف</button><button id="ex">تصدير</button><button id="im">استيراد</button><input type="file" id="fim" accept=".json,application/json" hidden><span class="lims" id="lims"></span>
+  </div>
+</header>
+<main>
+  <div class="row" style="justify-content:space-between"><span id="prog" class="hint" style="margin:0"></span></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="tabs" id="forms"></div>
+  <div class="grid" id="grid"></div>
+  <p class="hint">اختر المجموعة ثم الشكل (منفصل / أول / وسط / آخر الكلمة) واضغط على الحرف لتكتبه أو ترفع صورته أو تصوّره. الربط بين الحروف يتم تلقائياً داخل الخط. لا يشترط إكمال كل شيء؛ الأشكال الناقصة تُستبدل بالشكل المنفصل.</p>
+  <button class="pri dl" id="dl">⬇ تنزيل الخط</button>
+</main>
+
+<div class="ov" id="edov"><div class="md">
+  <h2>الحرف: <span id="edch" style="font-size:26px"></span></h2>
+  <div class="cv" id="cv"><canvas id="c" width="240" height="240"></canvas><canvas id="gd" width="240" height="240" aria-hidden="true"></canvas>
+    <div class="gl" style="top:20%"><b>الارتفاع</b></div><div class="gl" style="top:50%"><b>منتصف</b></div><div class="gl" style="top:80%;border-color:#c55"><b>خط الأساس</b></div></div>
+  <p class="hint" id="edhint" style="margin:8px 0 0"></p>
+  <p class="hint" style="margin:2px 0 0">الشكل الأخضر الباهت يوضّح المكان والحجم الصحيحين للحرف؛ اكتب فوقه (لا يظهر في الخط النهائي). الشريط على الجانب يوضح مكان اللمس للاتصال بالحرف المجاور.</p>
+  <div class="tools row">
+    <label>سمك القلم <input type="range" id="sz" min="3" max="30" value="12"></label>
+    <label class="gdt"><input type="checkbox" id="gdon" checked> توضيح شفاف</label>
+    <button id="er">ممحاة</button><button id="un">تراجع</button><button id="rd">إعادة</button><button id="cl">مسح</button>
+  </div>
+  <div class="tools row">
+    <button id="up">🖼 رفع صورة</button><button id="cam">📷 تصوير</button>
+    <input type="file" id="f1" accept="image/*" hidden><input type="file" id="f2" accept="image/*" capture="environment" hidden>
+  </div>
+  <div class="tools" id="thw" style="display:none"><label>حساسية الصورة <input type="range" id="th" min="60" max="210" value="140"></label></div>
+  <div class="row"><button id="pv">→ السابق</button><button id="nx">التالي ←</button><span style="flex:1"></span>
+    <button id="ca">إلغاء</button><button class="pri" id="sv">حفظ</button></div>
+</div></div>
+
+<div class="ov" id="dlov"><div class="md">
+  <h2>تنزيل الخط</h2>
+  <p class="hint" id="dlinfo" style="margin-top:0"></p>
+  <input type="text" id="fname" placeholder="اسم الخط (مثال: MyHand)" style="width:100%" maxlength="40">
+  <input type="text" id="ptxt" style="width:100%;margin-top:8px" value="بسم الله الرحمن الرحيم لا Hello ١٢٣">
+  <div class="row" style="margin-top:8px"><label class="hint" style="margin:0">حجم المعاينة <input type="range" id="psz" min="24" max="180" value="80"></label><label class="hint" style="margin:0">سماكة الخط <input type="range" id="gw" min="0" max="24" value="6"></label><label class="hint" style="margin:0">توحيد الحجم <input type="range" id="nm" min="0" max="100" value="100"></label></div>
+  <div class="row" style="margin-top:6px"><button data-p="ابتثجحخدذرزسشصضطظعغفقكلمنهوي">الحروف</button><button data-p="بسم الله الرحمن الرحيم">كلمات</button><button data-p="لا لأ لإ لآ الله">لام ألف</button><button data-p="ABC abc xyz 123">English</button><button data-p="٠١٢٣٤٥٦٧٨٩ 0123456789">أرقام</button></div>
+  <div class="pv" id="pvbox" dir="auto">…</div>
+  <div class="row"><button id="dlc">إغلاق</button><span style="flex:1"></span><button class="pri" id="dlgo">تنزيل .ttf</button></div>
+</div></div>
+<div class="ov" id="dgov"><div class="md">
+  <h2 id="dgt"></h2><p class="hint" id="dgm" style="margin:0 0 10px"></p>
+  <input type="text" id="dgi" style="width:100%" maxlength="40" autocomplete="off">
+  <div class="row" style="margin-top:14px"><button class="pri" id="dgok" style="flex:1"></button><button id="dgno">إلغاء</button></div>
+</div></div>
+<div class="toast" id="toast"><i class="fas fa-check-circle" id="ticon"></i><span id="ttext"></span></div>
+
+<script>
+const $=s=>document.querySelector(s);
+/* ===== ميزان: الدخول + Firebase + الحدود ===== */
+if(sessionStorage.getItem('meezan_logged_in')!=='true')location.replace('login.html');
+document.documentElement.setAttribute('data-theme',localStorage.getItem('meezan_theme')||'light');
+firebase.initializeApp({apiKey:"AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",authDomain:"qanon-c716d.firebaseapp.com",projectId:"qanon-c716d",storageBucket:"qanon-c716d.firebasestorage.app",messagingSenderId:"757756130875",appId:"1:757756130875:web:63c53534c6843e2a29ce1e"});
+const db=firebase.firestore(),TS=()=>firebase.firestore.FieldValue.serverTimestamp();
+const COL={fonts:'userFonts',glyphs:'userFontGlyphs',lim:'settings'};
+const sessId=sessionStorage.getItem('meezan_user_id')||'',sessName=(sessionStorage.getItem('meezan_username')||'').trim().toLowerCase();let ME=null;try{const r=sessionStorage.getItem('meezan_user_data');if(r)ME=JSON.parse(r)}catch(e){}
+const UKEY=String(sessId||sessName||'anon').replace(/[\/\s]/g,'_'),UNAME=String((ME&&(ME.name||ME.username))||sessName),UCODE=String((ME&&(ME.code||ME.userCode))||localStorage.getItem('meezan_my_code')||''),UID=UKEY,HP='hf_p_'+UID,HC='hf_c_'+UID;
+const D='بتثجحخسشصضطظعغفقكلمنهيئى',R='اأإآدذرزوؤة';
+const XD='پٹټٿٻچڃڄڇڤڨکڭڠگڳڱیېێہھښځڅڼڵ',XR='ڈڊډڍڌڎڑړڕږژۆۇۈۉۋۅۍےۓںۀۃٱ';
+const LA=['لا','لأ','لإ','لآ'],AL={'لا':'ا','لأ':'أ','لإ':'إ','لآ':'آ'};
+const SD=new Set([...D+XD]),SR=new Set([...R+XR]),ARS=new Set([...D+XD+R+XR+'ء']);
+const jt=c=>SD.has(c)?'D':SR.has(c)?'R':'U';
+const GR={
+ 'عربي أساسي':{c:[...'ابتثجحخدذرزسشصضطظعغفقكلمنهويءآأإؤئةى'],ar:1},
+ 'لام ألف':{c:LA,ar:1,la:1},
+ 'عربي ممتد (فارسي/أردو/كردي/بشتو…)':{c:[...XD+XR],ar:1},
+ 'أرقام وعلامات':{c:[...'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹،؛؟٪٫٬']},
+ 'A–Z':{c:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']},
+ 'a–z':{c:[...'abcdefghijklmnopqrstuvwxyz']},
+ '0–9':{c:[...'0123456789']},
+ 'رموز':{c:[...'.,:;!?\'"-_()[]{}/\\@#$%&*+=<>|~^`«»']}
+};
+const FM=[['','منفصل'],['i','أول الكلمة'],['m','وسط الكلمة'],['f','آخر الكلمة']];
+const fmOf=g=>g.la?[FM[0],FM[3]]:g.ar?FM:[];
+function slots(t=tab,f=form){const g=GR[t];if(!g.ar)return g.c.slice();
+ return g.c.filter(c=>g.la||!f||f==='f'&&jt(c)!=='U'||(f==='i'||f==='m')&&jt(c)==='D').map(c=>c+(f?'|'+f:''))}
+const ALL=new Set();for(const t in GR)for(const[f]of fmOf(GR[t]).length?fmOf(GR[t]):[['']])slots(t,f).forEach(k=>ALL.add(k));
+const disp=k=>{const[c,f]=k.split('|');return f==='i'?c+'\u200D':f==='m'?'\u200D'+c+'\u200D':f==='f'?'\u200D'+c:c};
+const HINT={i:'الحرف في أول الكلمة: مدّ الخط حتى يلمس الحافة اليسرى (حيث يتصل بالحرف التالي) عند خط الأساس.',f:'الحرف في آخر الكلمة: مدّ الخط حتى يلمس الحافة اليمنى (حيث يتصل بالحرف السابق) عند خط الأساس.',m:'الحرف في وسط الكلمة: مدّ الخط ليلمس الحافتين اليمنى واليسرى عند خط الأساس.'};
+const N=240,BASE=192,S=1000/N;
+let LM={},FL=[];
+let P=[],cur,tab='عربي أساسي',form='',ch=null,stack=[],eraser=false,srcImg=null,fontBuf=null;
+const cv=$('#c'),cx=cv.getContext('2d',{willReadFrequently:true});
+const uid=()=>Math.random().toString(36).slice(2,9);
+const proj=()=>P.find(p=>p.id===cur);
+function toast(m,type){const t=$('#toast'),er=type?type==='error':/^(تعذر|تعذرت|وصلت|اكتب|خطأ|لا يوجد|الخط غير|فشل|لم يتم)/.test(m);
+ $('#ttext').textContent=m;$('#ticon').className=er?'fas fa-times-circle':'fas fa-check-circle';t.className='toast show '+(er?'error':'success');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2800)}
+function ask(o){return new Promise(res=>{const ov=$('#dgov'),i=$('#dgi');$('#dgt').textContent=o.title;$('#dgm').textContent=o.msg||'';$('#dgm').style.display=o.msg?'':'none';
+ i.style.display=o.input?'':'none';i.value=o.value||'';i.placeholder=o.label||'';const ok=$('#dgok');ok.textContent=o.ok||'تأكيد';ok.className=o.danger?'':'pri';if(o.danger)ok.style.cssText='flex:1;color:var(--dg);border-color:var(--dg)';else ok.style.cssText='flex:1';
+ ov.classList.add('show');if(o.input)setTimeout(()=>{i.focus();i.select()},40);
+ const done=v=>{ov.classList.remove('show');ok.onclick=$('#dgno').onclick=ov.onclick=i.onkeydown=null;res(v)};
+ ok.onclick=()=>done(o.input?(i.value.trim()||null):true);$('#dgno').onclick=()=>done(null);ov.onclick=e=>{if(e.target===ov)done(null)};
+ i.onkeydown=e=>{if(e.key==='Enter')ok.click();if(e.key==='Escape')done(null)}})}
+function load(){try{P=JSON.parse(localStorage.getItem(HP)||'[]');cur=localStorage.getItem(HC)}catch(e){P=[]}
+ if(!P.length)P=[{id:uid(),name:'مشروعي الأول',g:{}}];if(!P.find(p=>p.id===cur))cur=P[0].id}
+function save(){try{localStorage.setItem(HP,JSON.stringify(P));localStorage.setItem(HC,cur)}catch(e){toast('تعذر الحفظ: المساحة ممتلئة')}}
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+
+/* ---------- المزامنة والحدود (Firestore) ---------- */
+const limits=async()=>{try{return(await db.collection(COL.lim).doc('limits').get()).data()||{}}catch(e){return{}}};
+const filled=p=>Object.keys(p.g).length>0;
+async function room(){const l=await limits();if(!(l.maxFonts>0))return true;
+ try{const c=(await db.collection(COL.fonts).where('ownerKey','==',UKEY).get()).size+P.filter(x=>!x.fid&&filled(x)).length;
+  if(c>=l.maxFonts){toast('وصلت للحد الأقصى لعدد الخطوط ('+l.maxFonts+')');return false}return true}
+ catch(e){toast('تعذر الاتصال: '+e.message);return false}}
+async function ensureFid(p){if(p.fid)return true;
+ try{const l=await limits(),c=(await db.collection(COL.fonts).where('ownerKey','==',UKEY).get()).size;
+  if(l.maxFonts>0&&c>=l.maxFonts){toast('وصلت للحد الأقصى لعدد الخطوط ('+l.maxFonts+')');return false}
+  const r=db.collection(COL.fonts).doc();await r.set({name:p.name,ownerKey:UKEY,userName:UNAME,userCode:UCODE,downloads:0,createdAt:Date.now(),updatedAt:Date.now()});p.fid=r.id;save();return true}
+ catch(e){toast('تعذر الاتصال: '+e.message);return false}}
+const timers={};let tt;
+function sync(p){clearTimeout(timers[p.id]);if(!p.fid&&!filled(p))return;
+ timers[p.id]=setTimeout(async()=>{try{if(!await ensureFid(p))return;
+  await db.collection(COL.fonts).doc(p.fid).set({name:p.name,updatedAt:Date.now()},{merge:true});
+  await db.collection(COL.glyphs).doc(p.fid).set({g:p.g})}catch(e){toast('تعذرت المزامنة: '+e.message)}},1200)}
+async function pushTtf(p){if(!p.fid||!fontBuf)return;const u=new Uint8Array(fontBuf);let s='';
+ for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
+ await db.collection(COL.fonts).doc(p.fid).set({ttf:btoa(s),updatedAt:Date.now()},{merge:true})}
+async function takeDownload(){const p=proj();if(p.adminEdit)return true;
+ try{if(!await ensureFid(p))return false;
+  await db.collection(COL.glyphs).doc(p.fid).set({g:p.g});await pushTtf(p);
+  const l=await limits(),ref=db.collection(COL.fonts).doc(p.fid);
+  return await db.runTransaction(async t=>{const d=(await t.get(ref)).data()||{},n=d.downloads||0;
+   if(l.maxDownloads>0&&n>=l.maxDownloads){toast('وصلت للحد الأقصى لتحميل هذا الخط ('+l.maxDownloads+')');return false}
+   t.update(ref,{downloads:n+1});return true})}
+ catch(e){toast('تعذر التحقق من حد التحميل: '+e.message);return false}}
+async function boot(){const q=new URLSearchParams(location.search),id=q.get('edit');if(!id||q.get('admin')!=='1')return;
+ try{const[m,g]=await Promise.all([db.collection(COL.fonts).doc(id).get(),db.collection(COL.glyphs).doc(id).get()]);
+  if(!m.exists)return toast('الخط غير موجود');
+  let p=P.find(x=>x.fid===id&&x.adminEdit);if(!p){p={id:uid(),name:m.data().name,g:{},fid:id,adminEdit:true};P.push(p)}
+  p.g=(g.data()||{}).g||{};cur=p.id;save();render();toast('تعديل خط "'+p.name+'" للمستخدم '+(m.data().userName||''))}
+ catch(e){toast('تعذر فتح الخط: '+e.message)}}
+
+function render(){
+ $('#proj').innerHTML=P.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.name)}</option>`).join('');
+ const p=proj(),n=Object.keys(p.g).filter(k=>ALL.has(k)).length;
+ $('#prog').textContent=`تم ${n} من ${ALL.size} شكل`;$('#bar').style.width=(n/ALL.size*100)+'%';
+ const g=GR[tab],fs=fmOf(g);if(!fs.some(x=>x[0]===form))form='';
+ $('#tabs').innerHTML=Object.keys(GR).map(k=>`<button data-t="${esc(k)}" class="${k===tab?'on':''}">${esc(k)}</button>`).join('');
+ $('#forms').style.display=fs.length?'flex':'none';
+ $('#forms').innerHTML=fs.map(([f,l])=>`<button data-f="${f}" class="${f===form?'on':''}">${l}</button>`).join('');
+ $('#grid').innerHTML=slots().map(k=>`<button class="cell ${p.g[k]?'done':''}" data-c="${esc(k)}">${p.g[k]?`<img src="${p.g[k]}" alt="">`:esc(disp(k))}</button>`).join('');
+ drawLims();
+}
+$('#tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;form='';render()}};
+$('#forms').onclick=e=>{const f=e.target.dataset.f;if(f!==undefined){form=f;render()}};
+$('#grid').onclick=e=>{const b=e.target.closest('.cell');if(b)openEd(b.dataset.c)};
+$('#proj').onchange=e=>{cur=e.target.value;save();render()};
+$('#np').onclick=async()=>{const n=await ask({title:'مشروع خط جديد',label:'اسم المشروع',input:1,ok:'إنشاء'});if(!n)return;if(!await room())return;const p={id:uid(),name:n.trim(),g:{}};P.push(p);cur=p.id;save();render()};
+$('#rn').onclick=async()=>{const n=await ask({title:'تسمية المشروع',label:'الاسم الجديد',value:proj().name,input:1,ok:'حفظ'});if(!n)return;proj().name=n.trim();save();render();sync(proj())};
+$('#dp').onclick=async()=>{if(!await ask({title:'حذف المشروع',msg:'سيُحذف مشروع «'+proj().name+'» من جهازك.'+(proj().fid?' الخط المحفوظ يبقى محسوباً في حدّك ولا يحذفه إلا الأدمن.':''),ok:'حذف',danger:1}))return;P=P.filter(p=>p.id!==cur);load();save();render()};
+
+/* ---------- editor ---------- */
+function blank(){cx.fillStyle='#fff';cx.fillRect(0,0,N,N)}
+let redo=[],mid;
+function snap(){stack.push(cx.getImageData(0,0,N,N));if(stack.length>40)stack.shift();redo=[]}
+function openEd(k){
+ ch=k;const f=k.split('|')[1]||'';$('#edch').textContent=disp(k);$('#edhint').textContent=HINT[f]||'';
+ $('#cv').classList.toggle('l',f==='i'||f==='m');$('#cv').classList.toggle('r',f==='f'||f==='m');
+ srcImg=null;$('#thw').style.display='none';stack=[];blank();drawGuide(k);
+ const u=proj().g[k];if(u){const i=new Image();i.onload=()=>cx.drawImage(i,0,0,N,N);i.src=u}
+ $('#edov').classList.add('show');
+}
+/* ---------- التوضيح الشفاف: شكل الحرف الصحيح بمكانه وحجمه فوق مربع الرسم (طبقة عرض فقط، لا تُحفظ ولا تدخل في الخط) ---------- */
+const gx=$('#gd').getContext('2d'),GFAM='Cairo,"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif';
+try{$('#gdon').checked=localStorage.getItem('hf_guide')!=='0'}catch(e){}
+function drawGuide(k){
+ gx.clearRect(0,0,N,N);if(!k||!$('#gdon').checked)return;
+ const[c,f='']=k.split('|'),ar=/[\u0600-\u06FF]/.test(c),t=disp(k);
+ let fs=140;const setFont=()=>{gx.font='700 '+fs+'px '+GFAM;gx.direction=ar?'rtl':'ltr';gx.textAlign='left';gx.textBaseline='alphabetic'};
+ setFont();let m=gx.measureText(t),w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight;
+ if(w>N-70){fs=Math.floor(fs*(N-70)/w);setFont();m=gx.measureText(t);w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight}
+ const left=(N-w)/2,right=left+w,by=BASE-7,th=12;
+ gx.fillStyle='#0B8A5F';
+ /* شريط الاتصال عند خط الأساس + علامة الحافة التي يجب أن يلمسها الخط */
+ gx.globalAlpha=.2;
+ if(f==='i'||f==='m'){gx.fillRect(0,by-th/2,left+2,th)}
+ if(f==='f'||f==='m'){gx.fillRect(right-2,by-th/2,N-right+2,th)}
+ gx.globalAlpha=.55;
+ if(f==='i'||f==='m')gx.fillRect(0,by-th,4,th*2);
+ if(f==='f'||f==='m')gx.fillRect(N-4,by-th,4,th*2);
+ gx.globalAlpha=.26;gx.fillText(t,left+m.actualBoundingBoxLeft,BASE);gx.globalAlpha=1;
+}
+$('#gdon').onchange=()=>{try{localStorage.setItem('hf_guide',$('#gdon').checked?'1':'0')}catch(e){}drawGuide(ch)};
+if(document.fonts&&document.fonts.load)document.fonts.load('700 100px Cairo','ابت').then(()=>{if($('#edov').classList.contains('show'))drawGuide(ch)}).catch(()=>{});
+function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*N/r.width,(e.clientY-r.top)*N/r.height]}
+let drawing=false,last;
+const wd=ev=>+$('#sz').value*(eraser?1.8:1)*(ev.pointerType==='pen'&&ev.pressure?(.4+ev.pressure*1.2):1);
+cv.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();cv.setPointerCapture(e.pointerId);snap();drawing=true;last=mid=pos(e);dot(last)};
+cv.onpointermove=e=>{if(!drawing)return;e.preventDefault();const L=e.getCoalescedEvents?e.getCoalescedEvents():[];
+ for(const ev of L.length?L:[e]){const p=pos(ev),m=[(last[0]+p[0])/2,(last[1]+p[1])/2];cx.strokeStyle=eraser?'#fff':'#000';cx.lineWidth=wd(ev);cx.lineCap=cx.lineJoin='round';
+  cx.beginPath();cx.moveTo(mid[0],mid[1]);cx.quadraticCurveTo(last[0],last[1],m[0],m[1]);cx.stroke();mid=m;last=p}};
+cv.onpointerup=cv.onpointercancel=()=>{if(drawing){cx.strokeStyle=eraser?'#fff':'#000';cx.lineWidth=+$('#sz').value*(eraser?1.8:1);cx.lineCap='round';cx.beginPath();cx.moveTo(mid[0],mid[1]);cx.lineTo(last[0],last[1]);cx.stroke()}drawing=false};
+function dot(p){cx.fillStyle=eraser?'#fff':'#000';cx.beginPath();cx.arc(p[0],p[1],$('#sz').value*(eraser?.9:.5),0,7);cx.fill()}
+$('#er').onclick=e=>{eraser=!eraser;e.target.style.background=eraser?'var(--ac2)':''};
+$('#un').onclick=()=>{const s=stack.pop();if(s){redo.push(cx.getImageData(0,0,N,N));cx.putImageData(s,0,0)}};
+$('#rd').onclick=()=>{const s=redo.pop();if(s){stack.push(cx.getImageData(0,0,N,N));cx.putImageData(s,0,0)}};
+$('#cl').onclick=async()=>{if(ink()>=20&&!await ask({title:'مسح الحرف',msg:'سيُمسح الرسم الحالي بالكامل (يمكنك التراجع بعدها).',ok:'مسح',danger:1}))return;snap();blank()};
+$('#up').onclick=()=>$('#f1').click();$('#cam').onclick=()=>$('#f2').click();
+[$('#f1'),$('#f2')].forEach(f=>f.onchange=()=>{const file=f.files[0];if(!file)return;const i=new Image();i.onload=()=>{srcImg=i;$('#thw').style.display='block';snap();renderImg()};i.src=URL.createObjectURL(file);f.value=''});
+function renderImg(){
+ blank();const m=14,r=Math.min((N-2*m)/srcImg.width,(N-2*m)/srcImg.height),w=srcImg.width*r,h=srcImg.height*r;
+ cx.drawImage(srcImg,(N-w)/2,(N-h)/2,w,h);
+ const d=cx.getImageData(0,0,N,N),a=d.data,t=+$('#th').value;
+ for(let i=0;i<a.length;i+=4){const v=(a[i]*.3+a[i+1]*.59+a[i+2]*.11)<t?0:255;a[i]=a[i+1]=a[i+2]=v;a[i+3]=255}
+ cx.putImageData(d,0,0);
+}
+$('#th').oninput=()=>srcImg&&renderImg();
+function ink(){const a=cx.getImageData(0,0,N,N).data;let n=0;for(let i=0;i<a.length;i+=4)if(a[i]<128)n++;return n}
+function commit(){const p=proj();if(ink()<20)delete p.g[ch];else p.g[ch]=cv.toDataURL('image/png');save();render();sync(p)}
+function step(d){const all=slots(),i=all.indexOf(ch)+d;if(i<0||i>=all.length)return toast('نهاية هذه القائمة');commit();openEd(all[i])}
+$('#sv').onclick=()=>{commit();$('#edov').classList.remove('show');toast('تم الحفظ')};
+$('#ca').onclick=()=>$('#edov').classList.remove('show');
+$('#nx').onclick=()=>step(1);$('#pv').onclick=()=>step(-1);
+
+/* ---------- font building ---------- */
+let GROW=6,TH=14,NORM=100;const BEAR={'':[50,50],i:[-24,50],m:[-24,-24],f:[50,-24]};
+function loadImg(u){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=u})}
+/* ===== محرّك التتبع: رسم بكسلي ← قناع حبر ← مسارات منحنية ناعمة ===== */
+const MM=N*2; /* دقة التتبع: ضعف دقة لوحة الرسم */
+/* قناع الحبر مع تحويل هندسي اختياري (تكبير k حول خط الأساس، إزاحة رأسية dy، تثبيت أفقي عند ax) */
+async function inkMask(u,k=1,dy=0,ax=0){
+ const img=await loadImg(u),c=document.createElement('canvas');c.width=c.height=MM;
+ const x=c.getContext('2d',{willReadFrequently:true});
+ x.fillStyle='#fff';x.fillRect(0,0,MM,MM);x.imageSmoothingQuality='high';
+ x.setTransform(k,0,0,k,ax*2*(1-k),BASE*2*(1-k)+dy*2);x.drawImage(img,0,0,MM,MM);
+ const a=x.getImageData(0,0,MM,MM).data,mk=new Uint8Array(MM*MM);
+ for(let j=0;j<mk.length;j++)mk[j]=a[j*4]<128?1:0;
+ return mk;
+}
+/* توسيع (r>0) أو تضييق (r<0) دائري للحبر؛ الحبر الملامس لحافة اللوحة لا يتآكل منها فتبقى الوصلات متصلة */
+function morph(mk,r){
+ const M=MM,grow=(src,dst,rr)=>{const offs=[];for(let dy=-rr;dy<=rr;dy++)offs.push([dy,Math.floor(Math.sqrt(rr*rr-dy*dy+.01))]);
+  for(let y=0;y<M;y++)for(let q=0;q<M;q++){if(!src[y*M+q])continue;
+   if(q>0&&q<M-1&&y>0&&y<M-1&&src[y*M+q-1]&&src[y*M+q+1]&&src[(y-1)*M+q]&&src[(y+1)*M+q])continue;
+   for(const[dy,w]of offs){const yy=y+dy;if(yy<0||yy>=M)continue;const b=yy*M,x1=Math.min(M-1,q+w);for(let xx=Math.max(0,q-w);xx<=x1;xx++)dst[b+xx]=1}}};
+ if(r>0){const out=mk.slice();grow(mk,out,r);return out}
+ const inv=new Uint8Array(mk.length);for(let i=0;i<inv.length;i++)inv[i]=mk[i]^1;
+ const d=inv.slice();grow(inv,d,-r);for(let i=0;i<d.length;i++)d[i]^=1;return d;
+}
+/* أقرب شريط حبر إلى خط الأساس عند طرف معيّن (نطاق أعمدة x0..x1) = ما يصل الحرف بجاره */
+function bandOf(mk,x0,x1){const M=MM;x0=Math.max(0,x0);x1=Math.min(M,x1);
+ const col=y=>{for(let q=x0;q<x1;q++)if(mk[y*M+q])return 1;return 0};let best=null;
+ for(let y=0;y<M;){if(!col(y)){y++;continue}let y1=y;while(y1<M&&col(y1))y1++;const c=(y+y1)/4;
+  if(!best||Math.abs(c-BASE)<Math.abs(best.c-BASE))best={y0:y/2,y1:y1/2,c};y=y1}
+ return best&&Math.abs(best.c-BASE)<=26&&best.y1-best.y0<=40?best:null;
+}
+/* حدود الحبر (بكسلات التتبع): minX وmaxX (حصري) وminY وmaxY (حصري) */
+function inkBox(mk){const M=MM;let minX=M,maxX=-1,minY=M,maxY=-1;
+ for(let y=0;y<M;y++)for(let q=0;q<M;q++)if(mk[y*M+q]){if(q<minX)minX=q;if(q>maxX)maxX=q;if(y<minY)minY=y;if(y>maxY)maxY=y}
+ return maxX<0?null:{minX,maxX:maxX+1,minY,maxY:maxY+1};
+}
+/* قياس شكل كما رسمه المستخدم (قبل أي تحويل): الحدود، ارتفاع/قاع أكبر مكوّن، وشريطا الطرفين */
+function measure(mk){
+ const M=MM,bx=inkBox(mk);if(!bx)return null;
+ const lab=new Uint8Array(M*M),st=new Int32Array(M*M);let bn=0,bh=0,bhi=0;
+ for(let y0=0;y0<M;y0++)for(let x0=0;x0<M;x0++){const i0=y0*M+x0;if(lab[i0]||!mk[i0])continue;let sp=0,n=0,lo=y0,hi=y0;st[sp++]=i0;lab[i0]=1;
+  while(sp){const p=st[--sp],py=(p/M)|0,qx=p-py*M;n++;if(py<lo)lo=py;if(py>hi)hi=py;
+   if(qx>0&&!lab[p-1]&&mk[p-1]){lab[p-1]=1;st[sp++]=p-1}
+   if(qx<M-1&&!lab[p+1]&&mk[p+1]){lab[p+1]=1;st[sp++]=p+1}
+   if(py>0&&!lab[p-M]&&mk[p-M]){lab[p-M]=1;st[sp++]=p-M}
+   if(py<M-1&&!lab[p+M]&&mk[p+M]){lab[p+M]=1;st[sp++]=p+M}}
+  if(n>bn){bn=n;bh=(hi-lo+1)/2;bhi=hi}}
+ return{minX:bx.minX/2,maxX:bx.maxX/2,minY:bx.minY/2,maxY:bx.maxY/2,bh,bot:(bhi+1)/2,L:bandOf(mk,bx.minX,bx.minX+8),R:bandOf(mk,bx.maxX-8,bx.maxX)};
+}
+/* حدود الحبر كمسارات مغلقة: تتبّع حواف البكسلات ثم تنعيم (متوسط متحرك) ثم تبسيط (RDP)؛ نقاط الحافة تبقى ثابتة كي يلمس الخط الحافة تماماً */
+function contoursOf(mk){
+ const M=MM,on=(q,y)=>q>=0&&q<M&&y>=0&&y<M&&mk[y*M+q]===1,E=new Set(),key=(x,y)=>x+','+y;
+ const edge=(ax,ay,bx,by)=>{const a=key(ax,ay),b=key(bx,by),rev=b+'>'+a;if(E.has(rev))E.delete(rev);else E.add(a+'>'+b)};
+ for(let y=0;y<M;y++)for(let x=0;x<M;x++)if(on(x,y)){
+  if(!on(x,y-1))edge(x,y,x+1,y);
+  if(!on(x+1,y))edge(x+1,y,x+1,y+1);
+  if(!on(x,y+1))edge(x+1,y+1,x,y+1);
+  if(!on(x-1,y))edge(x,y+1,x,y)}
+ const out=new Map();for(const e of E){const z=e.split('>');if(!out.has(z[0]))out.set(z[0],[]);out.get(z[0]).push(z[1])}
+ const rdp=(arr,eps)=>{const keep=new Uint8Array(arr.length);keep[0]=keep[arr.length-1]=1;const stk=[[0,arr.length-1]];
+  while(stk.length){const[i0,i1]=stk.pop();let md=0,mi=-1;const A=arr[i0],B=arr[i1],dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1e-9;
+   for(let j=i0+1;j<i1;j++){const d=Math.abs((arr[j][0]-A[0])*dy-(arr[j][1]-A[1])*dx)/L;if(d>md){md=d;mi=j}}
+   if(md>eps&&mi>0){keep[mi]=1;stk.push([i0,mi],[mi,i1])}}
+  return arr.filter((_,j)=>keep[j])};
+ const res=[];
+ while(E.size){const first=E.values().next().value,parts=first.split('>'),start=parts[0];let b=parts[1];const pts=[start];E.delete(first);let guard=0;
+  while(b!==start&&guard++<M*M*4){pts.push(b);let next=null;for(const q of out.get(b)||[]){const cand=b+'>'+q;if(E.has(cand)){next=q;E.delete(cand);break}}
+   if(next===null)break;b=next}
+  if(pts.length<8||b!==start)continue;
+  const dense=pts.map(v=>v.split(',').map(Number)),n=dense.length;let cur2=dense;
+  for(let it=0;it<3;it++){const nx=new Array(n);
+   for(let j=0;j<n;j++){const d0=dense[j];if(d0[0]<=0||d0[0]>=M||d0[1]<=0||d0[1]>=M){nx[j]=d0;continue}
+    let sx=0,sy=0;for(let d=-2;d<=2;d++){const q=cur2[(j+d+n)%n];sx+=q[0];sy+=q[1]}nx[j]=[sx/5,sy/5]}
+   cur2=nx}
+  let far=0,fd=0;for(let j=1;j<n;j++){const d=Math.hypot(cur2[j][0]-cur2[0][0],cur2[j][1]-cur2[0][1]);if(d>fd){fd=d;far=j}}
+  const h1=rdp(cur2.slice(0,far+1),.12),h2=rdp(cur2.slice(far).concat([cur2[0]]),.12),poly=h1.concat(h2.slice(1,-1)).map(q=>[q[0]/2,q[1]/2]);
+  if(poly.length>=3)res.push(poly)}
+ return res;
+}
+/* أقرب حبر لخط الأساس عند كل طرف (عندما لا يصل الحرف إلى الحافة): يُستخدم لرسم وصلة تسدّ المسافة */
+function nearEnds(mk){const M=MM,lo=Math.max(0,Math.floor((BASE-TH/2-4)*2)),hi=Math.min(M-1,Math.ceil((BASE+TH/2+4)*2)),rows=[];
+ for(let y=lo;y<=hi;y++){let f=-1,l=-1;for(let q=0;q<M;q++)if(mk[y*M+q]){if(f<0)f=q;l=q}if(f>=0)rows.push({y,f,l})}
+ if(!rows.length)return{};
+ const hl=Math.min(...rows.map(r=>r.f)),hr=Math.max(...rows.map(r=>r.l)),
+ L=rows.filter(r=>r.f<=hl+2),R=rows.filter(r=>r.l>=hr-2),
+ mk2=(rs,x)=>{const y0=Math.min(...rs.map(r=>r.y)),y1=Math.max(...rs.map(r=>r.y))+1;return y1-y0<=80?{x:x/2,y0:y0/2,y1:y1/2}:null};
+ return{nL:mk2(L,hl),nR:mk2(R,hr+1)};
+}
+/* تحويل قناع الحبر (بعد التوسيع/التضييق r) إلى بيانات الحرف النهائية بإحداثيات لوحة الرسم */
+function vectorize(mk0,r){
+ const mk=r?morph(mk0,r):mk0,bx=inkBox(mk);if(!bx)return null;
+ return{contours:contoursOf(mk),minX:bx.minX/2,maxX:bx.maxX/2,L:bandOf(mk,bx.minX,bx.minX+8),R:bandOf(mk,bx.maxX-8,bx.maxX),...nearEnds(mk)};
+}
+/* بناء شكل الحرف في الخط: المسارات كما رسمتها + وصلة مسطّحة بنفس سماكة الخط وارتفاعه عند الطرف تسدّ الشقوق فقط */
+function mkGlyph(name,cp,t,f){
+ const[lb,rb]=BEAR[f],path=new opentype.Path(),px=x=>Math.round((x-t.minX)*S+lb),py=y=>Math.round((BASE-y)*S),mx=t.maxX,LIM=26;
+ let osgn=0;
+ for(const c of t.contours){
+  path.moveTo(px(c[0][0]),py(c[0][1]));for(let j=1;j<c.length;j++)path.lineTo(px(c[j][0]),py(c[j][1]));path.close();
+  let ar=0;for(let j=0;j<c.length;j++){const q=c[(j+1)%c.length];ar+=c[j][0]*q[1]-q[0]*c[j][1]}
+  if(Math.abs(ar)>Math.abs(osgn))osgn=ar}
+ /* اتجاه الوصلة يجب أن يطابق اتجاه المسار الخارجي للحرف وإلا ألغى الاتجاهان بعضهما وظهر شق أبيض (المحور الرأسي معكوس بين اللوحة والخط) */
+ const rect=(x1,x2,y0,y1)=>{const a=[[x1,py(y1)],[x2,py(y1)],[x2,py(y0)],[x1,py(y0)]];let ar=0;for(let i=0;i<4;i++){const q=a[(i+1)%4];ar+=a[i][0]*q[1]-q[0]*a[i][1]}
+  if((ar>0)===(osgn>0))a.reverse();path.moveTo(a[0][0],a[0][1]);for(let i=1;i<4;i++)path.lineTo(a[i][0],a[i][1]);path.close()};
+ if(f==='i'||f==='m'){const B=t.L||(t.nL&&t.nL.x-t.minX<=LIM?t.nL:null);
+  if(B)rect(px(t.minX)-6,px(t.L?t.minX+3:B.x+3),B.y0,B.y1)}
+ if(f==='f'||f==='m'){const B=t.R||(t.nR&&mx-t.nR.x<=LIM?t.nR:null);
+  if(B)rect(px(t.R?mx-3:B.x-3),px(mx)+6,B.y0,B.y1)}
+ return new opentype.Glyph({name,unicode:cp,advanceWidth:Math.max(50,Math.round((mx-t.minX)*S+lb+rb)),path});
+}
+
+const hex=c=>[...c].map(x=>x.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')).join('_');
+const SUF={i:'init',m:'medi',f:'fina'};
+const AT='اأإآٱلكطظ',AD='جحخچعغقصضيىرزژوؤ';
+function cls(k){const c=k.split('|')[0];if(LA.includes(c))return'LA';
+ if(ARS.has(c))return AT.includes(c)?'AT':AD.includes(c)?'AD':'AS';
+ if(/^[A-Z0-9]$/.test(c))return'U';if('bdfhklt'.includes(c))return'la';if('gjpqy'.includes(c))return'ld';if(/^[a-z]$/.test(c))return'lx';
+ if('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.includes(c))return'ad';return null}
+async function buildFont(name){
+ const g=proj().g,M0={},T={};
+ /* 1) قياس كل شكل كما رسمه المستخدم */
+ for(const[k,u]of Object.entries(g)){const mk=await inkMask(u);M0[k]=mk?measure(mk):null}
+ const ths=Object.values(M0).filter(Boolean).flatMap(t=>[t.L,t.R]).filter(Boolean).map(b=>b.y1-b.y0).filter(v=>v<=30).sort((a,b)=>a-b);
+ TH=ths.length?Math.min(28,Math.max(6,ths[ths.length>>1])):14;
+ /* 2) توحيد الحجم داخل كل فئة (طول/قاع الحرف) بحسب شريط «توحيد الحجم» */
+ const cl={};for(const k of Object.keys(M0)){if(!M0[k])continue;const c=cls(k);if(c)(cl[c]=cl[c]||[]).push(k)}
+ const md=a=>{a=a.slice().sort((x,y)=>x-y);return a[a.length>>1]},prm={};
+ for(const c in cl){if(cl[c].length<2)continue;const mh=md(cl[c].map(k=>M0[k].bh)),mb=md(cl[c].map(k=>M0[k].bot)),w=NORM/100;
+  for(const k of cl[c]){const t=M0[k],dyf=kk=>(mb-(BASE-(BASE-t.bot)*kk))*w;let kk=Math.min(2.2,Math.max(.5,1+(mh/t.bh-1)*w)),dy=dyf(kk);
+   /* لا نكبّر حرفاً حتى يخرج من لوحته فيُقصّ */
+   if(t.maxX>t.minX)kk=Math.min(kk,(N-t.minX)/(t.maxX-t.minX));
+   if(t.minY<BASE)kk=Math.min(kk,(BASE+dy)/(BASE-t.minY));
+   if(t.maxY>BASE)kk=Math.min(kk,(N-BASE-dy)/(t.maxY-BASE));
+   kk=Math.max(.5,kk);prm[k]={k:kk,dy:dyf(kk)}}}
+ /* 3) تتبّع نهائي: سماكة الخط موحّدة (توسيع/تضييق) بعد التحجيم */
+ for(const k of Object.keys(M0)){const m=M0[k];if(!m){T[k]=null;continue}
+  const p=prm[k]||{k:1,dy:0},r=Math.max(-Math.round(TH*.7),Math.round(TH*(1-p.k)+2*GROW/S));
+  T[k]=vectorize(await inkMask(g[k],p.k,p.dy,m.minX),r)}
+ const gl=[new opentype.Glyph({name:'.notdef',unicode:0,advanceWidth:500,path:new opentype.Path()}),
+  new opentype.Glyph({name:'space',unicode:32,advanceWidth:300,path:new opentype.Path()})],idx={},sub={i:[],m:[],f:[]},lig={i:[],m:[]};
+ const add=(nm,cp,t,f)=>{idx[nm]=gl.length;gl.push(mkGlyph(nm,cp,t,f))};
+ const nm=(c,f)=>'u'+hex(c)+(f?'.'+SUF[f]:'');
+ for(const k of Object.keys(g)){if(k.includes('|')||LA.includes(k)||ARS.has(k)||!T[k])continue;add(nm(k),k.codePointAt(0),T[k],'')}
+ for(const c of ARS){
+  const base=T[c]||T[c+'|f']||T[c+'|i']||T[c+'|m'];if(!base)continue;
+  add(nm(c),c.codePointAt(0),base,'');const j=jt(c);
+  for(const f of j==='D'?['i','m','f']:j==='R'?['f']:[]){const tt=T[c+'|'+f];add(nm(c,f),undefined,tt||base,f);sub[f].push([idx[nm(c)],idx[nm(c,f)]])}
+ }
+ for(const L of LA){
+  const t=T[L]||T[L+'|f'],t2=T[L+'|f']||T[L],a=nm(AL[L],'f'),li=nm('ل','i'),lm=nm('ل','m');
+  if(!t||idx[a]==null||idx[li]==null)continue;
+  add(nm(L),undefined,t,'');add(nm(L,'f'),undefined,t2,'f');
+  lig.i.push({first:idx[li],comp:idx[a],lig:idx[nm(L)]});lig.m.push({first:idx[lm],comp:idx[a],lig:idx[nm(L,'f')]});
+ }
+ const font=new opentype.Font({familyName:name,styleName:'Regular',unitsPerEm:1000,ascender:800,descender:-200,glyphs:gl});
+ return{font,count:gl.length-2,gsub:makeGsub(sub,[...lig.i,...lig.m])};
+}
+
+/* GSUB: fina/init/medi (single) + rlig (lam-alef) */
+function makeGsub(sub,L){
+ const u16=a=>a.flatMap(v=>[(v>>8)&255,v&255]),tg=s=>[...s].map(c=>c.charCodeAt(0));
+ const cov=gs=>u16([1,gs.length,...gs]);
+ const single=ps=>{ps=ps.slice().sort((a,b)=>a[0]-b[0]);return[...u16([2,6+2*ps.length,ps.length,...ps.map(p=>p[1])]),...cov(ps.map(p=>p[0]))]};
+ const ligSub=()=>{const fs=[...new Set(L.map(l=>l.first))].sort((a,b)=>a-b);
+  const sets=fs.map(f=>{const ls=L.filter(l=>l.first===f).map(l=>u16([l.lig,2,l.comp]));let o=2+2*ls.length;const os=ls.map(b=>{const r=o;o+=b.length;return r});return[...u16([ls.length,...os]),...ls.flat()]});
+  const cb=cov(fs);let o=6+2*sets.length+cb.length;const so=sets.map(b=>{const r=o;o+=b.length;return r});
+  return[...u16([1,6+2*sets.length,sets.length,...so]),...cb,...sets.flat()]};
+ /* نبني فقط الـ lookups غير الفارغة: قائمة فارغة تجعل المتصفح يرفض جدول GSUB كله فتظهر كل الحروف منفصلة */
+ const defs=[['fina',1,sub.f.length?single(sub.f):null],['init',1,sub.i.length?single(sub.i):null],['medi',1,sub.m.length?single(sub.m):null],['rlig',4,L.length?ligSub():null]].filter(d=>d[2]);
+ const lk=defs.map(([f,t,x])=>[...u16([t,0,1,8]),...x]);
+ let o=2+2*lk.length;const lo=lk.map(b=>{const r=o;o+=b.length;return r});
+ const lookups=[...u16([lk.length,...lo]),...lk.flat()];
+ const feats=defs.map(d=>d[0]),nf=feats.length;
+ const fl=[...u16([nf]),...feats.flatMap((f,i)=>[...tg(f),...u16([2+6*nf+6*i])]),...feats.flatMap((f,i)=>u16([0,1,i]))];
+ const sl=[...u16([2]),...tg('DFLT'),...u16([14]),...tg('arab'),...u16([14]),...u16([4,0]),...u16([0,0xFFFF,nf,...feats.map((f,i)=>i)])];
+ const so=10,fo=so+sl.length,lo2=fo+fl.length;
+ return new Uint8Array([...u16([1,0,so,fo,lo2]),...sl,...fl,...lookups]);
+}
+const sum=(a,o,l)=>{let s=0;for(let i=0;i<l;i+=4)s=(s+(((a[o+i]<<24)|(a[o+i+1]<<16)|(a[o+i+2]<<8)|a[o+i+3])>>>0))>>>0;return s};
+function addTable(buf,tag,data){
+ const dv=new DataView(buf),n=dv.getUint16(4),tabs=[];
+ for(let i=0;i<n;i++){const o=12+16*i,t=String.fromCharCode(...new Uint8Array(buf,o,4));if(t!==tag)tabs.push([t,new Uint8Array(buf.slice(dv.getUint32(o+8),dv.getUint32(o+8)+dv.getUint32(o+12)))])}
+ tabs.push([tag,data]);tabs.sort((a,b)=>a[0]<b[0]?-1:1);
+ const m=tabs.length,pad=l=>(l+3)&~3;let off=12+16*m;const total=tabs.reduce((s,t)=>s+pad(t[1].length),off);
+ const out=new Uint8Array(total),ov=new DataView(out.buffer);out.set(new Uint8Array(buf,0,4));
+ let e=0;while((2<<e)<=m)e++;const sr=(1<<e)*16;ov.setUint16(4,m);ov.setUint16(6,sr);ov.setUint16(8,e);ov.setUint16(10,m*16-sr);
+ let ho=0;
+ tabs.forEach((t,i)=>{const o=12+16*i;[...t[0]].forEach((c,j)=>out[o+j]=c.charCodeAt(0));
+  if(t[0]==='head')t[1].fill(0,8,12);out.set(t[1],off);if(t[0]==='head')ho=off;
+  ov.setUint32(o+4,sum(out,off,pad(t[1].length)));ov.setUint32(o+8,off);ov.setUint32(o+12,t[1].length);off+=pad(t[1].length)});
+ ov.setUint32(ho+8,(0xB1B0AFBA-sum(out,0,total))>>>0);
+ return out.buffer;
+}
+async function refresh(){
+ fontBuf=null;
+ const name=($('#fname').value.trim()||'MyHandwriting').replace(/[^\w\- ]/g,'')||'MyHandwriting';
+ try{
+  const{font,count,gsub}=await buildFont(name);fontBuf=addTable(font.toArrayBuffer(),'GSUB',gsub);
+  {const p=proj();clearTimeout(tt);tt=setTimeout(()=>pushTtf(p).catch(()=>{}),3000)}
+  $('#dlinfo').textContent=`يحتوي الخط على ${count} شكل من مشروع "${proj().name}" مع الربط التلقائي للحروف العربية ولام-ألف.`;
+  const ff=new FontFace('hfpv'+Date.now(),fontBuf.slice(0));await ff.load();document.fonts.add(ff);
+  $('#pvbox').style.fontFamily=`"${ff.family}",sans-serif`;$('#pvbox').textContent=$('#ptxt').value;return true;
+ }catch(e){fontBuf=null;$('#dlinfo').textContent='تعذر بناء الخط: '+e.message;return false}
+}
+$('#dl').onclick=async()=>{
+ if(!Object.keys(proj().g).length)return toast('اكتب شكلاً واحداً على الأقل أولاً');
+ $('#fname').value=$('#fname').value||proj().name.replace(/[^\w\- ]/g,'').trim();
+ $('#dlov').classList.add('show');$('#dlinfo').textContent='جارٍ بناء الخط…';await refresh();
+};
+let tm;$('#fname').oninput=()=>{clearTimeout(tm);tm=setTimeout(refresh,400)};
+$('#ptxt').oninput=()=>{$('#pvbox').textContent=$('#ptxt').value};
+$('#dlc').onclick=()=>$('#dlov').classList.remove('show');
+$('#dlgo').onclick=async()=>{
+ const name=($('#fname').value.trim()||'MyHandwriting').replace(/[^\w\- ]/g,'')||'MyHandwriting';
+ if(!await refresh()||!fontBuf)return toast('تعذر إنشاء الخط؛ راجع الرسالة أعلى المعاينة');
+ if(!await takeDownload())return;
+ try{const blob=new Blob([fontBuf],{type:'font/ttf'}),url=URL.createObjectURL(blob),l=document.createElement('a');
+  l.href=url;l.download=name.replace(/\s+/g,'-')+'.ttf';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('تم التنزيل ✓')}
+ catch(e){toast('تعذر التنزيل: '+e.message)}
+};
+$('#nm').oninput=()=>{NORM=+$('#nm').value;clearTimeout(tm);tm=setTimeout(refresh,300)};
+$('#psz').oninput=()=>$('#pvbox').style.fontSize=$('#psz').value+'px';
+$('#gw').oninput=()=>{GROW=+$('#gw').value;clearTimeout(tm);tm=setTimeout(refresh,300)};
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('#ptxt').value=b.dataset.p;$('#pvbox').textContent=b.dataset.p});
+function drawLims(){const p=proj();if(!p)return;const mf=LM.maxFonts|0,md=LM.maxDownloads|0,f=p.fid?FL.find(x=>x.id===p.fid):null,dn=f?f.downloads||0:0;
+ const chip=(ic,t,full)=>`<span class="chip${full?' full':''}"><i class="fas ${ic}"></i>${t}</span>`;
+ $('#lims').innerHTML=chip('fa-layer-group',mf>0?`حد الخطوط: ${FL.length} من ${mf}`:'حد الخطوط: بدون حد',mf>0&&FL.length>=mf)+chip('fa-download',md>0?`حد التحميل: ${dn} من ${md}`:'حد التحميل: بدون حد',md>0&&dn>=md)}
+db.collection(COL.lim).doc('limits').onSnapshot(x=>{LM=x.data()||{};drawLims()},()=>{});
+db.collection(COL.fonts).where('ownerKey','==',UKEY).onSnapshot(x=>{FL=x.docs.map(d=>({id:d.id,...d.data()}));drawLims()},()=>{});
+$('#ex').onclick=()=>{const p=proj(),u=URL.createObjectURL(new Blob([JSON.stringify({app:'khotot',v:1,name:p.name,g:p.g})],{type:'application/json'})),a=document.createElement('a');
+ a.href=u;a.download=(p.name.replace(/[^\w\-]+/g,'_')||'project')+'.khotot.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('تم تصدير المشروع')};
+$('#im').onclick=()=>$('#fim').click();
+$('#fim').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const d=JSON.parse(await f.text());if(d.app!=='khotot'||d.v!==1||typeof d.name!=='string'||!d.g||typeof d.g!=='object')throw Error('ملف غير صالح');
+  const g={};let bad=0;for(const[k,u]of Object.entries(d.g)){if(ALL.has(k)&&typeof u==='string'&&u.length<400000&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(u))g[k]=u;else bad++}
+  if(!Object.keys(g).length)throw Error('لا توجد رسومات صالحة');
+  if(!await ask({title:'استيراد مشروع',msg:`استيراد «${d.name.slice(0,40)}» (${Object.keys(g).length} شكل${bad?`، وتجاهل ${bad} غير صالح`:''}) كمشروع جديد؟ لن يتم استبدال مشاريعك الحالية.`,ok:'استيراد'}))return;
+  const p={id:uid(),name:d.name.slice(0,40)||'مستورد',g};P.push(p);cur=p.id;save();render();toast('تم الاستيراد')}
+ catch(err){toast('فشل الاستيراد: '+err.message)}};
+load();render();
+</script>
+</body>
+</html>
