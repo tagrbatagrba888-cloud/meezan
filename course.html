@@ -1,6 +1,94 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>
+/* theme before first paint */
+(function(){try{var t=localStorage.getItem('meezan_theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();
+</script>
+<script>
+(function () {
+  try {
+    var ss = window.sessionStorage, ls = window.localStorage;
+    var P = 'meezan_', K = 'meezan_persist_v1', T = 'meezan_logout_at', TTL = 10 * 24 * 60 * 60 * 1000;
+    var isLogin = /login(\.html)?$/i.test(location.pathname);
+    var protectedPage = document.documentElement.hasAttribute('data-protected');
+    var restoring = false;
+    // 🪦 علامة الخروج: وقت آخر تسجيل خروج على هذا الجهاز. أي جلسة بدأت قبلها تُعتبر منتهية في كل التبويبات
+    var tomb = function () { return Number(ls.getItem(T) || 0); };
+    var loginAt = function () { return Number(ss.getItem('meezan_login_at') || 0); };
+    var sessionDead = function () { var a = loginAt(); return !!a && a <= tomb(); };
+
+    try { if (ss.getItem('meezan_logged_in') !== 'true') ls.removeItem('meezan_persist'); } catch (e) {}
+    var rec = null;
+    try { rec = JSON.parse(ls.getItem(K) || 'null'); } catch (e) {}
+    if (rec && (!rec.exp || rec.exp <= Date.now() || !rec.d || rec.d.meezan_logged_in !== 'true' ||
+        (rec.d.meezan_login_at && Number(rec.d.meezan_login_at) <= tomb()))) { ls.removeItem(K); rec = null; }
+    if (rec && ss.getItem('meezan_logged_in') !== 'true') { restoring = true; for (var k in rec.d) ss.setItem(k, rec.d[k]); restoring = false; }
+    // جلسة قديمة بدون ختم وقت (سجّلت من صفحة دخول لم تُحدَّث): نختمها الآن
+    if (ss.getItem('meezan_logged_in') === 'true' && !ss.getItem('meezan_login_at')) ss.setItem('meezan_login_at', String(Date.now()));
+
+    function save(renew) {
+      try {
+        var d = {};
+        for (var i = 0; i < ss.length; i++) { var key = ss.key(i); if (key.indexOf(P) === 0) d[key] = ss.getItem(key); }
+        if (d.meezan_logged_in !== 'true' || sessionDead()) { ls.removeItem(K); return; }
+        var cur = null; try { cur = JSON.parse(ls.getItem(K) || 'null'); } catch (e) {}
+        var exp = (!renew && cur && cur.exp > Date.now()) ? cur.exp : Date.now() + TTL;
+        ls.setItem(K, JSON.stringify({ exp: exp, d: d }));
+      } catch (e) {}
+    }
+    var proto = Storage.prototype, _s = proto.setItem, _r = proto.removeItem, _c = proto.clear;
+    proto.setItem = function (k, v) {
+      _s.call(this, k, v);
+      if (this === ss && String(k).indexOf(P) === 0) {
+        // دخول جديد فعلي: اختم وقته (يكون أحدث من علامة الخروج)
+        if (k === 'meezan_logged_in' && String(v) === 'true' && !restoring) _s.call(ss, 'meezan_login_at', String(Date.now()));
+        save(k === 'meezan_logged_in');
+      }
+    };
+    proto.removeItem = function (k) { _r.call(this, k); if (this === ss) save(false); };
+    proto.clear = function () { _c.call(this); if (this === ss) save(false); };
+
+    // 🔒 إنهاء الجلسة بالكامل في هذا التبويب (يُبقي سبب الخروج فقط ليعرضه login)
+    function kill() {
+      try {
+        var del = [];
+        for (var i = 0; i < ss.length; i++) { var key = ss.key(i); if (key.indexOf(P) === 0 && key !== 'meezan_logout_reason') del.push(key); }
+        del.forEach(function (key) { ss.removeItem(key); });
+        ls.removeItem(K); ls.removeItem('meezan_persist');
+      } catch (e) {}
+    }
+    function guard() {
+      try {
+        var on = ss.getItem('meezan_logged_in') === 'true';
+        if (on && sessionDead()) { kill(); on = false; }
+        if (!on && (protectedPage || sessionDead())) {
+          if (!isLogin) { document.documentElement.style.display = 'none'; location.replace('login.html'); }
+        }
+      } catch (e) {}
+    }
+    window.__mzKillSession = kill;
+    window.__mzGuard = guard;
+    window.__mzLogoutStamp = function () { try { ls.setItem(T, String(Date.now())); } catch (e) {} };
+
+    save(true); // تجديد الجلسة مع كل فتح للتطبيق
+    guard();
+    // الرجوع بزر Back (bfcache) / العودة للتطبيق / خروج من تبويب آخر → افحص الجلسة فوراً
+    window.addEventListener('pageshow', function (e) { guard(); });
+    window.addEventListener('storage', function (e) { if (e.key === T || e.key === K || e.key === null) guard(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) guard(); });
+    window.addEventListener('focus', guard);
+    setInterval(guard, 3000);
+
+    // 👨‍👦 ولي الأمر له بوابته الخاصة
+    try { if (ss.getItem('meezan_role') === 'parent' && !/parent(\.html)?$/i.test(location.pathname)) { location.replace('parent.html'); } } catch (e) {}
+
+    // صفحة الدخول: لو أنت مسجل بالفعل ادخل مباشرة للرئيسية
+    if (isLogin && ss.getItem('meezan_logged_in') === 'true' && !sessionDead()) { location.replace('index.html'); }
+  } catch (e) {}
+})();
+</script><style>@view-transition{navigation:auto}@media (prefers-reduced-motion: reduce){@view-transition{navigation:none}}</style>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -1397,13 +1485,9 @@ const userId = sessionStorage.getItem('meezan_user_id');
 const userName = sessionStorage.getItem('meezan_username') || 'مستخدم';
 const userRole = sessionStorage.getItem('meezan_role') || 'student';
 
-history.pushState(null, '', location.href);
+/* back gesture works: no new history entry; only guard when the session is gone */
 window.addEventListener('popstate', () => {
-  if (sessionStorage.getItem('meezan_logged_in') === 'true') {
-    history.pushState(null, '', location.href);
-  } else {
-    window.location.replace('login.html');
-  }
+  if (sessionStorage.getItem('meezan_logged_in') !== 'true') window.location.replace('login.html');
 });
 
 // ============================================================
@@ -2321,5 +2405,10 @@ if ('serviceWorker' in navigator) {
 .lesson-player-body { padding: 12px; }
 .lesson-loading { text-align: center; padding: 26px; color: var(--text-sub); font-weight: 700; }
 </style>
+<script>
+(function(){var done={};function pf(h){try{if(!h)return;if(!/\.html(\?|#|$)/.test(h))return;if(/^(https?:)?\/\//i.test(h)&&h.indexOf(location.origin)!==0)return;if(done[h])return;done[h]=1;var l=document.createElement('link');l.rel='prefetch';l.href=h;l.as='document';document.head.appendChild(l);}catch(e){}}
+function onEv(e){var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;var h=a.getAttribute('href');if(!h||h.charAt(0)==='#'||h.indexOf('javascript:')===0)return;pf(h);}
+document.addEventListener('touchstart',onEv,{passive:true,capture:true});document.addEventListener('pointerdown',onEv,{passive:true,capture:true});document.addEventListener('mouseover',onEv,{passive:true,capture:true});})();
+</script>
 </body>
 </html>
