@@ -142,9 +142,16 @@ async function cardFor(r) {
   const coll = r.collection === 'teachers' ? 'teachers' : 'users';
   let user = null;
   try {
-    const s = await getDoc(doc(db, coll, r.userDocId));
+    const s = await getDoc(doc(db, 'user_lookup', String(r.username || '').toLowerCase()));
     user = s.exists() ? s.data() : null;
   } catch (e) { user = null; }
+  if (!user) {
+    try {
+      const all = await getDoc(doc(db, coll, 'all'));
+      const items = all.exists() ? (all.data().items || []) : [];
+      user = items.find((u) => String(u && u.username || '').toLowerCase() === String(r.username || '').toLowerCase()) || null;
+    } catch (e) { user = null; }
+  }
   const recPhone = user ? String(user.phone || '') : '';
   const typedPhone = String(r.phone || '');
   const match = !!recPhone && recPhone === typedPhone;
