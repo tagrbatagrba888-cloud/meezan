@@ -1233,6 +1233,8 @@ body:not(.ready) #loginBtn,body:not(.ready) #registerBtn{opacity:.55 !important;
 [data-theme="dark"] .btn-ghost{border-color:var(--c-line);color:var(--c-ink2)}
 
 </style>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://firestore.googleapis.com">
 </head>
 <body>
 <div hidden><span id="siteNameAr"></span><span id="siteNameEn"></span><span id="tagline"></span><span id="footerNameEn"></span><span id="copyrightText"></span></div>
@@ -4455,6 +4457,43 @@ if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams
     setInterval(pull, 600);
     pull();
   }
+})();
+
+
+/* ===== لو المستخدم دوس قبل ما فايربيز يخلص، نحتفظ بالضغطة وننفذها لما يجهز ===== */
+(function () {
+  var form = document.getElementById('loginForm');
+  if (!form) return;
+  var queued = false;
+  form.addEventListener('submit', function (e) {
+    if (document.body.classList.contains('ready')) return;   // الموديول جاهز — سيبه يشتغل عادي
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (queued) return;
+    queued = true;
+    var btn = document.getElementById('loginBtn');
+    var sp = document.getElementById('loginSpinner');
+    var ic = document.getElementById('loginIcon');
+    var tx = document.getElementById('loginBtnText');
+    if (btn) btn.disabled = true;
+    if (sp) sp.classList.add('show');
+    if (ic) ic.style.display = 'none';
+    if (tx) tx.textContent = 'جاري التحقق...';
+    var note = document.querySelector('.boot-note');
+    if (note) note.textContent = 'ثانية واحدة، بنجهز الصفحة...';
+    var obs = new MutationObserver(function () {
+      if (!document.body.classList.contains('ready')) return;
+      obs.disconnect();
+      queued = false;
+      if (note) note.textContent = 'بيتم تجهيز الصفحة…';
+      if (btn) btn.disabled = false;
+      if (sp) sp.classList.remove('show');
+      if (ic) ic.style.display = '';
+      if (tx) tx.textContent = 'تسجيل الدخول';
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }, true);
 })();
 
 </script>
