@@ -142,19 +142,25 @@ async function cardFor(r) {
   const coll = r.collection === 'teachers' ? 'teachers' : 'users';
   let user = null;
   try {
-    const s = await getDoc(doc(db, 'user_lookup', String(r.username || '').toLowerCase()));
+    const s = await getDoc(doc(db, 'user_lookup', String(r.username || '').trim().toLowerCase()));
     user = s.exists() ? s.data() : null;
   } catch (e) { user = null; }
   if (!user) {
     try {
       const all = await getDoc(doc(db, coll, 'all'));
       const items = all.exists() ? (all.data().items || []) : [];
-      user = items.find((u) => String(u && u.username || '').toLowerCase() === String(r.username || '').toLowerCase()) || null;
+      user = items.find((u) => String(u && u.username || '').trim().toLowerCase() === String(r.username || '').trim().toLowerCase()) || null;
     } catch (e) { user = null; }
   }
+  const norm = (v) => {
+    let d = String(v || '').replace(/\D/g, '');
+    if (d.length === 12 && d.startsWith('20')) d = '0' + d.slice(2);
+    if (d.length === 13 && d.startsWith('020')) d = '0' + d.slice(3);
+    return d;
+  };
   const recPhone = user ? String(user.phone || '') : '';
   const typedPhone = String(r.phone || '');
-  const match = !!recPhone && recPhone === typedPhone;
+  const match = !!norm(recPhone) && norm(recPhone) === norm(typedPhone);
 
   const el = document.createElement('div');
   el.className = 'card';
