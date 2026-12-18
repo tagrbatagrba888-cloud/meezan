@@ -1,0 +1,53 @@
+name: restore visible
+on:
+  push:
+    paths:
+      - .github/workflows/restore-visible.yml
+permissions:
+  contents: write
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: restore
+        run: |
+          set -ex
+          git show 61d80e3^:ard.html > ard.html
+          git show 61d80e3^:login.html > login.html
+          git show 61d80e3^:user.html > user.html
+          git show 61d80e3^:sora.html > sora.html
+          python3 - <<'PY'
+          def rep(path, old, new, count=1):
+              t=open(path,encoding='utf-8').read()
+              assert t.count(old)==count, (path, t.count(old), old[:60])
+              open(path,'w',encoding='utf-8').write(t.replace(old,new))
+              print('patched', path)
+          # sora.html: put the fixed-QR change back on top of the restored file
+          rep('sora.html',
+              '  let s = Math.round(Number(u.qrStepSec));' + chr(10) + '  if (!(s >= 5)) s = QR_DEFAULT_SEC;' + chr(10) + '  if (s > 604800) s = 604800;' + chr(10) + '  return { fixed: u.qrFixed === true, step: s * 1000 };',
+              '  let s = Math.round(Number(u.qrStepSec));' + chr(10) + '  if (!(s >= 5)) s = Math.round(Number(qrGlobal.stepSec));' + chr(10) + '  if (!(s >= 5)) s = QR_DEFAULT_SEC;' + chr(10) + '  if (s > 604800) s = 604800;' + chr(10) + '  const qrFixedEff = (typeof u.qrFixed === "boolean") ? u.qrFixed : (qrGlobal.fixed !== false);' + chr(10) + '  return { fixed: qrFixedEff, step: s * 1000 };')
+          rep('sora.html', 'function qrCfg(u) {',
+              "let qrGlobal = {};" + chr(10) + "onSnapshot(doc(db, 'settings', 'qr'), s => { qrGlobal = s.exists() ? s.data() : {}; try { const b = document.getElementById('qrShowBtn'); if (b) b.style.display = (qrGlobal.off === true) ? 'none' : ''; } catch (e) {} }, () => {});" + chr(10) + 'function qrCfg(u) {')
+          # index.html: three visible items, camera code stays out
+          rep('index.html',
+              "if (ss.getItem('meezan_role') === 'parent' && !/parent(\\.html)?$/i.test(location.pathname)) { location.replace('index.html'); }",
+              "if (ss.getItem('meezan_role') === 'parent' && !/parent(\\.html)?$/i.test(location.pathname)) { location.replace('parent.html'); }")
+          rep('index.html',
+              '  __rawBtns = items || [];',
+              "  if (!(items || []).some(b => b && /(^|\\/)schedule(\\.html)?([?#]|$)/i.test(String(b.url || '')))) items = (items || []).concat([{ id: '__timetable', label: 'الجدول', url: 'schedule.html', icon: { type: 'fontawesome', value: 'fa-calendar-days' }, visible: true, order: 9999 }]);  __rawBtns = items || [];")
+          rep('index.html',
+              "if (n.kind === 'store' || n.kind === 'reward' || n.source === 'store') return 'asharat.html';",
+              "if (n.kind === 'store' || n.kind === 'reward' || n.source === 'store') return 'stor.html';")
+          PY
+          grep -q 'الجدول' index.html
+          grep -q "qrGlobal" sora.html
+          grep -q 'class="wal"' ard.html
+          grep -q 'daam.html?topic=forgot_password' login.html
+          git config user.name meezan
+          git config user.email tagrbatagrba888@gmail.com
+          git add -A
+          git commit -m "restore the visible elements removed from the other pages: wallet chip, support links, timetable button, parent routes"
+          git push
