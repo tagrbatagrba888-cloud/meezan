@@ -423,6 +423,15 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 <body class="pend">
 <div id="rslWait"><div class="rw-in"><div class="rw-sp"></div><div class="rw-t">جاري التحميل…</div><div class="rw-s">ثانية واحدة</div></div></div>
 <script>if(window.__ready)document.body.classList.remove('pend')</script>
+<script>
+/* مفيش رد من السيرفر خلال 4 ثواني: شاشة فاضية ممنوعة — حتى لو موديول الصفحة ما اشتغلش */
+window.__rslFail=function(){var bd=document.body;if(!bd||!bd.classList.contains('pend'))return;
+  var w=document.getElementById('rslWait');if(!w)return;
+  w.innerHTML='<div class="rw-in"><i class="fas fa-triangle-exclamation"></i><div class="rw-t">تعذر التحميل، حاول تاني</div>'+
+    '<button class="rw-b" onclick="location.reload()">إعادة المحاولة</button>'+
+    '<a class="rw-l" href="index.html">رجوع للرئيسية</a></div>';};
+setTimeout(function(){try{window.__rslFail()}catch(e){}},4000);
+</script>
 <div id="block"><i class="fas fa-ban bi"></i><div class="bt">عذرًا، أنت غير مسموح لك بالدخول هنا</div><div class="bn" id="blkN">5</div><div class="bs">سيتم إخراجك تلقائيًا</div></div>
 <div class="header">
   <a href="index.html" class="ib" id="hBack"><i class="fas fa-arrow-right"></i></a>
@@ -527,12 +536,7 @@ if(cfgOk&&allowed())document.body.classList.remove('pend');
 /* كاش حديث بيقول ممنوع: نعرض كارت المنع فورًا بدل شاشة فاضية (الكاش القديم ما بيطردش حد) */
 try{if(cfgOk&&!allowed()&&cfg0&&cfg0._t&&(Date.now()-cfg0._t)<3600000)lockOut()}catch(e){}
 /* مفيش رد من السيرفر خلال 4 ثواني: شاشة فاضية ممنوعة */
-window.__rslFail=function(){var bd=document.body;if(!bd.classList.contains('pend'))return;
-  var w=document.getElementById('rslWait');if(!w)return;
-  w.innerHTML='<div class="rw-in"><i class="fas fa-triangle-exclamation"></i><div class="rw-t">تعذر التحميل، حاول تاني</div>'+
-    '<button class="rw-b" onclick="location.reload()">إعادة المحاولة</button>'+
-    '<a class="rw-l" href="index.html">رجوع للرئيسية</a></div>';};
-setTimeout(function(){window.__rslFail()},4000);
+
 const other=c=>(c.members||[]).find(m=>m!==me);
 const myClr=c=>((c.cleared||{})[me])||0;
 const muted=c=>!!(c&&c.muted&&c.muted[me]);
