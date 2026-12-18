@@ -5136,14 +5136,19 @@ $('qModalSave').addEventListener('click', async () => {
         createdAt: new Date(NOW()).toISOString()
       });
 
-      showToast('✅ تم النشر', 'success');
     }
 
     // حدّث الغرفة بالكامل
-    await updateDoc(roomRef, {
-      messages,
-      updatedAt: serverTimestamp()
-    });
+    try {
+      await updateDoc(roomRef, {
+        messages,
+        updatedAt: serverTimestamp()
+      });
+      showToast('✅ تم النشر', 'success');
+    } catch (e) {
+      console.error('room update failed:', e && e.message);
+      showToast('تعذّر تحديث الغرفة، حاول تاني', 'error');
+    }
 
     // حدّث أسئلة المسابقة (معاملة على أحدث نسخة — لا تلمس مسابقات المعلمين الآخرين)
     {
