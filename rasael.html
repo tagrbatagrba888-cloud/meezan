@@ -660,13 +660,16 @@ function showMenu(mid,r,el){const m=msgCache[mid];if(!cur||!m||m.deletedAll)retu
   const h=mn.offsetHeight,w=mn.offsetWidth;let top=r.bottom+8;if(top+h>innerHeight-10)top=r.top-h-8;if(top<10)top=Math.max(10,(innerHeight-h)/2);
   let left=mine?r.right-w:r.left;left=Math.max(12,Math.min(left,innerWidth-w-12));mn.style.top=top+'px';mn.style.left=left+'px';
   const mref=doc(db,'chats',cur.id,'messages',mid);
-  mn.querySelectorAll('[data-e]').forEach(s=>s.onclick=async()=>{closeMenu();await updateDoc(mref,{['reactions.'+me]:my===s.dataset.e?deleteField():s.dataset.e})});
+  mn.querySelectorAll('[data-e]').forEach(s=>s.onclick=async()=>{closeMenu();try{await updateDoc(mref,{['reactions.'+me]:my===s.dataset.e?deleteField():s.dataset.e})}catch(e){console.log('reaction failed:',e&&e.message);toast('تعذّر حفظ التفاعل، حاول تاني')}});
   mn.querySelectorAll('[data-a]').forEach(i=>i.onclick=async()=>{closeMenu();const a=i.dataset.a;
     if(a==='copy'){navigator.clipboard&&navigator.clipboard.writeText(m.text);toast('تم النسخ')}
     if(a==='reply')setReply(m);if(a==='fwd')fwdFlow(m);if(a==='pin')pinFlow(m);if(a==='unpin')unpin(mid);
-    if(a==='me')await updateDoc(mref,{hiddenFor:arrayUnion(me)});
-    if(a==='all'&&await askYes('حذف الرسالة','ستُحذف عندك وعند الطرف الآخر.','حذف')){await updateDoc(mref,{deletedAll:true});drop(m)}
-    if(a==='edit'){const n=await askText('تعديل الرسالة',m.text,'اكتب النص الجديد');if(n!==null&&n.trim()&&n.trim()!==m.text)await updateDoc(mref,{text:n.trim(),edited:true})}})}
+    try{
+      if(a==='me')await updateDoc(mref,{hiddenFor:arrayUnion(me)});
+      if(a==='all'&&await askYes('حذف الرسالة','ستُحذف عندك وعند الطرف الآخر.','حذف')){await updateDoc(mref,{deletedAll:true});drop(m)}
+      if(a==='edit'){const n=await askText('تعديل الرسالة',m.text,'اكتب النص الجديد');if(n!==null&&n.trim()&&n.trim()!==m.text)await updateDoc(mref,{text:n.trim(),edited:true})}
+    }catch(e){console.log('message action failed:',a,e&&e.message);toast('تعذّر تنفيذ العملية، حاول تاني')}
+  });
 
 /* ===== رد / توجيه / رابط بث ===== */
 let RP=null;
