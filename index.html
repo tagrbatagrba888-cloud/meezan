@@ -3654,6 +3654,7 @@ cfgWatch(db, 'settings/messaging', (snap) => {
   __msgCfg = Object.assign({ allowAll: false, overrides: {} }, snap.exists() ? snap.data() : {});
   try { localStorage.setItem('rsl_cfg', JSON.stringify(Object.assign({}, __msgCfg, { _t: Date.now() }))); } catch (e) {}
   applyButtons(__rawBtns);
+  try { window.__cHomeRefresh && window.__cHomeRefresh(); } catch (e) {}
 }, () => {});
 
 // ============================================================
@@ -4379,8 +4380,7 @@ function startButtonsListener(role) {
       items = snap.data().items || [];
     }
     applyButtons(items);
-    // ✅ احفظ في الكاش
-    saveCache(CACHE_KEYS.buttons, { data: items, role });
+    // الكاش بيتحفظ من applyButtons بعد الفلترة (مش القائمة الخام)
   }, (err) => {
     console.log('buttons error:', err.message);
     // اترك الكاش القديم ظاهر
@@ -5037,17 +5037,39 @@ if ('serviceWorker' in navigator) {
     ['sora.html', 'حسابي', 'fa-user']
   ];
 
-  let cfgUrls = null;   // روابط الأزرار المفعّلة لحساب هذا المستخدم
+  let cfgUrls = null;    // القائمة المعروضة بعد الفلترة
+  let cfgRaw = null;     // آخر قائمة وصلت من الإعدادات قبل الفلترة
+  let cfgLoaded = false; // هل عندنا قائمة حقيقية (من السيرفر أو من الكاش)
 
-  function currentUrls() {
-    const list = [];
-    const src = (cfgUrls && cfgUrls.length) ? cfgUrls : DEF.map((u) => ({ url: u }));
-    src.forEach((b) => {
+  const isMsgUrl = (u) => /(^|\/)rasael[\w\-]*(\.html)?([?#]|$)/i.test(String(u || '').trim());
+
+  /* صلاحية الرسائل: نفس قاعدة settings/messaging — لو الإعداد لسه ما وصلش ما نخفيش حاجة من نفسنا */
+  function msgAllowed() {
+    let c = null;
+    try { c = JSON.parse(localStorage.getItem('rsl_cfg') || 'null'); } catch (e) {}
+    if (!c) return true;
+    const me = sessionStorage.getItem('meezan_user_id') || '';
+    const ov = c.overrides || {};
+    return (me in ov) ? !!ov[me] : !!c.allowAll;
+  }
+
+  /* فلترة واحدة: المخفي في الإعدادات + صلاحية الرسائل + التكرار */
+  function filterList(raw) {
+    const out = [];
+    (raw || []).forEach((b) => {
       const u = String((b && b.url) || '').trim();
       if (!u || /^javascript:/i.test(u)) return;
-      if (!list.some((x) => x.url === u)) list.push({ url: u, label: (b && b.label) || '' });
+      if (b && b.visible === false) return;
+      if (isMsgUrl(u) && !msgAllowed()) return;
+      if (!out.some((x) => x.url === u)) out.push({ url: u, label: (b && b.label) || '' });
     });
-    return list;
+    return out;
+  }
+
+  function currentUrls() {
+    if (cfgUrls && cfgUrls.length) return cfgUrls;
+    if (cfgLoaded) return [];                        // معروف: مفيش صفحات مفعّلة → ما نعرضش كل حاجة
+    return filterList(DEF.map((u) => ({ url: u }))); // أول زيارة فقط، وبرضه بعد الفلترة
   }
 
   function renderGroups() {
@@ -5278,12 +5300,30 @@ if ('serviceWorker' in navigator) {
   } catch (e) {}
 
   window.__cHomeButtons = function (items) {
-    const list = (items || []).map((b) => ({ url: b && b.url, label: b && b.label }));
-    /* قائمة ناقصة (فشل قراءة أو كاش قديم): نبقى على القائمة الكاملة المبنية في الصفحة حتى لا تفرغ الشاشة */
-    cfgUrls = list.length >= 5 ? list : null;
+    const raw = (items || []).map((b) => ({ url: b && b.url, label: b && b.label, visible: b && b.visible }));
+    if (raw.length) cfgRaw = raw;
+    if (cfgRaw && cfgRaw.length) {
+      cfgUrls = filterList(cfgRaw);
+      cfgLoaded = true;
+      /* الكاش بيحفظ القائمة المفلترة نفسها — عشان المخفي ما يرجعش مع أول تحميل */
+      try { saveCache(CACHE_KEYS.buttons, { data: cfgUrls, role: sessionStorage.getItem('meezan_role') || 'student', loaded: true }); } catch (e) {}
+    } else if (!cfgLoaded) {
+      cfgUrls = filterList(DEF.map((u) => ({ url: u })));
+      cfgLoaded = true;
+    }
     renderGroups();
     wireSearch();
     const si = $c('cSearch'); if (si && si.value) runSearch(si.value);
+  };
+
+  /* تغيّر إعداد الرسائل بعد التحميل: نعيد الفلترة على آخر قائمة معروفة */
+  window.__cHomeRefresh = function () {
+    if (cfgRaw && cfgRaw.length) {
+      cfgUrls = filterList(cfgRaw);
+      cfgLoaded = true;
+      try { saveCache(CACHE_KEYS.buttons, { data: cfgUrls, role: sessionStorage.getItem('meezan_role') || 'student', loaded: true }); } catch (e) {}
+    }
+    renderGroups();
   };
 
   /* ---------- تشغيل ---------- */
@@ -5296,7 +5336,7 @@ if ('serviceWorker' in navigator) {
 
   try {
     const cb = loadCache(CACHE_KEYS.buttons);
-    if (cb && cb.data) window.__cHomeButtons(cb.data);
+    if (cb && Array.isArray(cb.data)) { if (cb.loaded) cfgLoaded = true; window.__cHomeButtons(cb.data); }
   } catch (e) {}
 
 })();
