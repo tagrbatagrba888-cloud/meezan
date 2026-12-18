@@ -2064,6 +2064,11 @@ body.c-body{background:var(--c-bg);transition:background-color .3s ease,color .3
 .c-avatar{width:44px;height:44px;border-radius:50%;background:var(--c-strong);color:var(--c-onstrong);display:grid;place-items:center;
   font-weight:900;font-size:17px;text-decoration:none;flex:none;overflow:hidden}
 .c-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.c-theme{width:44px;height:44px;border-radius:50%;background:var(--c-card);border:1px solid var(--c-line);
+  color:var(--c-ink);display:grid;place-items:center;font-size:16px;flex:none;padding:0;cursor:pointer;
+  transition:background-color .25s ease,color .25s ease,border-color .25s ease}
+.c-theme:active{transform:scale(.94)}
+.c-theme i{line-height:1}
 
 .c-hero{display:flex;align-items:center;gap:14px;background:var(--c-strong);color:var(--c-onstrong);border-radius:26px;
   padding:15px 18px;text-decoration:none;min-height:95px;margin-top:2px}
@@ -2137,6 +2142,9 @@ body.c-body{background:var(--c-bg);transition:background-color .3s ease,color .3
       <div class="c-date" id="cDate"></div>
     </div>
     <a class="c-avatar" href="sora.html" aria-label="حسابي"><span id="cAvatarLetter">ب</span></a>
+    <button class="c-theme" id="cThemeBtn" type="button" aria-label="الوضع الليلي" aria-pressed="false">
+      <i class="fas fa-moon" id="cThemeIcon"></i>
+    </button>
   </header>
 
   <a class="c-hero" href="post.html">
@@ -3243,9 +3251,14 @@ function toggleTheme() {
 
 $('themeToggle').addEventListener('click', toggleTheme);
 $('drawerThemeBtn')?.addEventListener('click', toggleTheme);
+$('cThemeBtn')?.addEventListener('click', toggleTheme);
 
 function updateThemeIcon(theme) {
   $('themeIcon').className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+  const ci = $('cThemeIcon'), cb = $('cThemeBtn');
+  if (ci) ci.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+  if (cb) { cb.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+            cb.setAttribute('aria-label', theme === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'); }
 }
 
 function updateDrawerTheme(theme) {
