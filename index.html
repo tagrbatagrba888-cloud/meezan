@@ -2102,6 +2102,19 @@ body.c-body{background:#FBF7F2}
 .c-tab i{font-size:19px}
 .c-tab.on{color:var(--c-ink)}
 .c-tab:active{transform:scale(.94)}
+
+.c-search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--c-line);
+  border-radius:16px;padding:11px 14px;margin-top:14px}
+.c-search i{color:#B9AFA4;font-size:14px}
+.c-search input{flex:1;min-width:0;border:0;outline:0;background:none;font-family:inherit;font-size:14px;
+  font-weight:700;color:var(--c-ink);text-align:right}
+.c-search input::placeholder{color:#B9AFA4;font-weight:600}
+.c-search input::-webkit-search-cancel-button{display:none}
+.c-results{background:#fff;border-radius:16px;margin-top:10px;padding:4px 8px 8px}
+.c-results .c-plink{padding:12px 8px}
+.c-results .c-plink .c-rg{font-size:11px;color:var(--c-mut);font-weight:700;margin-inline-start:6px}
+.c-nores{background:#fff;border-radius:16px;margin-top:10px;padding:22px 14px;text-align:center;
+  color:var(--c-mut);font-size:13.5px;font-weight:700}
 </style>
 </head>
 <body>
@@ -2148,6 +2161,13 @@ body.c-body{background:#FBF7F2}
       <span class="c-tl">نقطة بالمحفظة</span>
     </a>
   </div>
+
+  <div class="c-search">
+    <i class="fas fa-magnifying-glass"></i>
+    <input id="cSearch" type="search" placeholder="ابحث في الأقسام" autocomplete="off" aria-label="ابحث في الأقسام">
+  </div>
+
+  <div class="c-results" id="cResults" hidden></div>
 
   <h2 class="c-sec">المجموعات</h2>
   <div class="c-groups" id="cGroups"></div>
@@ -5037,6 +5057,8 @@ if ('serviceWorker' in navigator) {
       '</div>';
     });
     box.innerHTML = html;
+    FLAT = [];
+    shown.forEach((g) => g.pages.forEach((p) => FLAT.push({ url: p.url, label: p.label, icon: p.icon, group: g.name })));
     box.querySelectorAll('[data-toggle]').forEach((b) => {
       b.addEventListener('click', () => {
         const card = b.closest('.c-grp');
@@ -5053,6 +5075,40 @@ if ('serviceWorker' in navigator) {
         '<a class="c-tab' + (t[0] === 'index.html' ? ' on' : '') + '" href="' + t[0] + '"><i class="fas ' + t[2] + '"></i>' +
         '<span>' + t[1] + '</span></a>').join('');
     }
+  }
+
+  /* ---------- البحث في الأقسام ---------- */
+  let FLAT = [];
+
+  const normAr = (v) => String(v == null ? '' : v)
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ').trim().toLowerCase();
+
+  function runSearch(q) {
+    const box = $c('cResults'), groups = $c('cGroups'), sec = document.querySelector('.c-sec');
+    if (!box || !groups) return;
+    const query = normAr(q);
+    if (!query) {
+      box.hidden = true; box.innerHTML = '';
+      groups.style.display = ''; if (sec) sec.style.display = '';
+      return;
+    }
+    const hits = FLAT.filter((p) => normAr(p.label).indexOf(query) > -1 || normAr(p.group).indexOf(query) > -1);
+    groups.style.display = 'none'; if (sec) sec.style.display = 'none';
+    box.hidden = false;
+    box.innerHTML = hits.length
+      ? hits.map((p) => '<a class="c-plink" href="' + esc(p.url) + '"><i class="fas ' + p.icon + ' pic"></i><span>' +
+          esc(p.label) + '<span class="c-rg">' + esc(p.group) + '</span></span><i class="fas fa-chevron-left"></i></a>').join('')
+      : '<div class="c-nores">لا يوجد قسم بالاسم ده</div>';
+  }
+
+  function wireSearch() {
+    const input = $c('cSearch');
+    if (!input || input.dataset.wired) return;
+    input.dataset.wired = '1';
+    input.addEventListener('input', () => runSearch(input.value));
+    input.addEventListener('search', () => runSearch(input.value));
   }
 
   /* ---------- الحالة ---------- */
@@ -5204,11 +5260,14 @@ if ('serviceWorker' in navigator) {
     /* قائمة ناقصة (فشل قراءة أو كاش قديم): نبقى على القائمة الكاملة المبنية في الصفحة حتى لا تفرغ الشاشة */
     cfgUrls = list.length >= 5 ? list : null;
     renderGroups();
+    wireSearch();
+    const si = $c('cSearch'); if (si && si.value) runSearch(si.value);
   };
 
   /* ---------- تشغيل ---------- */
   document.body.classList.add('c-body');
   renderGroups();
+  wireSearch();
   paintWallet();
   paintStats();
   startData();
