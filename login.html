@@ -1149,6 +1149,14 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
           </button>
 
           <div class="forgot-wrapper">
+            <a href="daam.html?topic=forgot_password" class="forgot-link">
+              <i class="fas fa-key"></i>
+              نسيت كلمة المرور؟ تواصل مع الدعم
+            </a>
+            <a href="daam.html?topic=forgot_username" class="forgot-link">
+              <i class="fas fa-user"></i>
+              نسيت اسم المستخدم؟ تواصل مع الدعم
+            </a>
           </div>
 
           <div class="divider-text">أو</div>
@@ -3587,7 +3595,7 @@ async function setupPushForUser(userId, role) {
 function goHomeAfterPush(user, role, delay) {
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   Promise.all([sleep(delay), Promise.race([setupPushForUser(user && user.id, role), sleep(5000)])])
-    .then(() => window.location.replace('index.html'));
+    .then(() => window.location.replace(role === 'parent' ? 'parent.html' : 'index.html'));
 }
 
 // ============================================================

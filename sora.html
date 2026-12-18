@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" data-protected>
 <head>
 <script src="cfg-cache.js"></script>
-<script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('index.html')}catch(e){}</script>
+<script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -3073,7 +3073,7 @@ document.querySelectorAll('.locked-btn').forEach(btn => {
     });
 
     if (confirmed) {
-      window.location.href = 'index.html';
+      window.location.href = 'daam.html';
     }
   });
 });
@@ -3616,7 +3616,7 @@ function qrCfg(u) {
   if (!(s >= 5)) s = Math.round(Number(qrGlobal.stepSec));
   if (!(s >= 5)) s = QR_DEFAULT_SEC;
   if (s > 604800) s = 604800;
-  const qrFixedEff = (typeof u.qrFixed === 'boolean') ? u.qrFixed : (qrGlobal.fixed !== false);
+  const qrFixedEff = (typeof u.qrFixed === "boolean") ? u.qrFixed : (qrGlobal.fixed !== false);
   return { fixed: qrFixedEff, step: s * 1000 };
 }
 function qrFmtDur(sec) {
@@ -4009,7 +4009,7 @@ if ('serviceWorker' in navigator) {
         await setDoc(doc(db, 'notifications', notifId), {
           id: notifId, title: 'تم ربط ابنك بحسابك',
           body: 'قام ' + (currentUser.fullName || currentUser.username || 'طالب') + ' بربط حسابه بحسابك. يمكنك الآن متابعة نتائجه.',
-          type: 'page', url: 'index.html', kind: 'parent', mediaType: 'page',
+          type: 'page', url: 'parent.html', kind: 'parent', mediaType: 'page',
           senderId: 'system', senderName: 'MEEZAN', createdAt: now, target: 'custom', targetLabel: 'أولياء الأمور', recipients: [puid]
         });
         const uRef = doc(db, 'user_notifications', puid);

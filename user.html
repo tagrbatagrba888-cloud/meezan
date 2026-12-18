@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('index.html')}catch(e){}</script>
+<script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
 
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#0B3D2E">
 <title>ميزان | عرض المستخدم</title>
@@ -510,7 +510,7 @@ function qrHash(str){ let h1=0x811c9dc5,h2=0x1b873593; for(let i=0;i<str.length;
 const qrToken=(uid,w)=>qrHash(QR_SALT+'|'+uid+'|'+w);
 const QRP=new URLSearchParams(location.search).get('q');
 let qrOk=false;
-if(QRP){ const m=/^([0-9a-z]+)-([0-9a-z]+)$/.exec(QRP); if(m){ const w=(m[1]==='f')?'fixed':parseInt(m[1],36); qrOk=!!id&&qrToken(id,w)===m[2]; } }
+if(QRP){ const m=/^([0-9a-z]+)-([0-9a-z]+)$/.exec(QRP); if(m){ const w=parseInt(m[1],36); qrOk=!!id&&qrToken(id,w)===m[2]; } }
 function drawQrInfo(){
   const box=$('qrInfo'); if(!box)return;
   if(!qrOk||!U){ box.hidden=true; return; }

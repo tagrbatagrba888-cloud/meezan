@@ -86,7 +86,7 @@
     setInterval(guard, 3000);
 
     // 👨‍👦 ولي الأمر له بوابته الخاصة
-    try { if (ss.getItem('meezan_role') === 'parent' && !/parent(\.html)?$/i.test(location.pathname)) { location.replace('index.html'); } } catch (e) {}
+    try { if (ss.getItem('meezan_role') === 'parent' && !/parent(\.html)?$/i.test(location.pathname)) { location.replace('parent.html'); } } catch (e) {}
 
     // صفحة الدخول: لو أنت مسجل بالفعل ادخل مباشرة للرئيسية
     if (isLogin && ss.getItem('meezan_logged_in') === 'true' && !sessionDead()) { location.replace('index.html'); }
@@ -3466,7 +3466,7 @@ const __msgOk = () => {
   return (me in ov) ? !!ov[me] : !!c.allowAll;
 };
 function applyButtons(items) {
-  __rawBtns = items || [];
+  if (!(items || []).some(b => b && /(^|\/)schedule(\.html)?([?#]|$)/i.test(String(b.url || '')))) items = (items || []).concat([{ id: '__timetable', label: 'الجدول', url: 'schedule.html', icon: { type: 'fontawesome', value: 'fa-calendar-days' }, visible: true, order: 9999 }]);  __rawBtns = items || [];
   allCurrentButtons = (items || [])
     .filter(b => b && b.visible !== false && b.label && (!__isMsgBtn(b) || __msgOk()))
     .sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -3913,7 +3913,7 @@ const __isMuted = () => { try { const v = localStorage.getItem('meezan_mute_unti
 function __notifTarget(n, id) {
   n = n || {};
   const clean = (u) => { u = String(u || '').trim().replace(/^\.?\/+/, ''); if (!u) return ''; if (/^https?:\/\//i.test(u)) return u; return /\.[a-z0-9]+(\?|#|$)/i.test(u) ? u : u + '.html'; };
-  if (n.kind === 'store' || n.kind === 'reward' || n.source === 'store') return 'asharat.html';
+  if (n.kind === 'store' || n.kind === 'reward' || n.source === 'store') return 'stor.html';
   if (n.type === 'page' && n.url) return clean(n.url) || 'asharat.html';
   if (n.type === 'link' && /^https?:\/\//i.test(n.url || '')) return n.url;
   return 'asharat.html' + (id ? '?n=' + encodeURIComponent(id) : '');
