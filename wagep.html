@@ -2359,8 +2359,8 @@ function listenAll() {
     refreshViews();
   }, (err) => console.log('homeworks error:', err.message));
 
-  onSnapshot(doc(db, 'homework_subs', 'all'), (snap) => {
-    allSubs = snap.exists() ? (snap.data().items || []) : [];
+  onSnapshot(collection(db, 'homework_subs'), (qs) => {
+    allSubs = qs.docs.map(d => d.data());
     refreshViews();
   }, (err) => console.log('subs error:', err.message));
 

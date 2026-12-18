@@ -2678,18 +2678,12 @@ function startExamsListener() {
 // 📡 Listener 4: تسليمات الامتحانات
 // ============================================================
 function startExamSubsListener() {
-  onSnapshot(doc(db, 'exam_subs', 'all'), (snap) => {
+  onSnapshot(collection(db, 'exam_subs'), (qs) => {
     try {
-      if (snap.exists()) {
-        allExamSubs = snap.data().items || [];
-      } else {
-        allExamSubs = [];
-      }
+      allExamSubs = qs.docs.map(d => d.data());
       saveCache(CACHE_KEYS.examSubs, allExamSubs);
       if (currentUser) renderStats();
-    } catch (e) {
-      console.error('exam_subs error:', e);
-    }
+    } catch (e) { console.error('exam_subs error:', e); }
   }, (err) => console.log('exam_subs error:', err.message));
 }
 
@@ -2716,18 +2710,12 @@ function startHomeworksListener() {
 // 📡 Listener 6: تسليمات الواجبات
 // ============================================================
 function startHwSubsListener() {
-  onSnapshot(doc(db, 'homework_subs', 'all'), (snap) => {
+  onSnapshot(collection(db, 'homework_subs'), (qs) => {
     try {
-      if (snap.exists()) {
-        allHwSubs = snap.data().items || [];
-      } else {
-        allHwSubs = [];
-      }
+      allHwSubs = qs.docs.map(d => d.data());
       saveCache(CACHE_KEYS.hwSubs, allHwSubs);
       if (currentUser) renderStats();
-    } catch (e) {
-      console.error('hw_subs error:', e);
-    }
+    } catch (e) { console.error('hw_subs error:', e); }
   }, (err) => console.log('hw_subs error:', err.message));
 }
 

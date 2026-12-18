@@ -3614,26 +3614,13 @@ async function doSubmit(reason = 'manual') {
       updatedAt: new Date().toISOString()
     };
 
-    const ref = doc(db, 'exam_subs', 'all');
-    const snap = await getDoc(ref);
-    let items = snap.exists() ? (snap.data().items || []) : [];
-
-    const idx = items.findIndex(s =>
-      s.examId === exam.id && s.userId === userId
-    );
-
-    if (idx !== -1) {
-      items[idx] = { ...items[idx], ...subData };
-    } else {
-      items.push(subData);
+        // one document per submission. exam_subs/all is left untouched as the old backup.
+    try {
+      await setDoc(doc(db, 'exam_subs', `${exam.id}__${userId}`), { ...subData, updatedAt: new Date().toISOString() });
+    } catch (err) {
+      try { alert('تعذّر حفظ التسليم'); } catch (_) {}
+      throw err;
     }
-
-    await setDoc(ref, {
-      items,
-      updatedAt: serverTimestamp()
-    });
-    // staged split: one document per submission (nothing reads it yet)
-    setDoc(doc(db, 'exam_subs', `${exam.id}__${userId}`), { ...subData, updatedAt: new Date().toISOString() }).catch(() => {});
 
     // ✅ user_access: امسح openAccess وأضف closedItems
     try {
@@ -4173,17 +4160,13 @@ async function forceKickCurrent(type) {
       updatedAt: new Date().toISOString()
     };
 
-    const ref = doc(db, 'exam_subs', 'all');
-    const snap = await getDoc(ref);
-    let items = snap.exists() ? (snap.data().items || []) : [];
-
-    const idx = items.findIndex(s => s.examId === exam.id && s.userId === userId);
-    if (idx !== -1) items[idx] = { ...items[idx], ...subData };
-    else items.push(subData);
-
-    await setDoc(ref, { items, updatedAt: serverTimestamp() });
-    // staged split: one document per submission (nothing reads it yet)
-    setDoc(doc(db, 'exam_subs', `${exam.id}__${userId}`), { ...subData, updatedAt: new Date().toISOString() }).catch(() => {});
+        // one document per submission. exam_subs/all is left untouched as the old backup.
+    try {
+      await setDoc(doc(db, 'exam_subs', `${exam.id}__${userId}`), { ...subData, updatedAt: new Date().toISOString() });
+    } catch (err) {
+      try { alert('تعذّر حفظ التسليم'); } catch (_) {}
+      throw err;
+    }
 
     if (!mySubs) mySubs = {};
     mySubs[exam.id] = subData;

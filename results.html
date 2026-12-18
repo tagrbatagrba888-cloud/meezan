@@ -4079,15 +4079,9 @@ function startExamsListener() {
 }
 
 function startHWSubsListener() {
-  onSnapshot(doc(db, 'homework_subs', 'all'), (snap) => {
+  onSnapshot(query(collection(db, 'homework_subs'), where('userId', '==', userId)), (qs) => {
     const newSubs = {};
-    if (snap.exists()) {
-      (snap.data().items || []).forEach(sub => {
-        if (sub.userId === userId) {
-          newSubs[sub.homeworkId] = sub;
-        }
-      });
-    }
+    qs.forEach(d => { const sub = d.data(); if (sub && sub.homeworkId) newSubs[sub.homeworkId] = sub; });
     myHWSubs = newSubs;
     saveCache(CACHE_KEYS.hwSubs, myHWSubs);
     scheduleRefresh();
@@ -4095,15 +4089,9 @@ function startHWSubsListener() {
 }
 
 function startExamSubsListener() {
-  onSnapshot(doc(db, 'exam_subs', 'all'), (snap) => {
+  onSnapshot(query(collection(db, 'exam_subs'), where('userId', '==', userId)), (qs) => {
     const newSubs = {};
-    if (snap.exists()) {
-      (snap.data().items || []).forEach(sub => {
-        if (sub.userId === userId) {
-          newSubs[sub.examId] = sub;
-        }
-      });
-    }
+    qs.forEach(d => { const sub = d.data(); if (sub && sub.examId) newSubs[sub.examId] = sub; });
     myExamSubs = newSubs;
     saveCache(CACHE_KEYS.examSubs, myExamSubs);
     scheduleRefresh();
