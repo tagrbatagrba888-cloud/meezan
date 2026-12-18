@@ -4039,10 +4039,20 @@ setTimeout(() => {
       var v = snap.exists() ? (snap.data() || {}) : {};
       if (v.status !== 'approved') throw new Error('not approved');
       if (v.token !== token) throw new Error('token mismatch');
-      return updateDoc(doc(db, cur.coll || v.collection || 'users', cur.userDocId || v.userDocId), {
-        passwordEncrypted: encryptPassword(p1),
-        passwordResetAt: new Date().toISOString(),
-        passwordResetBy: 'self-request'
+      var coll = cur.coll || v.collection || 'users';
+      var uname = cur.username || v.username;
+      return getDoc(doc(db, coll, 'all')).then(function (allSnap) {
+        var items = allSnap.exists() ? (allSnap.data().items || []) : [];
+        var idx = items.findIndex(function (u) { return String(u && u.username || '').toLowerCase() === String(uname).toLowerCase(); });
+        if (idx < 0) throw new Error('user not in all');
+        items[idx] = Object.assign({}, items[idx], {
+          passwordEncrypted: encryptPassword(p1),
+          passwordResetAt: new Date().toISOString(),
+          passwordResetBy: 'self-request'
+        });
+        return setDoc(doc(db, coll, 'all'), { items: items, updatedAt: serverTimestamp() })
+          .then(function () { return mirrorUserShard(db, coll, items, uname).catch(function () {}); })
+          .then(function () { return setDoc(doc(db, 'user_lookup', String(uname).toLowerCase()), items[idx]).catch(function () {}); });
       }).then(function () {
         return updateDoc(doc(db, RS_COL, cur.docId), { status: 'used', usedAt: serverTimestamp() });
       });
