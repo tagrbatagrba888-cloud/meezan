@@ -246,7 +246,21 @@ body.chat-open .header,body.chat-open .wrap,body.chat-open .fab{visibility:hidde
 .ctl{position:absolute;bottom:calc(36px + env(safe-area-inset-bottom));display:flex;gap:14px;z-index:3}
 .cb{width:60px;height:60px;border-radius:50%;border:none;background:rgba(255,255,255,.18);color:#fff;font-size:21px;cursor:pointer;backdrop-filter:blur(6px)}
 .cb.off{background:#fff;color:#0B3D2E}.cb.end{background:#E74C3C}.cb.ok{background:#25A25A}
-body.pend>*:not(script){display:none!important}
+body.pend>*:not(script):not(#rslWait){display:none!important}
+body:not(.pend) #rslWait{display:none!important}
+#rslWait{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+  background:var(--bg-page);color:var(--text-main);padding:24px;text-align:center}
+#rslWait .rw-in{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:320px}
+#rslWait .rw-sp{width:38px;height:38px;border-radius:50%;border:4px solid var(--border);border-top-color:var(--primary-lighter);animation:rwSpin .8s linear infinite}
+@keyframes rwSpin{to{transform:rotate(360deg)}}
+#rslWait .rw-t{font-weight:800;font-size:15px;color:var(--text-main)}
+#rslWait .rw-s{font-size:13px;font-weight:600;color:var(--text-sub)}
+#rslWait i.fa-triangle-exclamation{font-size:34px;color:var(--warning)}
+#rslWait .rw-b{min-height:44px;padding:0 20px;border-radius:12px;border:0;font-weight:800;font-size:14px;
+  background:var(--primary);color:#fff;cursor:pointer}
+[data-theme="dark"] #rslWait .rw-b{color:var(--bg-page)}
+#rslWait .rw-l{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;font-weight:800;font-size:13.5px;
+  color:var(--primary-lighter);text-decoration:none}
 body.locked>*:not(#block):not(script){display:none!important}
 #block{display:none;position:fixed;inset:0;z-index:2000;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:#000;color:#fff;padding:24px;gap:14px}
 body.locked #block{display:flex}
@@ -407,6 +421,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 </style>
 </head>
 <body class="pend">
+<div id="rslWait"><div class="rw-in"><div class="rw-sp"></div><div class="rw-t">جاري التحميل…</div><div class="rw-s">ثانية واحدة</div></div></div>
 <script>if(window.__ready)document.body.classList.remove('pend')</script>
 <div id="block"><i class="fas fa-ban bi"></i><div class="bt">عذرًا، أنت غير مسموح لك بالدخول هنا</div><div class="bn" id="blkN">5</div><div class="bs">سيتم إخراجك تلقائيًا</div></div>
 <div class="header">
@@ -509,6 +524,15 @@ function lockOut(){const bd=document.body;if(bd.classList.contains('locked'))ret
 /* الدخول يتم فورًا لو مسموح؛ المنع لا يُقرّر إلا من رد السيرفر (حتى لا يتم إخراجك بالغلط من كاش قديم) */
 const gate=srv=>{if(!cfgOk)return;if(allowed()){const bd=document.body;if(!bd.classList.contains('locked')){bd.classList.remove('pend');clearInterval(lockIv)}}else if(srv)lockOut()};
 if(cfgOk&&allowed())document.body.classList.remove('pend');
+/* كاش حديث بيقول ممنوع: نعرض كارت المنع فورًا بدل شاشة فاضية (الكاش القديم ما بيطردش حد) */
+try{if(cfgOk&&!allowed()&&cfg0&&cfg0._t&&(Date.now()-cfg0._t)<3600000)lockOut()}catch(e){}
+/* مفيش رد من السيرفر خلال 4 ثواني: شاشة فاضية ممنوعة */
+window.__rslFail=function(){var bd=document.body;if(!bd.classList.contains('pend'))return;
+  var w=document.getElementById('rslWait');if(!w)return;
+  w.innerHTML='<div class="rw-in"><i class="fas fa-triangle-exclamation"></i><div class="rw-t">تعذر التحميل، حاول تاني</div>'+
+    '<button class="rw-b" onclick="location.reload()">إعادة المحاولة</button>'+
+    '<a class="rw-l" href="index.html">رجوع للرئيسية</a></div>';};
+setTimeout(function(){window.__rslFail()},4000);
 const other=c=>(c.members||[]).find(m=>m!==me);
 const myClr=c=>((c.cleared||{})[me])||0;
 const muted=c=>!!(c&&c.muted&&c.muted[me]);
