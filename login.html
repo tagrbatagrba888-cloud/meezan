@@ -3894,10 +3894,38 @@ async function setupPushForUser(userId, role) {
   } catch (e) { console.log('push setup:', e && e.message); }
 }
 // يوجّه للرئيسية بعد (مهلة قصيرة) + محاولة تسجيل الجهاز بحد أقصى 5 ثوانٍ
+/* 🎯 بعد الدخول: ارجع للصفحة اللي كان بيحاول يفتحها، مش للرئيسية على طول */
+function nextTarget(role) {
+  try {
+    if (role === 'parent') return 'parent.html';
+    const pick = (v) => {
+      if (!v) return null;
+      let t = String(v).trim();
+      if (/^https?:|^\/\//i.test(t)) return null;              // ممنوع أي موقع تاني
+      if (t.charAt(0) === '/') t = t.slice(1);
+      if (t.indexOf('..') > -1) return null;
+      if (!/^[A-Za-z0-9_\-\/]+\.html(\?[^#]*)?$/.test(t)) return null;
+      if (/^login\.html/i.test(t)) return null;
+      return t;
+    };
+    const fromQuery = pick(new URLSearchParams(location.search).get('next'));
+    if (fromQuery) return fromQuery;
+    try {
+      const u = new URL(document.referrer || '');
+      if (u.origin === location.origin) {
+        const fromRef = pick(u.pathname.replace(/^\//, '') + (u.search || ''));
+        if (fromRef) return fromRef;
+      }
+    } catch (e) {}
+    return 'index.html';
+  } catch (e) { return role === 'parent' ? 'parent.html' : 'index.html'; }
+}
+window.__nextTarget = nextTarget;
+
 function goHomeAfterPush(user, role, delay) {
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   Promise.all([sleep(delay), Promise.race([setupPushForUser(user && user.id, role), sleep(5000)])])
-    .then(() => window.location.replace(role === 'parent' ? 'parent.html' : 'index.html'));
+    .then(() => window.location.replace(nextTarget(role)));
 }
 
 // ============================================================
