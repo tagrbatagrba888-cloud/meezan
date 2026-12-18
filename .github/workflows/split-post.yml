@@ -1,0 +1,37 @@
+name: split post module
+on:
+  push:
+    paths:
+      - .github/workflows/split-post.yml
+permissions:
+  contents: write
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: split
+        run: |
+          set -ex
+          python3 - <<'PY'
+          import re, hashlib
+          t = open('post.html', encoding='utf-8').read()
+          m = re.search(r'<script type="module">(.*?)</script>', t, re.S)
+          assert m, 'module block not found'
+          js = m.group(1)
+          assert len(js.encode('utf-8')) > 200000, len(js)
+          assert '</script>' not in js
+          open('post-app.js', 'w', encoding='utf-8').write(js)
+          new = t[:m.start()] + '<script type="module" src="/post-app.js"></script>' + t[m.end():]
+          open('post.html', 'w', encoding='utf-8').write(new)
+          print('html now', len(new.encode('utf-8')), 'js', len(js.encode('utf-8')))
+          PY
+          grep -q 'src="/post-app.js"' post.html
+          ! grep -q 'type="module">' post.html
+          git config user.name meezan
+          git config user.email tagrbatagrba888@gmail.com
+          git add -A
+          git commit -m "speed: move the feed page inline module to /post-app.js so the html parses and paints sooner and the script is cached between visits. Nothing else changed."
+          git push
