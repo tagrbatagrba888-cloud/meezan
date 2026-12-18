@@ -1005,33 +1005,166 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:var(--border,var(--bd,rgba(140,150,145,.5)));border-radius:8px;border:2px solid var(--bg-page,var(--bg,transparent))}
 </style>
+<style id="login-c-css">
+/* ============================================================
+   صفحة الدخول — تصميم A (كريمي) — 18 ديسمبر 2026
+   ============================================================ */
+:root{--c-bg:#FBF7F2;--c-ink:#231C17;--c-ink2:#6B5F52;--c-mut:#A99E90;--c-line:#EFE7DA;--c-err:#B4442F;--c-ok:#2F7A55}
+html,body{background:#FBF7F2 !important;color:var(--c-ink)}
+body{font-family:'Cairo',system-ui,sans-serif}
+.main-container{display:block !important;max-width:480px;margin:0 auto;padding:14px 20px 26px;min-height:100vh;background:none !important}
+.brand-side{display:none !important}
+.form-side{width:100% !important;padding:0 !important;background:none !important;border:0 !important;box-shadow:none !important}
+.form-wrapper{background:none !important;box-shadow:none !important;border:0 !important;padding:0 !important;border-radius:0 !important;max-width:none !important}
+.form-header{display:none !important}
+
+/* صف الهوية أعلى الصفحة */
+.lg-brand{display:flex;align-items:center;gap:10px;padding:4px 0 16px}
+.lg-brand img{width:42px;height:42px;border-radius:14px;object-fit:cover;background:var(--c-ink)}
+.lg-brand .nm{flex:1;line-height:1.15}
+.lg-brand .nm b{display:block;font-size:16px;font-weight:900}
+.lg-brand .nm span{font-size:11px;color:var(--c-mut);font-weight:700;letter-spacing:.4px}
+.theme-float{position:static !important;inset:auto !important;width:38px !important;height:38px !important;border-radius:50% !important;background:#fff !important;border:1px solid var(--c-line) !important;color:var(--c-ink2) !important;box-shadow:none !important;display:grid !important;place-items:center !important;font-size:14px !important;margin:0 !important}
+
+/* التابات */
+.auth-tabs{display:flex;gap:6px;background:#fff;border:1px solid var(--c-line);border-radius:16px;padding:5px;margin:0 0 18px}
+.auth-tab{flex:1;height:40px;border:0;border-radius:12px;background:none;font-family:inherit;font-size:13px;font-weight:800;color:var(--c-ink2);cursor:pointer}
+.auth-tab.active{background:var(--c-ink);color:#fff}
+
+/* العناوين */
+.lg-title{font-size:24px;font-weight:900;letter-spacing:-.3px;margin:2px 0 0;color:var(--c-ink)}
+.lg-sub{font-size:13px;color:var(--c-mut);font-weight:600;margin:5px 0 0;line-height:1.6}
+
+/* اختيار الدور */
+.role-row{display:flex;gap:8px;margin:16px 0 4px}
+.role-option{flex:1;height:42px;border-radius:13px;background:#fff;border:1px solid var(--c-line);font-family:inherit;font-size:12.5px;font-weight:800;color:var(--c-ink2);display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 6px}
+.role-option i{font-size:12px}
+.role-option.selected{background:var(--c-ink);border-color:var(--c-ink);color:#fff}
+.role-option:disabled{opacity:.45}
+
+/* الحقول */
+.form-group{margin-top:14px}
+.form-label{display:block;font-size:12.5px;font-weight:800;color:var(--c-ink2);margin-bottom:7px}
+.form-label .required{color:var(--c-err)}
+.input-wrap{position:relative;display:flex;align-items:center;background:#fff;border:1px solid var(--c-line);border-radius:16px;height:52px;padding:0 14px}
+.input-wrap:focus-within{border-color:#D9CDBD}
+.input-wrap .input-icon{color:#C4B9AB;font-size:14px;margin-left:10px}
+.form-input{flex:1;min-width:0;border:0 !important;outline:0 !important;background:none !important;font-family:inherit;font-size:14px !important;font-weight:700;color:var(--c-ink) !important;height:100%;padding:0 !important;box-shadow:none !important}
+.form-input::placeholder{color:#B9AFA4;font-weight:600}
+select.form-input{appearance:none;-webkit-appearance:none;cursor:pointer}
+.input-wrap.bad{border-color:var(--c-err)}
+.input-wrap.good{border-color:#BFDCCB}
+.toggle-password{background:none;border:0;color:#8C8073;font-size:14px;padding:6px;cursor:pointer;margin-right:4px}
+
+/* رسائل التحقق */
+.field-msg{display:none;font-size:11.5px;font-weight:700;margin-top:6px;color:var(--c-err)}
+.field-msg.show{display:flex;align-items:center;gap:5px}
+.field-msg.ok{color:var(--c-ok)}
+.meter{display:flex;gap:4px;margin-top:8px}
+.meter i{flex:1;height:3px;border-radius:2px;background:var(--c-line)}
+.meter i.on{background:var(--c-ink)}
+.hint-inline{font-size:11px;color:var(--c-mut);font-weight:600}
+
+/* الأزرار */
+.btn{width:100%;border:0;border-radius:16px;font-family:inherit;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.btn-primary{height:54px;background:var(--c-ink);color:#fff;font-size:15.5px;margin-top:18px}
+.btn-google{height:52px;background:#fff;border:1px solid var(--c-line) !important;color:var(--c-ink);font-size:14px;margin-top:14px}
+.btn-google i{color:#4285F4;font-size:15px}
+.btn-google-reg{margin-top:12px}
+.btn:disabled{opacity:.6}
+.btn .spinner{display:none}
+.btn .spinner.show{display:inline-block;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* روابط */
+.forgot-wrapper{display:flex;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap}
+.forgot-link{font-size:12px;font-weight:700;color:var(--c-ink2);text-decoration:none;display:flex;align-items:center;gap:5px}
+.forgot-link i{font-size:11px;color:#B9AFA4}
+.or-line{display:flex;align-items:center;gap:12px;color:var(--c-mut);font-size:12px;font-weight:700;margin:18px 0 0}
+.or-line:before,.or-line:after{content:'';flex:1;height:1px;background:var(--c-line)}
+.or-line.small{font-size:11.5px;margin:14px 0 0}
+.switch-line{margin-top:20px;text-align:center;font-size:13px;color:var(--c-ink2);font-weight:700}
+.link-btn{background:none;border:0;font-family:inherit;font-size:13px;font-weight:900;color:var(--c-ink);cursor:pointer;padding:0}
+
+/* خطوات التسجيل */
+.stepbar{display:flex;gap:5px;margin:2px 0 10px}
+.stepbar i{flex:1;height:4px;border-radius:3px;background:var(--c-line)}
+.stepbar i.on{background:var(--c-ink)}
+.stepmeta{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.back-btn{background:none;border:0;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--c-ink2);display:flex;align-items:center;gap:6px;cursor:pointer;padding:0;visibility:hidden}
+.back-btn.show{visibility:visible}
+.back-btn i{font-size:11px}
+.stepcount{font-size:11.5px;font-weight:800;color:var(--c-mut)}
+.step{display:none}
+.step.on{display:block}
+
+/* النوع */
+.gender-row{display:flex;gap:8px}
+.gender-opt{flex:1;position:relative;cursor:pointer}
+.gender-opt input{position:absolute;opacity:0;pointer-events:none}
+.gender-opt span{display:flex;align-items:center;justify-content:center;gap:6px;height:46px;border-radius:14px;background:#fff;border:1px solid var(--c-line);font-size:13px;font-weight:800;color:var(--c-ink2)}
+.gender-opt input:checked + span{background:var(--c-ink);border-color:var(--c-ink);color:#fff}
+
+/* الملخص والشروط */
+.summary{background:#fff;border:1px solid var(--c-line);border-radius:16px;padding:10px 14px;margin-top:16px}
+.summary div{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:700;color:var(--c-ink2);padding:6px 0}
+.summary div b{color:var(--c-ink);font-weight:800;text-align:left;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.terms-row{display:flex;align-items:flex-start;gap:9px;margin-top:16px}
+.terms-box{position:relative;display:block;cursor:pointer}
+.terms-box input{position:absolute;opacity:0}
+.terms-mark{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--c-ink);display:grid;place-items:center;font-size:11px;color:transparent;background:#fff}
+.terms-box input:checked + .terms-mark{background:var(--c-ink);color:#fff}
+.terms-text{font-size:12.5px;font-weight:700;color:var(--c-ink2);line-height:1.7}
+.terms-link{color:var(--c-ink);font-weight:900;text-decoration:none}
+.after-note{text-align:center;font-size:11.5px;color:var(--c-mut);font-weight:600;margin-top:10px}
+
+/* الرسائل */
+.message{display:none;border-radius:14px;padding:12px 14px;font-size:12.5px;font-weight:700;margin-bottom:12px;line-height:1.7}
+.message.show{display:flex;gap:8px;align-items:flex-start}
+.message.error{background:#FBEDEA;color:var(--c-err)}
+.message.success{background:#EAF4EE;color:var(--c-ok)}
+.message.warning{background:#FDF3E2;color:#8A5A12}
+.message.disabled-msg{background:#FBEDEA;color:var(--c-err);display:none;flex-direction:column}
+.message.disabled-msg.show{display:flex}
+.dm-title{display:flex;align-items:center;gap:8px;font-weight:900;font-size:13.5px}
+.dm-row{display:none;align-items:center;gap:8px;font-size:12px;margin-top:6px}
+.dm-row.show{display:flex}
+
+/* الوضع الليلي يبقى مقروء */
+[data-theme="dark"] html,[data-theme="dark"] body{background:#0F1B16 !important}
+[data-theme="dark"] .main-container{color:#ECE9DF}
+
+/* إصلاحات فوق ستايل الصفحة القديم */
+.role-option{flex-direction:row !important;padding:0 8px !important;position:relative}
+.role-option::after,.role-option::before{display:none !important;content:none !important}
+.input-wrap .input-icon{position:static !important;transform:none !important;right:auto !important;color:#C4B9AB !important;margin-left:9px;flex:none}
+.form-input{padding:0 !important}
+.theme-float{left:auto !important;right:auto !important;position:static !important}
+.lg-brand .theme-float{margin-inline-start:auto}
+.gender-opt span{flex-direction:row !important}
+
+.lg-logo{width:42px;height:42px;border-radius:14px;background:var(--c-ink);color:#F6E9CF;display:grid;place-items:center;font-weight:900;font-size:16px;flex:none}
+.lg-brand img{display:none !important}
+.role-option i{color:inherit !important}
+.role-option.selected{color:#fff !important}
+.theme-float{position:static !important;margin:0 !important;flex:none !important;width:38px !important;height:38px !important;border-radius:50% !important;background:#fff !important;border:1px solid #EFE7DA !important;color:#6B5F52 !important;display:grid !important;place-items:center !important;font-size:13px !important;box-shadow:none !important}
+
+.theme-float{position:fixed !important;top:14px;left:20px;z-index:60}
+</style>
 </head>
 <body>
+<div hidden><span id="siteNameAr"></span><span id="siteNameEn"></span><span id="tagline"></span><span id="footerNameEn"></span><span id="copyrightText"></span></div>
 
-<button class="theme-float" id="themeToggle" title="الوضع الليلي/النهاري">
-  <i class="fas fa-moon" id="themeIcon"></i>
-</button>
+
 
 <div class="main-container">
 
-  <div class="brand-side">
-    <div class="brand-content">
-      <img src="meezan-logo.v1.webp"
-           alt="MEEZAN Logo" 
-           class="brand-logo" 
-           id="logoImg" decoding="async" width="640" height="640">
-      <h1 class="brand-title">
-        <span id="siteNameAr">ميزان</span>
-        <span class="divider">|</span>
-        <span class="en" id="siteNameEn">MEEZAN</span>
-      </h1>
-      <p class="brand-tagline" id="tagline">منصة تعليمية إلكترونية متكاملة</p>
-      <div class="brand-decoration">
-        <span></span>
-        <i class="fas fa-scale-balanced"></i>
-        <span></span>
-      </div>
-    </div>
+  <div class="lg-brand">
+    <div class="lg-logo">م</div>
+    <div class="nm"><b>ميزان</b><span>MEEZAN</span></div>
+    <button class="theme-float" id="themeToggle" title="الوضع الليلي/النهاري">
+  <i class="fas fa-moon" id="themeIcon"></i>
+</button>
   </div>
 
   <div class="form-side">
@@ -1076,244 +1209,234 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
         <span id="regClosedText">التسجيل مغلق حالياً من قبل الإدارة</span>
       </div>
 
-      <div class="auth-tabs" id="authTabs">
-        <button class="auth-tab active" data-tab="login" type="button">
-          <i class="fas fa-sign-in-alt"></i>
-          تسجيل الدخول
-        </button>
-        <button class="auth-tab" data-tab="register" type="button">
-          <i class="fas fa-user-plus"></i>
-          إنشاء حساب
-        </button>
+            <div class="auth-tabs" id="authTabs">
+        <button class="auth-tab active" data-tab="login" type="button">تسجيل الدخول</button>
+        <button class="auth-tab" data-tab="register" type="button">إنشاء حساب</button>
       </div>
 
+      <!-- ===================== تسجيل الدخول ===================== -->
       <div class="auth-content active" id="content-login">
-        <div class="role-selector">
-          <button type="button" class="role-option selected" data-role="student">
-            <i class="fas fa-user-graduate"></i>
-            <span>طالب / مستخدم</span>
-            <small>حساب طالب</small>
-          </button>
-          <button type="button" class="role-option" data-role="teacher">
-            <i class="fas fa-chalkboard-user"></i>
-            <span>معلم</span>
-            <small>حساب معلم</small>
-          </button>
-          <button type="button" class="role-option" data-role="parent">
-            <i class="fas fa-user-group"></i>
-            <span>ولي أمر</span>
-            <small>متابعة الأبناء</small>
-          </button>
+        <h1 class="lg-title">أهلاً بيك</h1>
+        <p class="lg-sub">سجّل دخولك وكمّل من حيث ما وقفت.</p>
+
+        <div class="role-row">
+          <button type="button" class="role-option selected" data-role="student"><i class="fas fa-user-graduate"></i> طالب</button>
+          <button type="button" class="role-option" data-role="teacher"><i class="fas fa-chalkboard-user"></i> معلم</button>
+          <button type="button" class="role-option" data-role="parent"><i class="fas fa-user-shield"></i> ولي أمر</button>
         </div>
 
-        <form id="loginForm" autocomplete="off">
+        <form id="loginForm" novalidate>
           <div class="form-group">
-            <label class="form-label">اسم المستخدم</label>
-            <div class="input-wrapper">
+            <label class="form-label" for="loginUsername">اسم المستخدم <span class="required">*</span></label>
+            <div class="input-wrap">
               <i class="fas fa-user input-icon"></i>
-              <input type="text" 
-                     class="form-input" 
-                     id="loginUsername" 
-                     placeholder="ادخل اسم المستخدم" 
-                     autocomplete="off" 
-                     autocorrect="off" 
-                     autocapitalize="off" 
-                     spellcheck="false" 
-                     required>
+              <input class="form-input" id="loginUsername" type="text" placeholder="ادخل اسم المستخدم" autocomplete="username">
             </div>
           </div>
 
           <div class="form-group">
-            <label class="form-label">كلمة السر</label>
-            <div class="input-wrapper">
+            <label class="form-label" for="loginPassword">كلمة السر <span class="required">*</span></label>
+            <div class="input-wrap">
               <i class="fas fa-lock input-icon"></i>
-              <input type="password" 
-                     class="form-input" 
-                     id="loginPassword" 
-                     placeholder="ادخل كلمة السر" 
-                     autocomplete="off" 
-                     autocorrect="off" 
-                     autocapitalize="off" 
-                     spellcheck="false" 
-                     required>
-              <button type="button" class="toggle-password" id="toggleLoginPassword">
-                <i class="fas fa-eye" id="loginEyeIcon"></i>
-              </button>
+              <input class="form-input" id="loginPassword" type="password" placeholder="ادخل كلمة السر" autocomplete="current-password">
+              <button type="button" class="toggle-password" id="toggleLoginPassword" aria-label="إظهار كلمة السر"><i class="fas fa-eye" id="loginEyeIcon"></i></button>
             </div>
           </div>
 
           <button type="submit" class="btn btn-primary" id="loginBtn">
-            <span class="spinner" id="loginSpinner"></span>
-            <i class="fas fa-sign-in-alt" id="loginIcon"></i>
+            <i class="fas fa-spinner spinner" id="loginSpinner"></i>
+            <i class="fas fa-arrow-left" id="loginIcon"></i>
             <span id="loginBtnText">تسجيل الدخول</span>
           </button>
-
-          <div class="forgot-wrapper">
-            <a href="daam.html?topic=forgot_password" class="forgot-link">
-              <i class="fas fa-key"></i>
-              نسيت كلمة المرور؟ تواصل مع الدعم
-            </a>
-            <a href="daam.html?topic=forgot_username" class="forgot-link">
-              <i class="fas fa-user"></i>
-              نسيت اسم المستخدم؟ تواصل مع الدعم
-            </a>
-          </div>
-
-          <div class="divider-text">أو</div>
-
-          <button type="button" class="btn btn-google" id="googleLoginBtn">
-            <i class="fab fa-google"></i>
-            تسجيل الدخول بحساب جوجل
-          </button>
         </form>
-      </div>
 
-      <div class="auth-content" id="content-register">
-        <div class="role-selector">
-          <button type="button" class="role-option selected" data-reg-role="student">
-            <i class="fas fa-user-graduate"></i>
-            <span>طالب / مستخدم</span>
-            <small>تسجيل طالب</small>
-          </button>
-          <button type="button" class="role-option" data-reg-role="teacher">
-            <i class="fas fa-chalkboard-user"></i>
-            <span>معلم</span>
-            <small>تسجيل معلم</small>
-          </button>
-          <button type="button" class="role-option" data-reg-role="parent">
-            <i class="fas fa-user-group"></i>
-            <span>ولي أمر</span>
-            <small>متابعة الأبناء</small>
-          </button>
+        <div class="forgot-wrapper">
+          <a href="daam.html?topic=forgot_password" class="forgot-link"><i class="fas fa-key"></i> نسيت كلمة المرور؟</a>
+          <a href="daam.html?topic=forgot_username" class="forgot-link"><i class="fas fa-circle-question"></i> نسيت اسم المستخدم؟</a>
         </div>
 
-        <form id="registerForm" autocomplete="off">
-          <div class="form-group">
-            <label class="form-label">الاسم الكامل <span class="required">*</span></label>
-            <div class="input-wrapper">
-              <i class="fas fa-id-badge input-icon"></i>
-              <input type="text" class="form-input" id="regFullName" placeholder="مثال: أحمد محمد علي" required>
-            </div>
-          </div>
+        <div class="or-line"><span>أو</span></div>
 
-          <div class="form-group">
-            <label class="form-label">اسم المستخدم <span class="required">*</span> <span class="hint">(فريد)</span></label>
-            <div class="input-wrapper">
-              <i class="fas fa-user input-icon"></i>
-              <input type="text" class="form-input" id="regUsername" placeholder="ahmed123" style="direction:ltr;text-align:right;" required>
-            </div>
-          </div>
+        <button type="button" class="btn btn-google" id="googleLoginBtn">
+          <i class="fab fa-google"></i><span>الدخول بحساب جوجل</span>
+        </button>
 
-          <div class="form-row">
+        <div class="switch-line">ما عندك حساب؟ <button type="button" class="link-btn" id="goRegister">إنشاء حساب جديد</button></div>
+      </div>
+
+      <!-- ===================== إنشاء حساب ===================== -->
+      <div class="auth-content" id="content-register">
+        <div class="stepbar" id="regStepBar"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="stepmeta">
+          <button type="button" class="back-btn" id="regBack"><i class="fas fa-chevron-right"></i> رجوع</button>
+          <span class="stepcount" id="regStepCount">خطوة 1 من 5</span>
+        </div>
+
+        <form id="registerForm" novalidate>
+
+          <section class="step on" data-step="1">
+            <h1 class="lg-title">مين انت؟</h1>
+            <p class="lg-sub">اختار نوع حسابك، وبعدها اسمك زي ما هو في المدرسة.</p>
+
+            <div class="role-row" id="regRoleRow">
+              <button type="button" class="role-option selected" data-reg-role="student"><i class="fas fa-user-graduate"></i> طالب</button>
+              <button type="button" class="role-option" data-reg-role="teacher"><i class="fas fa-chalkboard-user"></i> معلم</button>
+              <button type="button" class="role-option" data-reg-role="parent"><i class="fas fa-user-shield"></i> ولي أمر</button>
+            </div>
+
+            <button type="button" class="btn btn-google btn-google-reg" id="googleRegisterBtn">
+              <i class="fab fa-google"></i><span>التسجيل بحساب جوجل</span>
+            </button>
+            <div class="or-line small"><span>أو كمّل بياناتك تحت</span></div>
+
             <div class="form-group">
-              <label class="form-label">كلمة السر <span class="required">*</span></label>
-              <div class="input-wrapper">
+              <label class="form-label" for="regFullName">الاسم الكامل <span class="required">*</span></label>
+              <div class="input-wrap">
+                <i class="fas fa-user input-icon"></i>
+                <input class="form-input" id="regFullName" type="text" placeholder="اكتب اسمك الرباعي" autocomplete="name">
+              </div>
+              <div class="field-msg" id="msgRegFullName"></div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">النوع <span class="required">*</span></label>
+              <div class="gender-row">
+                <label class="gender-opt"><input type="radio" name="regGender" value="male"><span><i class="fas fa-mars"></i> ذكر</span></label>
+                <label class="gender-opt"><input type="radio" name="regGender" value="female"><span><i class="fas fa-venus"></i> أنثى</span></label>
+              </div>
+              <div class="field-msg" id="msgRegGender"></div>
+            </div>
+
+            <button type="button" class="btn btn-primary js-next">التالي <i class="fas fa-arrow-left"></i></button>
+          </section>
+
+          <section class="step" data-step="2">
+            <h1 class="lg-title">بياناتك</h1>
+            <p class="lg-sub">الرقم القومي بيكمّل تاريخ ميلادك لوحده.</p>
+
+            <div class="form-group" id="regNidGroup">
+              <label class="form-label" for="regNationalId">الرقم القومي <span class="required">*</span></label>
+              <div class="input-wrap">
+                <i class="fas fa-id-card input-icon"></i>
+                <input class="form-input" id="regNationalId" type="text" inputmode="numeric" maxlength="14" placeholder="14 رقم">
+              </div>
+              <div class="field-msg" id="msgRegNid"></div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="regBirthDate">تاريخ الميلاد <span class="required">*</span> <span id="birthDateHint" class="hint-inline"></span></label>
+              <div class="input-wrap">
+                <i class="fas fa-cake-candles input-icon"></i>
+                <input class="form-input" id="regBirthDate" type="date">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" id="regGradeLabel" for="regGrade">الفرقة الدراسية <span class="required">*</span></label>
+              <div class="input-wrap">
+                <i class="fas fa-graduation-cap input-icon" id="regGradeIcon"></i>
+                <select class="form-input" id="regGrade"><option value="">— اختر —</option></select>
+              </div>
+              <div class="field-msg" id="msgRegGrade"></div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="regPhone">رقم الهاتف <span class="required">*</span></label>
+              <div class="input-wrap">
+                <i class="fas fa-mobile-screen input-icon"></i>
+                <input class="form-input" id="regPhone" type="tel" inputmode="tel" maxlength="11" placeholder="01xxxxxxxxx" style="direction:ltr;text-align:right;">
+              </div>
+              <div class="field-msg" id="msgRegPhone"></div>
+            </div>
+
+            <button type="button" class="btn btn-primary js-next">التالي <i class="fas fa-arrow-left"></i></button>
+          </section>
+
+          <section class="step" data-step="3">
+            <h1 class="lg-title">بيانات الدخول</h1>
+            <p class="lg-sub">ده اللي هتكتبه كل مرة تدخل بيها، وإيميلك للتواصل.</p>
+
+            <div class="form-group">
+              <label class="form-label" for="regUsername">اسم المستخدم <span class="required">*</span></label>
+              <div class="input-wrap">
+                <i class="fas fa-at input-icon"></i>
+                <input class="form-input" id="regUsername" type="text" placeholder="من غير مسافات" autocomplete="username" style="direction:ltr;text-align:right;">
+              </div>
+              <div class="field-msg" id="msgRegUsername"></div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="regPassword">كلمة السر <span class="required">*</span></label>
+              <div class="input-wrap">
                 <i class="fas fa-lock input-icon"></i>
-                <input type="password" class="form-input" id="regPassword" placeholder="6+" style="direction:ltr;text-align:right;" required>
-                <button type="button" class="toggle-password" id="toggleRegPassword">
-                  <i class="fas fa-eye" id="regEyeIcon"></i>
-                </button>
+                <input class="form-input" id="regPassword" type="password" placeholder="6 حروف على الأقل" autocomplete="new-password">
+                <button type="button" class="toggle-password" id="toggleRegPassword"><i class="fas fa-eye" id="regEyeIcon"></i></button>
               </div>
+              <div class="meter" id="regPwMeter"><i></i><i></i><i></i></div>
+              <div class="field-msg" id="msgRegPassword"></div>
             </div>
 
             <div class="form-group">
-              <label class="form-label">تأكيد كلمة السر <span class="required">*</span></label>
-              <div class="input-wrapper">
+              <label class="form-label" for="regConfirmPassword">تأكيد كلمة السر <span class="required">*</span></label>
+              <div class="input-wrap">
                 <i class="fas fa-lock input-icon"></i>
-                <input type="password" class="form-input" id="regConfirmPassword" placeholder="6+" style="direction:ltr;text-align:right;" required>
-                <button type="button" class="toggle-password" id="toggleRegConfirmPassword">
-                  <i class="fas fa-eye" id="regConfirmEyeIcon"></i>
-                </button>
+                <input class="form-input" id="regConfirmPassword" type="password" placeholder="اكتبها تاني" autocomplete="new-password">
+                <button type="button" class="toggle-password" id="toggleRegConfirmPassword"><i class="fas fa-eye" id="regConfirmEyeIcon"></i></button>
               </div>
-            </div>
-          </div>
-
-          <div class="form-group" id="regNidGroup" style="display: none;">
-            <label class="form-label">الرقم القومي <span class="required">*</span> <span class="hint">(14 رقم — تاريخ ميلادك سيُحدد تلقائياً)</span></label>
-            <div class="input-wrapper">
-              <i class="fas fa-id-card input-icon"></i>
-              <input type="text" class="form-input" id="regNationalId" placeholder="14 رقم" maxlength="14" style="direction:ltr;text-align:right;">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">تاريخ الميلاد <span class="hint" id="birthDateHint"></span></label>
-            <div class="input-wrapper">
-              <i class="fas fa-calendar input-icon"></i>
-              <input type="date" class="form-input" id="regBirthDate">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" id="regGradeLabel">الفرقة الدراسية</label>
-            <div class="input-wrapper">
-              <i class="fas fa-graduation-cap input-icon" id="regGradeIcon"></i>
-              <select class="form-select" id="regGrade">
-                <option value="">— اختر —</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">رقم الهاتف <span class="required">*</span> <span class="hint">(فريد)</span></label>
-              <div class="input-wrapper">
-                <i class="fas fa-phone input-icon"></i>
-                <input type="tel" class="form-input" id="regPhone" placeholder="01xxxxxxxxx" style="direction:ltr;text-align:right;" required>
-              </div>
+              <div class="field-msg" id="msgRegConfirm"></div>
             </div>
 
             <div class="form-group">
-              <label class="form-label">البريد الإلكتروني <span class="required">*</span> <span class="hint">(فريد)</span></label>
-              <div class="input-wrapper">
+              <label class="form-label" for="regEmail">البريد الإلكتروني <span class="required">*</span></label>
+              <div class="input-wrap">
                 <i class="fas fa-envelope input-icon"></i>
-                <input type="email" class="form-input" id="regEmail" placeholder="example@mail.com" style="direction:ltr;text-align:right;" required>
+                <input class="form-input" id="regEmail" type="email" placeholder="example@mail.com" autocomplete="email" style="direction:ltr;text-align:right;">
               </div>
+              <div class="field-msg" id="msgRegEmail"></div>
             </div>
-          </div>
 
-          <div class="form-group">
-            <label class="form-label">النوع <span class="required">*</span></label>
-            <div class="gender-row">
-              <label class="gender-opt"><input type="radio" name="regGender" value="male"><span><i class="fas fa-mars"></i> ذكر</span></label>
-              <label class="gender-opt"><input type="radio" name="regGender" value="female"><span><i class="fas fa-venus"></i> أنثى</span></label>
+            <button type="button" class="btn btn-primary js-next">التالي <i class="fas fa-arrow-left"></i></button>
+          </section>
+
+          <section class="step" data-step="4">
+            <h1 class="lg-title">عنوانك</h1>
+            <p class="lg-sub">بنستخدمه في الشهادات والتواصل معاك.</p>
+            <div id="regAddressMount"></div>
+            <div class="field-msg" id="msgRegAddr"></div>
+            <button type="button" class="btn btn-primary js-next">التالي <i class="fas fa-arrow-left"></i></button>
+          </section>
+
+          <section class="step" data-step="5">
+            <h1 class="lg-title">آخر خطوة</h1>
+            <p class="lg-sub">راجع بياناتك، ووافق على الشروط.</p>
+
+            <div class="summary">
+              <div><span>الاسم</span><b id="sumName">—</b></div>
+              <div><span>اسم المستخدم</span><b id="sumUser">—</b></div>
+              <div><span>الفرقة</span><b id="sumGrade">—</b></div>
+              <div><span>العنوان</span><b id="sumAddr">—</b></div>
             </div>
-          </div>
 
-          <div id="regAddressMount"></div>
+            <div class="terms-row" id="termsRow">
+              <label class="terms-box">
+                <input type="checkbox" id="termsCheck">
+                <span class="terms-mark"><i class="fas fa-check"></i></span>
+              </label>
+              <span class="terms-text" id="termsText">أوافق على <a href="shorot.html" target="_blank" rel="noopener" class="terms-link" id="termsLink">الشروط والأحكام</a></span>
+            </div>
+            <div class="field-msg" id="msgTerms"></div>
 
-          <div class="terms-row" id="termsRow">
-            <label class="terms-box">
-              <input type="checkbox" id="termsCheck">
-              <span class="terms-mark"><i class="fas fa-check"></i></span>
-            </label>
-            <span class="terms-text" id="termsText">أوافق على <a href="shorot.html" target="_blank" rel="noopener" class="terms-link" id="termsLink">الشروط والأحكام</a></span>
-          </div>
-
-          <button type="submit" class="btn btn-primary" id="registerBtn">
-            <span class="spinner" id="registerSpinner"></span>
-            <i class="fas fa-user-plus" id="registerIcon"></i>
-            <span id="registerBtnText">إنشاء الحساب</span>
-          </button>
-
-          <div class="divider-text">أو</div>
-
-          <button type="button" class="btn btn-google" id="googleRegisterBtn">
-            <i class="fab fa-google"></i>
-            التسجيل بحساب جوجل
-          </button>
+            <button type="submit" class="btn btn-primary" id="registerBtn">
+              <i class="fas fa-spinner spinner" id="registerSpinner"></i>
+              <i class="fas fa-circle-check" id="registerIcon"></i>
+              <span id="registerBtnText">إنشاء الحساب</span>
+            </button>
+            <div class="after-note">هيتم تسجيل دخولك على طول بعد الإنشاء.</div>
+          </section>
         </form>
-      </div>
 
-      <div class="form-footer">
-        <span id="copyrightText">
-          <strong><span id="footerNameAr">ميزان</span> | <span id="footerNameEn">MEEZAN</span></strong> © <span id="year"></span>
-        </span>
+        <div class="switch-line">عندك حساب؟ <button type="button" class="link-btn" id="goLogin">تسجيل الدخول</button></div>
       </div>
-
-    </div>
-  </div>
-</div>
 
 <div class="modal-overlay" id="googleDataModal">
   <div class="modal-box wide">
@@ -3255,7 +3378,11 @@ async function handleGoogleAuth(mode) {
       }
 
       $('gFullName').value = googleData.displayName || '';
-      $('gUsername').value = '';
+      try {
+        var __sug = String(googleData.email || '').split('@')[0].toLowerCase()
+          .replace(/[^a-z0-9._-]/g, '').replace(/^[._-]+|[._-]+$/g, '').slice(0, 20);
+        $('gUsername').value = __sug || ('user' + String(Date.now()).slice(-6));
+      } catch (e) { $('gUsername').value = ''; }
       $('gPhone').value = '';
       $('gNationalId').value = '';
       $('gBirthDate').value = '';
@@ -3625,5 +3752,170 @@ if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams
 }
 </script>
 
+<script id="login-c-js">
+/* ============================================================
+   صفحة الدخول — تحكم الخطوات والتحقق الفوري
+   ============================================================ */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var MAX = 5, step = 1;
+
+  function show(n) {
+    step = Math.max(1, Math.min(MAX, n));
+    document.querySelectorAll('#content-register .step').forEach(function (s) {
+      s.classList.toggle('on', Number(s.dataset.step) === step);
+    });
+    document.querySelectorAll('#regStepBar i').forEach(function (seg, i) {
+      seg.classList.toggle('on', i < step);
+    });
+    var c = $('regStepCount'); if (c) c.textContent = 'خطوة ' + step + ' من ' + MAX;
+    var b = $('regBack'); if (b) b.classList.toggle('show', step > 1);
+    if (step === 5) fillSummary();
+    window.scrollTo(0, 0);
+  }
+
+  function msg(id, text, ok) {
+    var el = $(id); if (!el) return;
+    el.textContent = text || '';
+    el.classList.toggle('show', !!text);
+    el.classList.toggle('ok', !!ok);
+    if (text) el.innerHTML = '<i class="fas ' + (ok ? 'fa-circle-check' : 'fa-circle-exclamation') + '"></i> ' + text;
+  }
+  function mark(inputId, good) {
+    var el = $(inputId); if (!el) return;
+    var w = el.closest('.input-wrap'); if (!w) return;
+    w.classList.toggle('bad', good === false);
+    w.classList.toggle('good', good === true);
+  }
+
+  var val = function (id) { var e = $(id); return e ? String(e.value || '').trim() : ''; };
+
+  function checkName() {
+    var v = val('regFullName');
+    if (v.length < 6 || v.split(/\s+/).length < 2) { msg('msgRegFullName', 'اكتب الاسم الأول واسم العائلة على الأقل'); mark('regFullName', false); return false; }
+    msg('msgRegFullName', ''); mark('regFullName', true); return true;
+  }
+  function checkGender() {
+    var g = document.querySelector('input[name="regGender"]:checked');
+    msg('msgRegGender', g ? '' : 'اختار ذكر أو أنثى'); return !!g;
+  }
+  function checkNid() {
+    var el = $('regNationalId');
+    if (!el || el.closest('.form-group').style.display === 'none') return true;
+    var v = val('regNationalId');
+    if (!/^\d{14}$/.test(v)) { msg('msgRegNid', 'الرقم القومي لازم 14 رقم'); mark('regNationalId', false); return false; }
+    msg('msgRegNid', ''); mark('regNationalId', true); return true;
+  }
+  function checkGrade() {
+    var v = val('regGrade');
+    if (!v) { msg('msgRegGrade', 'اختار الفرقة'); mark('regGrade', false); return false; }
+    msg('msgRegGrade', ''); mark('regGrade', true); return true;
+  }
+  function checkPhone() {
+    var v = val('regPhone');
+    if (!/^01\d{9}$/.test(v)) { msg('msgRegPhone', 'رقم الهاتف لازم 11 رقم ويبدأ بـ 01'); mark('regPhone', false); return false; }
+    msg('msgRegPhone', ''); mark('regPhone', true); return true;
+  }
+  function checkUser() {
+    var v = val('regUsername');
+    if (v.length < 3) { msg('msgRegUsername', 'اسم المستخدم 3 حروف على الأقل'); mark('regUsername', false); return false; }
+    if (/\s/.test(v)) { msg('msgRegUsername', 'من غير مسافات'); mark('regUsername', false); return false; }
+    msg('msgRegUsername', ''); mark('regUsername', true); return true;
+  }
+  function checkPass() {
+    var v = val('regPassword'), bars = document.querySelectorAll('#regPwMeter i');
+    var score = 0;
+    if (v.length >= 6) score++;
+    if (v.length >= 10 || (/[0-9]/.test(v) && /[a-zA-Z\u0600-\u06FF]/.test(v))) score++;
+    if (/[^a-zA-Z0-9\u0600-\u06FF]/.test(v) && v.length >= 8) score++;
+    bars.forEach(function (b, i) { b.classList.toggle('on', i < score); });
+    if (v.length < 6) { msg('msgRegPassword', 'كلمة السر 6 حروف على الأقل'); mark('regPassword', false); return false; }
+    msg('msgRegPassword', score >= 2 ? 'قوية كفاية' : 'خليها أطول أو فيها رقم', score >= 2);
+    mark('regPassword', true); return true;
+  }
+  function checkConfirm() {
+    var v = val('regConfirmPassword'), p = val('regPassword');
+    if (!v) { msg('msgRegConfirm', 'اكتب كلمة السر تاني'); mark('regConfirmPassword', false); return false; }
+    if (v !== p) { msg('msgRegConfirm', 'كلمتين السر مش زي بعض'); mark('regConfirmPassword', false); return false; }
+    msg('msgRegConfirm', 'زي بعض'); mark('regConfirmPassword', true); return true;
+  }
+  function checkEmail() {
+    var v = val('regEmail');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { msg('msgRegEmail', 'الإيميل مش مظبوط'); mark('regEmail', false); return false; }
+    msg('msgRegEmail', ''); mark('regEmail', true); return true;
+  }
+  function checkAddr() {
+    var mount = $('regAddressMount'); if (!mount) return true;
+    var sels = mount.querySelectorAll('select');
+    var empty = false;
+    sels.forEach(function (s) { if (s.offsetParent !== null && !String(s.value || '').trim()) empty = true; });
+    msg('msgRegAddr', empty ? 'اختار المحافظة والمركز والقرية' : '');
+    return !empty;
+  }
+
+  function validStep(n) {
+    if (n === 1) return checkName() & checkGender();
+    if (n === 2) return checkNid() & checkGrade() & checkPhone();
+    if (n === 3) return checkUser() & checkPass() & checkConfirm() & checkEmail();
+    if (n === 4) return checkAddr();
+    return true;
+  }
+
+  function fillSummary() {
+    var g = $('regGrade');
+    var s1 = $('sumName'), s2 = $('sumUser'), s3 = $('sumGrade'), s4 = $('sumAddr');
+    if (s1) s1.textContent = val('regFullName') || '—';
+    if (s2) s2.textContent = val('regUsername') || '—';
+    if (s3) s3.textContent = g && g.selectedIndex > 0 ? g.options[g.selectedIndex].text : '—';
+    if (s4) {
+      var parts = [];
+      var mount = $('regAddressMount');
+      if (mount) mount.querySelectorAll('select').forEach(function (s) {
+        if (s.selectedIndex > 0 && s.offsetParent !== null) parts.push(s.options[s.selectedIndex].text);
+      });
+      s4.textContent = parts.length ? parts.join(' · ') : '—';
+    }
+  }
+
+  document.querySelectorAll('.js-next').forEach(function (b) {
+    b.addEventListener('click', function () { if (validStep(step)) show(step + 1); });
+  });
+  var back = $('regBack'); if (back) back.addEventListener('click', function () { show(step - 1); });
+
+  ['regFullName', 'regNationalId', 'regGrade', 'regPhone', 'regUsername', 'regPassword', 'regConfirmPassword', 'regEmail'].forEach(function (id) {
+    var el = $(id); if (!el) return;
+    el.addEventListener('blur', function () {
+      if (id === 'regFullName') checkName();
+      if (id === 'regNationalId') checkNid();
+      if (id === 'regGrade') checkGrade();
+      if (id === 'regPhone') checkPhone();
+      if (id === 'regUsername') checkUser();
+      if (id === 'regPassword') { checkPass(); if (val('regConfirmPassword')) checkConfirm(); }
+      if (id === 'regConfirmPassword') checkConfirm();
+      if (id === 'regEmail') checkEmail();
+    });
+  });
+  var pw = $('regPassword'); if (pw) pw.addEventListener('input', checkPass);
+  var cf = $('regConfirmPassword'); if (cf) cf.addEventListener('input', function () { if (val('regConfirmPassword')) checkConfirm(); });
+
+  var goReg = $('goRegister'), goLog = $('goLogin');
+  if (goReg) goReg.addEventListener('click', function () { var t = document.querySelector('.auth-tab[data-tab="register"]'); if (t) t.click(); show(1); });
+  if (goLog) goLog.addEventListener('click', function () { var t = document.querySelector('.auth-tab[data-tab="login"]'); if (t) t.click(); });
+  document.querySelectorAll('.auth-tab[data-tab="register"]').forEach(function (t) {
+    t.addEventListener('click', function () { setTimeout(function () { show(step); }, 0); });
+  });
+
+  var form = $('registerForm');
+  if (form) form.addEventListener('submit', function (e) {
+    for (var n = 1; n <= 4; n++) { if (!validStep(n)) { e.preventDefault(); e.stopImmediatePropagation(); show(n); return; } }
+    var t = $('termsCheck');
+    if (t && !t.checked) { e.preventDefault(); e.stopImmediatePropagation(); msg('msgTerms', 'لازم توافق على الشروط'); return; }
+    msg('msgTerms', '');
+  }, true);
+
+  show(1);
+})();
+
+</script>
 </body>
     </html>
