@@ -1,0 +1,40 @@
+name: restore post page
+on:
+  push:
+    paths:
+      - .github/workflows/restore-post.yml
+permissions:
+  contents: write
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: restore
+        run: |
+          set -ex
+          git show 61d80e3^:post.html > post.html
+          git show e293f17 -- post.html > /tmp/fix.patch
+          git apply /tmp/fix.patch
+          python3 - <<'PY'
+          t=open('post.html',encoding='utf-8').read()
+          old='hb = setInterval(() => upd({lastAt:serverTimestamp(), chunks:k, head:front, duration:Math.round(elapsed())}), 3000);'
+          assert t.count(old)==1, t.count(old)
+          t=t.replace(old, old.replace('}), 3000);','}), 15000);'))
+          open('post.html','w',encoding='utf-8').write(t)
+          print('heartbeat throttled')
+          PY
+          grep -q 'data-t="reels"' post.html
+          grep -q 'data-t="polls"' post.html
+          grep -q 'function userLiveStudio' post.html
+          grep -q 'function liveStartCard' post.html
+          grep -q 'safeStories' post.html
+          grep -q 'var bfDone' post.html
+          grep -q '}), 15000);' post.html
+          git config user.name meezan
+          git config user.email tagrbatagrba888@gmail.com
+          git add -A
+          git commit -m "restore the post page to its state before the trim: nav tabs, live studio, wallet chip"
+          git push
