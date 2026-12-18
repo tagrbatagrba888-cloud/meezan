@@ -1,0 +1,118 @@
+name: subs split
+on:
+  push:
+    paths:
+      - .github/workflows/subs-split.yml
+permissions:
+  contents: write
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: patch
+        run: |
+          set -ex
+          python3 - <<'PY'
+import re
+
+def rep(path, old, new, count=1):
+    t = open(path, encoding='utf-8').read()
+    n = t.count(old)
+    assert n == count, (path, n, old[:60])
+    open(path, 'w', encoding='utf-8').write(t.replace(old, new))
+    print('rep ok', path)
+
+NEW = '''    // one document per submission. COLL/all is left untouched as the old backup.
+    try {
+      await setDoc(doc(db, 'COLL', `${IDVAR.id}__${userId}`), { ...subData, updatedAt: new Date().toISOString() });
+    } catch (err) {
+      try { alert('\u062a\u0639\u0630\u0651\u0631 \u062d\u0641\u0638 \u0627\u0644\u062a\u0633\u0644\u064a\u0645 \u2014 \u0631\u0627\u062c\u0639 \u0627\u0644\u0627\u062a\u0635\u0627\u0644'); } catch (_) {}
+      throw err;
+    }
+'''
+
+def switch_writes(path, coll, idvar):
+    t = open(path, encoding='utf-8').read()
+    marker = '// staged split: one document per submission (nothing reads it yet)'
+    start = "const ref = doc(db, '%s', 'all');" % coll
+    n = 0
+    while marker in t:
+        i = t.index(marker)
+        j = t.rindex(start, 0, i)
+        k = t.index(chr(10), t.index('.catch(() => {});', i)) + 1
+        t = t[:j] + NEW.replace('COLL', coll).replace('IDVAR', idvar) + t[k:]
+        n += 1
+    assert n == 2, (path, n)
+    open(path, 'w', encoding='utf-8').write(t)
+    print('switched', n, 'writes in', path)
+
+def repl_fn(path, name, new):
+    t = open(path, encoding='utf-8').read()
+    pat = re.compile(r'function ' + name + r'\(\) \{.*?\n\}', re.S)
+    m = pat.search(t)
+    assert m, (path, name)
+    t = t[:m.start()] + new + t[m.end():]
+    open(path, 'w', encoding='utf-8').write(t)
+    print('fn', name, path)
+
+switch_writes('exam.html', 'exam_subs', 'exam')
+switch_writes('homework.html', 'homework_subs', 'hw')
+
+repl_fn('results.html', 'startExamSubsListener', '''function startExamSubsListener() {
+  onSnapshot(query(collection(db, 'exam_subs'), where('userId', '==', userId)), (qs) => {
+    const newSubs = {};
+    qs.forEach(d => { const sub = d.data(); if (sub && sub.examId) newSubs[sub.examId] = sub; });
+    myExamSubs = newSubs;
+    saveCache(CACHE_KEYS.examSubs, myExamSubs);
+    scheduleRefresh();
+  }, (err) => console.log('exam subs error:', err.message));
+}''')
+
+repl_fn('results.html', 'startHWSubsListener', '''function startHWSubsListener() {
+  onSnapshot(query(collection(db, 'homework_subs'), where('userId', '==', userId)), (qs) => {
+    const newSubs = {};
+    qs.forEach(d => { const sub = d.data(); if (sub && sub.homeworkId) newSubs[sub.homeworkId] = sub; });
+    myHWSubs = newSubs;
+    saveCache(CACHE_KEYS.hwSubs, myHWSubs);
+    scheduleRefresh();
+  }, (err) => console.log('hw subs error:', err.message));
+}''')
+
+repl_fn('sora.html', 'startExamSubsListener', '''function startExamSubsListener() {
+  onSnapshot(collection(db, 'exam_subs'), (qs) => {
+    try {
+      allExamSubs = qs.docs.map(d => d.data());
+      saveCache(CACHE_KEYS.examSubs, allExamSubs);
+      if (currentUser) renderStats();
+    } catch (e) { console.error('exam_subs error:', e); }
+  }, (err) => console.log('exam_subs error:', err.message));
+}''')
+
+repl_fn('sora.html', 'startHwSubsListener', '''function startHwSubsListener() {
+  onSnapshot(collection(db, 'homework_subs'), (qs) => {
+    try {
+      allHwSubs = qs.docs.map(d => d.data());
+      saveCache(CACHE_KEYS.hwSubs, allHwSubs);
+      if (currentUser) renderStats();
+    } catch (e) { console.error('hw_subs error:', e); }
+  }, (err) => console.log('hw_subs error:', err.message));
+}''')
+
+rep('wagep.html', '''  onSnapshot(doc(db, 'homework_subs', 'all'), (snap) => {
+    allSubs = snap.exists() ? (snap.data().items || []) : [];
+    refreshViews();
+  }, (err) => console.log('subs error:', err.message));''', '''  onSnapshot(collection(db, 'homework_subs'), (qs) => {
+    allSubs = qs.docs.map(d => d.data());
+    refreshViews();
+  }, (err) => console.log('subs error:', err.message));''')
+
+print('all patches applied')
+          PY
+          git config user.name meezan
+          git config user.email tagrbatagrba888@gmail.com
+          git add -A
+          git commit -m "submissions: one document each, reads switched, save failures show an error"
+          git push
