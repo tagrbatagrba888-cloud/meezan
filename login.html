@@ -1197,6 +1197,31 @@ body:not(.ready) #loginBtn,body:not(.ready) #registerBtn{opacity:.55 !important;
 [data-theme="dark"] .field-msg{color:#E4795F !important}
 [data-theme="dark"] .field-msg.ok{color:#7FC4A0 !important}
 [data-theme="dark"] .lg-select-btn.empty .lg-select-val{color:#7E8C85}
+.hint-inline.ok{color:var(--c-ok) !important;font-weight:800}
+#birthDateHint{display:block;margin-top:8px;text-align:right;font-size:11.5px;font-weight:700}
+
+
+/* ===== استعادة كلمة السر ===== */
+.rs-overlay{position:fixed;inset:0;z-index:120;background:rgba(15,27,22,.45);display:none;align-items:flex-end;justify-content:center;padding:0}
+.rs-overlay.open{display:flex}
+.rs-sheet{width:100%;max-width:480px;background:var(--c-card);border-radius:22px 22px 0 0;padding:16px 18px 22px;box-shadow:0 -12px 40px rgba(15,27,22,.28);max-height:92vh;overflow:auto}
+.rs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--c-line);margin-bottom:14px}
+.rs-head b{font-size:15px;font-weight:900;color:var(--c-ink)}
+.rs-x{background:none;border:0;color:var(--c-mut);font-size:16px;cursor:pointer;padding:6px}
+.rs-step{display:none}
+.rs-step.on{display:block}
+.rs-note{font-size:12.5px;line-height:1.8;color:var(--c-ink2);margin:0 0 14px;font-weight:600}
+.rs-status{background:var(--c-warnbg);color:#8A5A12;border-radius:14px;padding:13px 14px;font-size:13px;font-weight:800;line-height:1.7;margin-bottom:10px}
+.rs-status.ok{background:var(--c-okbg);color:var(--c-ok)}
+.rs-status.bad{background:var(--c-errbg);color:var(--c-err)}
+.rs-meta{font-size:11.5px;color:var(--c-mut);font-weight:700;margin-bottom:14px;line-height:1.8}
+.rs-overlay .btn{width:100%;margin-top:6px}
+.btn-ghost{background:none;border:1px solid var(--c-line);color:var(--c-ink2);border-radius:14px;padding:13px;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer}
+[data-theme="dark"] .rs-sheet{background:var(--c-card)}
+[data-theme="dark"] .rs-status{color:#E8C07A}
+[data-theme="dark"] .rs-status.ok{color:var(--c-ok)}
+[data-theme="dark"] .rs-status.bad{color:var(--c-err)}
+[data-theme="dark"] .btn-ghost{border-color:var(--c-line);color:var(--c-ink2)}
 
 </style>
 </head>
@@ -1299,6 +1324,68 @@ body:not(.ready) #loginBtn,body:not(.ready) #registerBtn{opacity:.55 !important;
           </button>
           <div class="boot-note">بيتم تجهيز الصفحة…</div>
         </form>
+<div class="rs-overlay" id="rsOverlay" aria-hidden="true">
+  <div class="rs-sheet" role="dialog" aria-modal="true">
+    <div class="rs-head">
+      <b>استعادة كلمة السر</b>
+      <button type="button" class="rs-x" id="rsClose" aria-label="إغلاق"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="rs-body">
+      <div class="rs-step on" data-rs="ask">
+        <p class="rs-note">اكتب اسم المستخدم ورقم الهاتف المسجل عندنا. الطلب بيوصل للإدارة وهي اللي بتوافق، وبعد الموافقة تكتب كلمة سر جديدة من هنا.</p>
+        <div class="form-group">
+          <label class="form-label" for="rsUsername">اسم المستخدم <span class="required">*</span></label>
+          <div class="input-wrap">
+            <i class="fas fa-user input-icon"></i>
+            <input class="form-input" id="rsUsername" placeholder="اسم المستخدم" autocomplete="username" style="direction:ltr;text-align:right">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="rsPhone">رقم الهاتف <span class="required">*</span></label>
+          <div class="input-wrap">
+            <i class="fas fa-phone input-icon"></i>
+            <input class="form-input" id="rsPhone" inputmode="tel" maxlength="11" placeholder="01xxxxxxxxx" style="direction:ltr;text-align:right">
+          </div>
+        </div>
+        <div class="field-msg" id="rsMsgAsk"></div>
+        <button type="button" class="btn btn-primary" id="rsSend">ابعت الطلب <i class="fas fa-paper-plane"></i></button>
+      </div>
+
+      <div class="rs-step" data-rs="wait">
+        <div class="rs-status" id="rsStatusLine">طلبك مستني موافقة الإدارة</div>
+        <div class="rs-meta" id="rsMeta"></div>
+        <button type="button" class="btn btn-ghost" id="rsCancel">إلغاء الطلب</button>
+        <button type="button" class="btn btn-primary" id="rsAgain" style="display:none">اطلب تاني</button>
+      </div>
+
+      <div class="rs-step" data-rs="setpw">
+        <p class="rs-note">تمت الموافقة على طلبك. اكتب كلمة السر الجديدة.</p>
+        <div class="form-group">
+          <label class="form-label" for="rsNewPw">كلمة السر الجديدة <span class="required">*</span></label>
+          <div class="input-wrap">
+            <i class="fas fa-lock input-icon"></i>
+            <input class="form-input" id="rsNewPw" type="password" placeholder="6 حروف على الأقل" autocomplete="new-password">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="rsNewPw2">تأكيد كلمة السر <span class="required">*</span></label>
+          <div class="input-wrap">
+            <i class="fas fa-lock input-icon"></i>
+            <input class="form-input" id="rsNewPw2" type="password" placeholder="اكتبها تاني" autocomplete="new-password">
+          </div>
+        </div>
+        <div class="field-msg" id="rsMsgSet"></div>
+        <button type="button" class="btn btn-primary" id="rsSave">حفظ كلمة السر</button>
+      </div>
+
+      <div class="rs-step" data-rs="done">
+        <div class="rs-status ok">تم تغيير كلمة السر. تقدر تدخل بيها دلوقتي.</div>
+        <button type="button" class="btn btn-primary" id="rsDone">تمام</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 
         <div class="forgot-wrapper">
           <a href="daam.html?topic=forgot_password" class="forgot-link"><i class="fas fa-key"></i> نسيت كلمة المرور؟</a>
@@ -3792,6 +3879,197 @@ setTimeout(() => {
   fetchUsersFast('users', false).catch(() => {});
   fetchUsersFast('teachers', false).catch(() => {});
 }, 300);
+
+// ============ استعادة كلمة السر: طلب + موافقة الإدارة ============
+(function () {
+  var RS_COL = 'password_resets';
+  var WEEK = 7 * 24 * 3600 * 1000, DAY = 24 * 3600 * 1000;
+  var overlay = $('rsOverlay'); if (!overlay) return;
+  var cur = { docId: null, unsub: null, coll: 'users', userDocId: null, username: '' };
+
+  function show(step) {
+    overlay.querySelectorAll('.rs-step').forEach(function (s) { s.classList.toggle('on', s.dataset.rs === step); });
+  }
+  function openPanel() { overlay.classList.add('open'); overlay.setAttribute('aria-hidden', 'false'); }
+  function closePanel() { overlay.classList.remove('open'); overlay.setAttribute('aria-hidden', 'true'); if (cur.unsub) { cur.unsub(); cur.unsub = null; } }
+  function fmt(ms) {
+    try { return new Date(ms).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+    catch (e) { return ''; }
+  }
+
+  $('rsClose').addEventListener('click', closePanel);
+  $('rsDone').addEventListener('click', closePanel);
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) closePanel(); });
+
+  document.querySelectorAll('.forgot-wrapper a[href^="daam.html"]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      $('rsMsgAsk').textContent = '';
+      $('rsUsername').value = ($('loginUsername') && $('loginUsername').value) || '';
+      $('rsPhone').value = '';
+      show('ask'); openPanel();
+    }, true);
+  });
+
+  function collFor(role) { return role === 'teacher' ? 'teachers' : 'users'; }
+
+  function findUser(username, coll) {
+    return fetchUsersFast(coll, true).then(function (items) {
+      return (items || []).find(function (u) { return String(u.username || '').toLowerCase() === username; }) || null;
+    });
+  }
+
+  function findOpen(username) {
+    return getDocs(query(collection(db, RS_COL), where('username', '==', username))).then(function (snap) {
+      var now = Date.now(), open = null;
+      snap.forEach(function (d) {
+        var v = d.data() || {};
+        if (v.status !== 'pending' && v.status !== 'approved') return;
+        var created = v.createdAt && v.createdAt.toMillis ? v.createdAt.toMillis() : (v.createdMs || 0);
+        if (v.status === 'pending' && now - created > WEEK) return;
+        if (!open) open = { id: d.id, data: v };
+      });
+      return open;
+    });
+  }
+
+  function watch(docId) {
+    if (cur.unsub) { cur.unsub(); cur.unsub = null; }
+    cur.docId = docId;
+    cur.unsub = onSnapshot(doc(db, RS_COL, docId), function (snap) {
+      if (snap.exists()) render(snap.data() || {});
+    }, function (err) { console.warn('reset watch', err); });
+  }
+
+  function statusBad(msg) {
+    $('rsStatusLine').className = 'rs-status bad';
+    $('rsStatusLine').textContent = msg;
+    $('rsMeta').textContent = '';
+    $('rsCancel').style.display = 'none';
+    $('rsAgain').style.display = '';
+    show('wait');
+  }
+  function statusExpired() {
+    $('rsStatusLine').className = 'rs-status';
+    $('rsStatusLine').textContent = 'الطلب خلصت مدته (7 أيام) ومحدش رد. اطلب تاني.';
+    $('rsMeta').textContent = '';
+    $('rsCancel').style.display = 'none';
+    $('rsAgain').style.display = '';
+    show('wait');
+  }
+
+  function render(v) {
+    var now = Date.now();
+    var created = v.createdAt && v.createdAt.toMillis ? v.createdAt.toMillis() : (v.createdMs || now);
+    if (v.status === 'approved') {
+      var appr = v.approvedAt && v.approvedAt.toMillis ? v.approvedAt.toMillis() : now;
+      if (now - appr > DAY) { statusExpired(); return; }
+      $('rsMsgSet').textContent = '';
+      show('setpw'); return;
+    }
+    if (v.status === 'pending') {
+      if (now - created > WEEK) { statusExpired(); return; }
+      $('rsStatusLine').className = 'rs-status';
+      $('rsStatusLine').textContent = 'طلبك مستني موافقة الإدارة';
+      $('rsMeta').textContent = 'اتسجل ' + fmt(created) + ' — لو محدش رد، الطلب بيتلغي لوحده بعد 7 أيام وتقدر تطلب تاني.';
+      $('rsCancel').style.display = ''; $('rsAgain').style.display = 'none';
+      show('wait'); return;
+    }
+    if (v.status === 'rejected') return statusBad('الإدارة رفضت الطلب. اتأكد من اسم المستخدم ورقم الهاتف وجرب تاني.');
+    if (v.status === 'cancelled') return statusBad('الطلب اتلغى. تقدر تبعت طلب جديد.');
+    if (v.status === 'used') {
+      $('rsStatusLine').className = 'rs-status ok';
+      $('rsStatusLine').textContent = 'كلمة السر اتغيرت بالفعل. تقدر تدخل بيها.';
+      $('rsMeta').textContent = '';
+      $('rsCancel').style.display = 'none'; $('rsAgain').style.display = 'none';
+      show('wait');
+    }
+  }
+
+  function sendRequest() {
+    var username = cleanInput($('rsUsername').value).toLowerCase();
+    var phone = cleanInput($('rsPhone').value).replace(/\D/g, '');
+    var msg = $('rsMsgAsk');
+    msg.className = 'field-msg';
+    if (username.length < 3) { msg.textContent = 'اكتب اسم المستخدم'; return; }
+    if (!/^01\d{9}$/.test(phone)) { msg.textContent = 'رقم الهاتف لازم 11 رقم ويبدأ بـ 01'; return; }
+    msg.textContent = 'بنبعت الطلب...';
+    var coll = collFor(currentLoginRole);
+    findUser(username, coll).then(function (user) {
+      if (!user) throw new Error('مفيش حساب بالاسم ده');
+      return findOpen(username).then(function (existing) {
+        if (existing) {
+          cur.coll = coll; cur.userDocId = user.id; cur.username = username;
+          watch(existing.id);
+          return null;
+        }
+        var id = 'pr_' + username + '_' + Date.now().toString(36);
+        var token = (crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now();
+        try { localStorage.setItem('mz_reset_' + id, token); } catch (e) {}
+        cur.coll = coll; cur.userDocId = user.id; cur.username = username;
+        return setDoc(doc(db, RS_COL, id), {
+          username: username,
+          collection: coll,
+          phone: phone,
+          userDocId: user.id,
+          status: 'pending',
+          token: token,
+          createdAt: serverTimestamp(),
+          createdMs: Date.now()
+        }).then(function () { watch(id); });
+      });
+    }).then(function () { msg.textContent = ''; }).catch(function (err) {
+      console.error(err);
+      msg.textContent = err && err.message === 'مفيش حساب بالاسم ده'
+        ? 'مفيش حساب باسم المستخدم ده'
+        : 'مش قادرين نبعت الطلب دلوقتي. جرب تاني أو كلم الدعم.';
+    });
+  }
+
+  function savePassword() {
+    var p1 = $('rsNewPw').value, p2 = $('rsNewPw2').value, msg = $('rsMsgSet');
+    msg.className = 'field-msg';
+    if (p1.length < 6) { msg.textContent = 'كلمة السر 6 حروف على الأقل'; return; }
+    if (p1 !== p2) { msg.textContent = 'كلمتين السر مش زي بعض'; return; }
+    var token = null;
+    try { token = localStorage.getItem('mz_reset_' + cur.docId); } catch (e) {}
+    if (!token) { msg.textContent = 'الطلب مش من الجهاز ده. اطلب من جديد من هنا.'; return; }
+    msg.textContent = 'بنحفظ...';
+    getDoc(doc(db, RS_COL, cur.docId)).then(function (snap) {
+      var v = snap.exists() ? (snap.data() || {}) : {};
+      if (v.status !== 'approved') throw new Error('not approved');
+      if (v.token !== token) throw new Error('token mismatch');
+      return updateDoc(doc(db, cur.coll || v.collection || 'users', cur.userDocId || v.userDocId), {
+        passwordEncrypted: encryptPassword(p1),
+        passwordResetAt: new Date().toISOString(),
+        passwordResetBy: 'self-request'
+      }).then(function () {
+        return updateDoc(doc(db, RS_COL, cur.docId), { status: 'used', usedAt: serverTimestamp() });
+      });
+    }).then(function () {
+      $('rsNewPw').value = ''; $('rsNewPw2').value = ''; msg.textContent = '';
+      show('done');
+      try { localStorage.removeItem('mz_reset_' + cur.docId); } catch (e) {}
+    }).catch(function (err) {
+      console.error(err);
+      msg.textContent = err && err.message === 'token mismatch'
+        ? 'الطلب ده اتعمل من جهاز تاني. اطلب من جديد.'
+        : 'مش قادرين نحفظ كلمة السر دلوقتي. جرب تاني.';
+    });
+  }
+
+  $('rsSend').addEventListener('click', sendRequest);
+  $('rsSave').addEventListener('click', savePassword);
+  $('rsCancel').addEventListener('click', function () {
+    if (!cur.docId) return;
+    updateDoc(doc(db, RS_COL, cur.docId), { status: 'cancelled', cancelledAt: serverTimestamp() }).catch(function () {});
+  });
+  $('rsAgain').addEventListener('click', function () {
+    $('rsMsgAsk').textContent = '';
+    show('ask');
+  });
+})();
+
 </script>
 
 
@@ -4038,6 +4316,7 @@ if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams
     }).observe(sel, { childList: true });
     new MutationObserver(sync).observe(sel, { attributes: true, attributeFilter: ['disabled'] });
     sel.__lgSync = sync;
+    sel.__lgBtn = btn;
     sync();
   }
 
@@ -4105,11 +4384,28 @@ if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams
         sd.value = ''; sm.value = ''; sy.value = '';
       }
       [sd, sm, sy].forEach(function (s) {
-        var b = s.parentNode.querySelector('.lg-select-btn');
-        if (b) b.disabled = !!bd.disabled;
+        if (s.__lgBtn) s.__lgBtn.disabled = !!bd.disabled;
         if (s.__lgSync) s.__lgSync();
       });
     }
+    var hintEl = document.getElementById('birthDateHint');
+    if (hintEl && hintEl.parentNode) { hintEl.parentNode.removeChild(hintEl); if (row.parentNode) row.parentNode.insertBefore(hintEl, row.nextSibling); }
+    var baseHint = hintEl ? hintEl.textContent : '';
+    function setHint(on) {
+      if (!hintEl) return;
+      var t = on ? 'تاريخ الميلاد اتسجل' : baseHint;
+      if (hintEl.textContent !== t) hintEl.textContent = t;
+      hintEl.classList.toggle('ok', !!on);
+    }
+    var lastHint = null;
+    var _pull = pull;
+    pull = function () {
+      _pull();
+      var on = !!bd.value && !!bd.disabled;
+      if (on !== lastHint) { lastHint = on; setHint(on); }
+      [sd, sm, sy].forEach(function (s) { if (s.__lgBtn) s.__lgBtn.disabled = !!bd.disabled; });
+    };
+    new MutationObserver(pull).observe(bd, { attributes: true, attributeFilter: ['disabled'] });
     setInterval(pull, 600);
     pull();
   }
