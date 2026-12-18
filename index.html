@@ -3046,13 +3046,9 @@ if (__sessOff()) {
   window.location.replace('login.html');
 }
 
-history.pushState(null, '', location.href);
+/* back gesture works: no new history entry; only guard when the session is gone */
 window.addEventListener('popstate', () => {
-  if (sessionStorage.getItem('meezan_logged_in') === 'true') {
-    history.pushState(null, '', location.href);
-  } else {
-    window.location.replace('login.html');
-  }
+  if (sessionStorage.getItem('meezan_logged_in') !== 'true') window.location.replace('login.html');
 });
 
 // ============================================================
@@ -5505,6 +5501,11 @@ addEventListener('touchstart',function(e){y0=scrollY===0?e.touches[0].clientY:nu
 addEventListener('touchmove',function(e){if(y0===null)return;dy=e.touches[0].clientY-y0;p.style.top=dy>0?Math.min(dy/2,70)-48+'px':'-48px'},{passive:true});
 addEventListener('touchend',function(){if(y0!==null&&dy>130){p.innerHTML='<i class="fas fa-rotate fa-spin"></i>';location.reload()}else p.style.top='-48px';y0=null;dy=0});
 })();
+</script>
+<script>
+(function(){var done={};function pf(h){try{if(!h)return;if(!/\.html(\?|#|$)/.test(h))return;if(/^(https?:)?\/\//i.test(h)&&h.indexOf(location.origin)!==0)return;if(done[h])return;done[h]=1;var l=document.createElement('link');l.rel='prefetch';l.href=h;l.as='document';document.head.appendChild(l);}catch(e){}}
+function onEv(e){var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;var h=a.getAttribute('href');if(!h||h.charAt(0)==='#'||h.indexOf('javascript:')===0)return;pf(h);}
+document.addEventListener('touchstart',onEv,{passive:true,capture:true});document.addEventListener('pointerdown',onEv,{passive:true,capture:true});document.addEventListener('mouseover',onEv,{passive:true,capture:true});})();
 </script>
 </body>
                      </html>
