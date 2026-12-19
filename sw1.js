@@ -1,4 +1,6 @@
-// sw1.js — ضعه في نفس مجلد login.html و index.html (جذر الموقع)
+// sw1.js — v3 (2026-12-19): الكاش بقى بنسخة لكل نشر، والقديم بيتشال عند التفعيل،
+// والصفحة الجديدة بتوصل من غير ما الطالب يمسح أي حاجة.
+// ضعه في نفس مجلد login.html و index.html (جذر الموقع)
 // يحوّل أي رابط لعنوان كامل على دومين الموقع نفسه (ويصلّح لو السيرفر لزّق دومينه على الرابط)
 // Resolve relative links from the deployed application directory.
 const ROOT = new URL('./', self.location.href).href;
