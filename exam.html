@@ -3400,6 +3400,24 @@ const MZ_GRACE_MS = 3000;
 const MZ_MAX_VIOL = 3;
 
 function mzStartKey(id) { return 'exam_start_' + userId + '_' + id; }
+function mzAnsKey(id) { return 'exam_ans_' + userId + '_' + id; }
+
+// الإجابات محفوظة على الجهاز — صفر كتابة على قاعدة البيانات
+function mzSaveAnswers(id) {
+  if (!id) return;
+  try { localStorage.setItem(mzAnsKey(id), JSON.stringify(currentAnswers || {})); } catch (e) {}
+}
+function mzLoadAnswers(id) {
+  try {
+    const raw = localStorage.getItem(mzAnsKey(id));
+    if (!raw) return {};
+    const o = JSON.parse(raw);
+    return (o && typeof o === 'object') ? o : {};
+  } catch (e) { return {}; }
+}
+function mzClearAnswers(id) {
+  try { localStorage.removeItem(mzAnsKey(id)); } catch (e) {}
+}
 
 function mzHash(str) {
   let h = 2166136261;
@@ -3427,15 +3445,14 @@ function mzShuffleIndexes(n, seedStr) {
   return a;
 }
 
+// وقت البداية: السيرفر هو المرجع لو عنده وقت مسجل، عشان مسح بيانات المتصفح ما يرجّعش الساعة
 async function mzResolveStart(exam) {
   const key = mzStartKey(exam.id);
-  let iso = null;
-  try { iso = localStorage.getItem(key); } catch (e) {}
-  if (iso && !isNaN(new Date(iso).getTime())) return new Date(iso);
+  let localIso = null;
+  try { localIso = localStorage.getItem(key); } catch (e) {}
+  if (localIso && isNaN(new Date(localIso).getTime())) localIso = null;
 
-  const now = new Date();
-  try { localStorage.setItem(key, now.toISOString()); } catch (e) {}
-
+  let serverIso = null;
   try {
     const ref = doc(db, 'exam_subs', 'all');
     const snap = await getDoc(ref);
@@ -3444,16 +3461,22 @@ async function mzResolveStart(exam) {
       const i = items.findIndex(s => s.examId === exam.id && s.userId === userId);
       if (i !== -1) {
         if (items[i].startedAt && !isNaN(new Date(items[i].startedAt).getTime())) {
-          try { localStorage.setItem(key, items[i].startedAt); } catch (e) {}
-          return new Date(items[i].startedAt);
+          serverIso = items[i].startedAt;
+        } else {
+          // أول مرة: نختم الوقت على السيرفر مرة واحدة، ونستخدم المحلي لو موجود
+          const stamp = localIso || new Date().toISOString();
+          items[i].startedAt = stamp;
+          items[i].started = true;
+          try { await setDoc(ref, { items, updatedAt: serverTimestamp() }); } catch (e) {}
+          serverIso = stamp;
         }
-        items[i].startedAt = now.toISOString();
-        items[i].started = true;
-        await setDoc(ref, { items, updatedAt: serverTimestamp() });
       }
     }
   } catch (e) {}
-  return now;
+
+  const chosen = serverIso || localIso || new Date().toISOString();
+  try { localStorage.setItem(key, chosen); } catch (e) {}
+  return new Date(chosen);
 }
 
 function mzConfirmTakeover() {
@@ -3611,7 +3634,7 @@ function mzRenderNav(total) {
 
 async function startExamMode(exam) {
   currentExam = exam;
-  currentAnswers = {};
+  currentAnswers = mzLoadAnswers(exam.id);
   isSubmitting = false;
   hasWarned1Min = false;
 
@@ -3714,8 +3737,9 @@ function createSolveQuestionCard(q, idx) {
       </div>
     `;
   } else {
+    const savedEssay = (currentAnswers[q.id] && currentAnswers[q.id].text) || '';
     optionsHTML = `
-      <textarea class="solve-essay-input" data-essay-input placeholder="اكتب إجابتك هنا..."></textarea>
+      <textarea class="solve-essay-input" data-essay-input placeholder="اكتب إجابتك هنا...">${escapeHtml(savedEssay)}</textarea>
     `;
   }
 
@@ -3739,6 +3763,12 @@ function createSolveQuestionCard(q, idx) {
   `;
 
   if (q.type === 'mcq') {
+    const saved = currentAnswers[q.id];
+    if (saved && Array.isArray(saved.selectedIndices) && saved.selectedIndices.length) {
+      card.querySelectorAll('.solve-option').forEach((btn, i) => {
+        if (saved.selectedIndices.includes(i)) btn.classList.add('selected');
+      });
+    }
     card.querySelectorAll('.solve-option').forEach(btn => {
       btn.addEventListener('click', () => {
         const optIdx = parseInt(btn.dataset.optionIdx);
@@ -3748,6 +3778,7 @@ function createSolveQuestionCard(q, idx) {
   } else {
     card.querySelector('[data-essay-input]').addEventListener('input', (e) => {
       currentAnswers[q.id] = { text: e.target.value };
+      mzSaveAnswers(currentExam && currentExam.id);
       updateAnsweredCount();
     });
   }
@@ -3780,6 +3811,7 @@ function handleOptionClick(qId, optIdx, cardEl, question) {
   }
 
   currentAnswers[qId] = { selectedIndices };
+  mzSaveAnswers(currentExam && currentExam.id);
 
   cardEl.querySelectorAll('.solve-option').forEach((btn, i) => {
     btn.classList.toggle('selected', selectedIndices.includes(i));
@@ -3976,6 +4008,38 @@ async function autoSubmit(reason) {
   await doSubmit(reason);
 }
 
+// محاولة انتهى وقتها والطالب مش موجود: تتسلم بإجاباتها المحفوظة بدل ما تفضل معلقة
+let mzSweepDone = false;
+let mzSubsReady = false;
+async function mzSweepExpiredAttempts() {
+  if (mzSweepDone) return;
+  if (!mzSubsReady) { setTimeout(() => { mzSweepExpiredAttempts(); }, 4000); return; } // ما نسلمش قبل ما نعرف تسليمات الطالب
+  mzSweepDone = true;
+  try {
+    const list = (allExams || []).filter(e => e && e.status === 'published');
+    for (const exam of list) {
+      try {
+        const sub = mySubs[exam.id];
+        if (sub && sub.submitted) continue;
+        let startIso = null;
+        try { startIso = localStorage.getItem(mzStartKey(exam.id)); } catch (e) {}
+        if (!startIso) continue;
+        const st = new Date(startIso).getTime();
+        if (isNaN(st)) continue;
+        const dur = getDurationMs(exam.durationValue, exam.durationUnit);
+        if (!dur || st + dur > Date.now()) continue;
+
+        currentExam = exam;
+        currentAnswers = mzLoadAnswers(exam.id);
+        await doSubmit('timeout');
+        showToast('⏰ تم تسليم محاولة انتهى وقتها بإجاباتك المحفوظة', 'info');
+        scheduleRender(true);
+        break; // تسليم واحد بس في كل تحميل
+      } catch (e) { console.warn('mzSweepExpiredAttempts item', e); }
+    }
+  } catch (e) { console.warn('mzSweepExpiredAttempts', e); }
+}
+
 async function doSubmit(reason = 'manual') {
   if (!currentExam) return;
   isSubmitting = true;
@@ -4118,6 +4182,7 @@ async function doSubmit(reason = 'manual') {
     mzExitFullscreen();
     try {
       localStorage.removeItem(mzStartKey(exam.id));
+      mzClearAnswers(exam.id);
       localStorage.removeItem(mzViolKey(exam.id));
       localStorage.removeItem('exam_left_' + userId + '_' + exam.id);
     } catch (e) {}
@@ -4365,6 +4430,7 @@ function startSubsListener() {
   })();
   // ثم نتابع مستندات هذا الطالب فقط، بدل قراءة مصفوفة كل الطلبة مع كل تسليم
   onSnapshot(query(collection(db, 'exam_subs'), where('userId', '==', userId)), (qs) => {
+    mzSubsReady = true;
     liveSubs = {};
     qs.forEach((d) => { const sub = d.data(); if (sub && sub.examId) liveSubs[sub.examId] = sub; });
     mySubs = { ...legacySubs, ...liveSubs };
@@ -4619,6 +4685,7 @@ async function forceKickCurrent(type) {
     console.error('force submit error:', e);
   }
 
+  mzClearAnswers(currentExam && currentExam.id);
   currentExam = null;
   currentAnswers = {};
 }
@@ -4703,6 +4770,9 @@ setTimeout(() => {
     scheduleRender(true);
   }
 }, 5000);
+
+// بعد ما بيانات التسليمات توصل، نسلم أي محاولة انتهى وقتها
+setTimeout(() => { mzSweepExpiredAttempts(); }, 4000);
 
 window.addEventListener('pageshow', (e) => {
   if (e.persisted && sessionStorage.getItem('meezan_logged_in') !== 'true') {
