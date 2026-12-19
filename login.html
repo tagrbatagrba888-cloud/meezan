@@ -781,12 +781,12 @@
   [data-theme="dark"] .modal-icon { color: var(--bg-page); }
 
   .modal-icon.warning {
-    background: linear-gradient(135deg, var(--warning), #F39C12);
+    background: var(--c-warn);
     box-shadow: 0 10px 25px rgba(230, 126, 34, 0.4);
   }
 
   .modal-icon.danger {
-    background: linear-gradient(135deg, #C0392B, #E74C3C);
+    background: var(--c-danger);
     box-shadow: 0 10px 25px rgba(192, 57, 43, 0.4);
   }
 
@@ -1235,6 +1235,24 @@ body:not(.ready) #loginBtn,body:not(.ready) #registerBtn{opacity:.55 !important;
 </style>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="dns-prefetch" href="https://firestore.googleapis.com">
+<link rel="stylesheet" href="mizan.css">
+<style id="mz-unify">
+/* ===== توحيد الألوان على تصميم C (الرئيسية) — بتوصل متغيّرات الصفحة القديمة بمتغيّرات mizan.css ===== */
+:root{
+  --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
+  --accent:var(--c-ink); --accent-light:var(--c-ink2);
+  --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
+  --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
+}
+html[data-theme="dark"]{
+  --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
+  --accent:var(--c-ink); --accent-light:var(--c-ink2);
+  --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
+  --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
+}
+</style>
 </head>
 <body>
 <div hidden><span id="siteNameAr"></span><span id="siteNameEn"></span><span id="tagline"></span><span id="footerNameEn"></span><span id="copyrightText"></span></div>
@@ -1916,7 +1934,7 @@ const hasFullAddress = (u) => !!(u && u.governorate && u.center && u.village && 
   .adw-input:disabled{opacity:.55;cursor:not-allowed}
   .adw-ico{position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--text-sub,#5A6B66);font-size:13px;pointer-events:none}
   .adw-arrow{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-sub,#5A6B66);font-size:11px;pointer-events:none}
-  .adw-tag{display:none;position:absolute;left:30px;top:50%;transform:translateY(-50%);font-size:10px;font-weight:800;padding:2px 7px;border-radius:20px;background:rgba(230,126,34,.15);color:var(--warning,#E67E22);pointer-events:none}
+  .adw-tag{display:none;position:absolute;left:30px;top:50%;transform:translateY(-50%);font-size:10px;font-weight:800;padding:2px 7px;border-radius:20px;background:color-mix(in srgb, var(--c-warn) 15%, transparent);color:var(--warning,#E67E22);pointer-events:none}
   .adw-combo.manual .adw-tag{display:block}
   .adw-list{display:none;position:absolute;right:0;left:0;top:calc(100% + 4px);z-index:50;max-height:230px;overflow-y:auto;background:var(--bg-card,#fff);border:1.5px solid var(--border,#E0E5E1);border-radius:12px;box-shadow:0 12px 30px var(--shadow,rgba(0,0,0,.18))}
   .adw-combo.open .adw-list{display:block}
@@ -1936,7 +1954,7 @@ const hasFullAddress = (u) => !!(u && u.governorate && u.center && u.village && 
   .adw-btn.pri{background:var(--primary,#0B3D2E);color:#fff}
   [data-theme="dark"] .adw-btn.pri{color:#0F1B16}
   .adw-btn.ghost{background:var(--bg-input,#F8FBF9);color:var(--text-main,#0B3D2E);border:1.5px solid var(--border,#E0E5E1)}
-  .adw-btn.dng{background:var(--error,#C0392B);color:#fff}
+  .adw-btn.dng{background:var(--c-danger);color:var(--c-on-danger)}
   .adw-btn.sm{padding:6px 10px;font-size:12px;border-radius:9px}
   .adw-btn:disabled{opacity:.6;cursor:not-allowed}
   .adw-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
