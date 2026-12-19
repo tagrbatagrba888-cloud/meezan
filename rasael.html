@@ -604,7 +604,7 @@ async function askSend(label){
 /* ===== قائمة المحادثات ===== */
 const ago=ms=>{if(!ms)return '';const d=new Date(ms),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'})};
 const unread=c=>c.lastSenderId&&c.lastSenderId!==me&&c.updatedAt>(c.reads[me]||0);
-let rq=0;const render=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;render0()})};
+var rq=0;function render(){if(!rq)rq=requestAnimationFrame(()=>{rq=0;render0()})}
 function render0(){
   $('notice').innerHTML=(cfgOk&&!allowed())?'<div class="card empty"><i class="fas fa-lock"></i>المراسلة غير متاحة لحسابك حاليًا</div>':'';
   $('fab').style.display=(cfgOk&&allowed())?'block':'none';
