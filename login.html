@@ -3408,6 +3408,13 @@ $('registerForm').addEventListener('submit', async (e) => {
     // ✅ حفظ الجلسة
     saveSession(newUser, currentRegRole, username);
 
+    // 🚻 النوع كمان في users/profiles — نفس المستند اللي بوابة «أكمل بياناتك» بتقرأ منه
+    try {
+      if (newUser.gender) {
+        await setDoc(doc(db, 'users', 'profiles'), { map: { [newUser.id]: { gender: newUser.gender, t: new Date().toISOString() } } }, { merge: true });
+      }
+    } catch (e) { console.warn('profile gender write skipped:', e && e.message); }
+
     const elapsed = Math.round(performance.now() - t0);
     console.log(`⚡ Register took ${elapsed}ms`);
 
@@ -3770,6 +3777,13 @@ $('googleDataSave').addEventListener('click', async () => {
     $('googleDataModal').classList.remove('show');
 
     saveSession(newUser, role, username);
+
+    // 🚻 النوع كمان في users/profiles — نفس المستند اللي بوابة «أكمل بياناتك» بتقرأ منه
+    try {
+      if (newUser.gender) {
+        await setDoc(doc(db, 'users', 'profiles'), { map: { [newUser.id]: { gender: newUser.gender, t: new Date().toISOString() } } }, { merge: true });
+      }
+    } catch (e) { console.warn('profile gender write skipped:', e && e.message); }
 
     const elapsed = Math.round(performance.now() - t0);
     console.log(`⚡ Google Register took ${elapsed}ms`);
