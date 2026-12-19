@@ -3025,7 +3025,7 @@ function createExamCard(exam) {
     `;
   } else if (status === 'opened') {
     actionsHTML = `
-      <button class="btn-action primary" data-action="start" style="background: var(--c-info); box-shadow: 0 6px 18px rgba(41, 128, 185, 0.4);">
+      <button class="btn-action primary" data-action="start">
         <i class="fas fa-bolt"></i>
         <span>ابدأ الآن (مفتوح لك)</span>
       </button>
@@ -3511,12 +3511,25 @@ function mzWarn(label, n) {
   setTimeout(() => { if (w && w.isConnected) w.remove(); }, 8000);
 }
 
+function mzViolKey(id) { return 'exam_viol_' + userId + '_' + id; }
+
+// العداد محفوظ على الجهاز، فإعادة تحميل الصفحة ما بترجّعهوش صفر
+function mzStoredViolations(id) {
+  try {
+    const raw = localStorage.getItem(mzViolKey(id));
+    if (!raw) return 0;
+    const o = JSON.parse(raw);
+    const n = parseInt(o && o.n, 10);
+    return isFinite(n) && n > 0 ? n : 0;
+  } catch (e) { return 0; }
+}
+
 function mzViolation(reason) {
   if (!currentExam || isSubmitting) return;
   mzViolations++;
   const label = reason === 'fullscreen' ? 'الخروج من وضع ملء الشاشة' : 'الخروج من صفحة الامتحان';
   try {
-    localStorage.setItem('exam_viol_' + userId + '_' + currentExam.id,
+    localStorage.setItem(mzViolKey(currentExam.id),
       JSON.stringify({ n: mzViolations, last: reason, at: new Date().toISOString() }));
   } catch (e) {}
   if (mzViolations >= MZ_MAX_VIOL) {
@@ -3616,7 +3629,12 @@ async function startExamMode(exam) {
     showToast('تم إلغاء فتح الامتحان', 'info');
     return;
   }
-  mzViolations = 0;
+  mzViolations = mzStoredViolations(exam.id);
+  if (mzViolations >= MZ_MAX_VIOL) {
+    showToast('🚫 المخالفات وصلت الحد — تسليم تلقائي', 'error');
+    autoSubmit('violations');
+    return;
+  }
   mzHiddenAt = 0;
   mzOrder = [];
   mzCur = 0;
@@ -3635,6 +3653,9 @@ async function startExamMode(exam) {
 
   startExamTimer();
   addPreventExitListeners();
+  if (mzViolations > 0) {
+    showToast('⚠️ عندك ' + mzViolations + ' مخالفة محفوظة من قبل — باقي ' + (MZ_MAX_VIOL - mzViolations) + ' وتسليم', 'warning');
+  }
   mzInstallGuards();
   mzEnterFullscreen();
 
@@ -4016,6 +4037,7 @@ async function doSubmit(reason = 'manual') {
       userName: userName,
       userGrade: exam.grade,
       password,
+      violations: mzViolations,
       answers: currentAnswers,
       submitted: true,
       submittedAt: new Date().toISOString(),
@@ -4096,6 +4118,7 @@ async function doSubmit(reason = 'manual') {
     mzExitFullscreen();
     try {
       localStorage.removeItem(mzStartKey(exam.id));
+      localStorage.removeItem(mzViolKey(exam.id));
       localStorage.removeItem('exam_left_' + userId + '_' + exam.id);
     } catch (e) {}
 
