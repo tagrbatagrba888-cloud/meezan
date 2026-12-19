@@ -1,6 +1,6 @@
 /* Shared fetch policy for the single messaging + offline service worker. */
 (() => {
-  const VERSION = 'meezan-v2-20261121';
+  const VERSION = 'meezan-v3-20261219';
   const SHELL = VERSION + '-shell';
   const DATA = VERSION + '-data';
   const BRAND = VERSION + '-brand';
@@ -8,6 +8,7 @@
   const local = path => new URL(path, BASE).href;
   // All entries exist in the shipped repository. Optional content is lazy-loaded.
   const REQUIRED = ['index.html', 'login.html', 'manifest.json', 'presence.js'];
+  const NET_TIMEOUT = 2500;
   const MAX_PAGES = 40;
   const MAX_DATA = 16;
   async function store(name, request, response, max) {
@@ -22,7 +23,12 @@
     event.waitUntil(caches.open(SHELL).then(cache => cache.addAll(REQUIRED.map(local))));
   });
   self.addEventListener('activate', event => {
-    event.waitUntil(caches.keys().then(names => Promise.all(names.filter(name => name.startsWith('meezan-') && name !== SHELL && name !== DATA && name !== BRAND).map(name => caches.delete(name)))));
+    event.waitUntil((async () => {
+      const names = await caches.keys();
+      await Promise.all(names.filter(name => name.startsWith('meezan-') && name !== SHELL && name !== DATA && name !== BRAND).map(name => caches.delete(name)));
+      // الصفحات المفتوحة تتحوّل للنسخة الجديدة من غير ما الطالب يعمل حاجة
+      try { await self.clients.claim(); } catch (e) {}
+    })());
   });
   self.addEventListener('fetch', event => {
     const request = event.request;
@@ -41,30 +47,30 @@
       await store(cacheName, request, response, isBrand ? 8 : isData ? MAX_DATA : MAX_PAGES);
       return response;
     }
-    let update;
     const responsePromise = (async () => {
       const cache = await caches.open(cacheName);
       const cached = await cache.match(request);
-      // Versioned branding is immutable; account pages still use the network policy below.
+      // Versioned branding is immutable.
       if (isBrand && cached) return cached;
       // JSON explicitly revalidated by the page must reach the network.
       if (isData && cached && request.cache !== 'no-cache' && request.cache !== 'reload') {
-        update = network();
+        network().catch(() => {});
         return cached;
       }
-      let timer;
-      update = network();
+      // Pages and code: when the network answers, its answer wins — a new deploy lands on the
+      // next load. The cache is only the fallback for offline or a slow connection.
       try {
-        if (!cached) return await update;
-        return await Promise.race([update, new Promise(resolve => {timer = setTimeout(() => resolve(cached), 4000);})]);
+        return await Promise.race([
+          network(),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('network-timeout')), NET_TIMEOUT))
+        ]);
       } catch (err) {
         if (cached) return cached;
         if (!isPage) return new Response('Offline', {status: 503});
         return new Response('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>غير متصل</title><body><h1>لا يوجد اتصال بالإنترنت</h1><p>افتح هذه الصفحة مرة أثناء الاتصال، ثم حاول مجدداً.</p><button onclick="location.reload()">إعادة المحاولة</button></body></html>', {status: 503, headers: {'Content-Type':'text/html; charset=utf-8'}});
-      } finally { clearTimeout(timer); }
+      }
     })();
     // Register the lifetime extension synchronously, before the first await.
     event.respondWith(responsePromise);
-    event.waitUntil(responsePromise.then(() => update).catch(() => {}));
   });
 })();
