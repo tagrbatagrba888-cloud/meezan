@@ -549,7 +549,7 @@ function lockOut(){const bd=document.body;if(bd.classList.contains('locked'))ret
   try{if(unsub)unsub();unsub=null;cur=null;mReset();fpClose()}catch(e){}try{if(call)endCall('ended')}catch(e){}incId=null;
   let n=5;$('blkN').textContent=n;lockIv=setInterval(()=>{n--;$('blkN').textContent=Math.max(n,0);if(n<=0){clearInterval(lockIv);location.replace('index.html')}},1000)}
 /* الدخول يتم فورًا لو مسموح؛ المنع لا يُقرّر إلا من رد السيرفر (حتى لا يتم إخراجك بالغلط من كاش قديم) */
-const gate=srv=>{if(!cfgOk)return;if(allowed()){const bd=document.body;if(!bd.classList.contains('locked')){bd.classList.remove('pend');clearInterval(lockIv)}}else if(srv)lockOut()};
+const gate=srv=>{if(!cfgOk)return;if(allowed()){const bd=document.body;bd.classList.remove('locked');bd.classList.remove('pend');clearInterval(lockIv);lockIv=null}else if(srv)lockOut()};
 if(cfgOk&&allowed())document.body.classList.remove('pend');
 /* كاش حديث بيقول ممنوع: نعرض كارت المنع فورًا بدل شاشة فاضية (الكاش القديم ما بيطردش حد) */
 try{if(cfgOk&&!allowed()&&cfg0&&cfg0._t&&(Date.now()-cfg0._t)<3600000)lockOut()}catch(e){}
@@ -576,8 +576,13 @@ function loadProfiles(ids){
     if(changed){rebuild();LS.set('rsl_prof',profiles);render();if(cur)head()}
   });
 }
-cfgWatch(db, 'settings/messaging',s=>{const srv=!s.metadata.fromCache;if(!srv&&cfg0&&allowedFromCache)return;
-  cfg=Object.assign({allowAll:false,overrides:{}},s.exists()?s.data():{});cfgOk=true;LS.set('rsl_cfg',Object.assign({},cfg,{_t:Date.now()}));render();gate(srv);restore()},e=>diag('إعدادات المراسلة',e));
+/* صلاحية المراسلة تُقرأ من السيرفر مع كل فتح — كاش الإعدادات العام (١٠ دقايق) مش صالح لصلاحية */
+const __MSG_DOC='https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents/settings/messaging?key=AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0';
+const __msgDec=v=>{if(!v||typeof v!=='object')return null;if(v.stringValue!==undefined)return v.stringValue;if(v.integerValue!==undefined)return Number(v.integerValue);if(v.doubleValue!==undefined)return v.doubleValue;if(v.booleanValue!==undefined)return v.booleanValue;if(v.nullValue!==undefined)return null;if(v.arrayValue)return (v.arrayValue.values||[]).map(__msgDec);if(v.mapValue){const o={},f=v.mapValue.fields||{};Object.keys(f).forEach(k=>{o[k]=__msgDec(f[k])});return o}return null};
+const __msgDecFields=f=>{const o={};Object.keys(f||{}).forEach(k=>{o[k]=__msgDec(f[k])});return o};
+fetch(__MSG_DOC,{cache:'no-store'}).then(r=>{if(r.status===404)return {fields:{}};if(!r.ok)throw new Error('settings read '+r.status);return r.json()})
+  .then(d=>{cfg=Object.assign({allowAll:false,overrides:{}},__msgDecFields(d.fields));cfgOk=true;LS.set('rsl_cfg',Object.assign({},cfg,{_t:Date.now()}));render();gate(true);restore()})
+  .catch(e=>diag('إعدادات المراسلة',e));
 
 const prevUpd={},dlSent={};let lastSg='';
 onSnapshot(query(collection(db,'chats'),where('members','array-contains',me)),s=>{
