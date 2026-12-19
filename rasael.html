@@ -803,7 +803,7 @@ function showMenu(mid,r,el){const m=msgCache[mid];if(!cur||!m||m.deletedAll)retu
       if(a==='all'&&await askYes('حذف الرسالة','ستُحذف عندك وعند الطرف الآخر.','حذف')){await updateDoc(mref,{deletedAll:true});drop(m)}
       if(a==='edit'){const n=await askText('تعديل الرسالة',m.text,'اكتب النص الجديد');if(n!==null&&n.trim()&&n.trim()!==m.text)await updateDoc(mref,{text:n.trim(),edited:true})}
     }catch(e){console.log('message action failed:',a,e&&e.message);toast('تعذّر تنفيذ العملية، حاول تاني')}
-  });
+  });}
 
 /* ===== رد / توجيه / رابط بث ===== */
 let RP=null;
