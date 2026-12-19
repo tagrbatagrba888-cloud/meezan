@@ -1,6 +1,6 @@
 /* Shared fetch policy for the single messaging + offline service worker. */
 (() => {
-  const VERSION = 'meezan-v3-20261219';
+  const VERSION = 'meezan-v4-20261219';
   const SHELL = VERSION + '-shell';
   const DATA = VERSION + '-data';
   const BRAND = VERSION + '-brand';
@@ -8,7 +8,8 @@
   const local = path => new URL(path, BASE).href;
   // All entries exist in the shipped repository. Optional content is lazy-loaded.
   const REQUIRED = ['index.html', 'login.html', 'manifest.json', 'presence.js'];
-  const NET_TIMEOUT = 2500;
+  const NET_TIMEOUT_PAGE = 6000;   // صفحة: نستنى الشبكة ٦ ثواني قبل ما نرجع للكاش
+  const NET_TIMEOUT_ASSET = 3000;  // ملف كود: ٣ ثواني كفاية
   const MAX_PAGES = 40;
   const MAX_DATA = 16;
   async function store(name, request, response, max) {
@@ -62,7 +63,7 @@
       try {
         return await Promise.race([
           network(),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('network-timeout')), NET_TIMEOUT))
+          new Promise((_, reject) => setTimeout(() => reject(new Error('network-timeout')), isPage ? NET_TIMEOUT_PAGE : NET_TIMEOUT_ASSET))
         ]);
       } catch (err) {
         if (cached) return cached;
