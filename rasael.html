@@ -245,7 +245,7 @@ body.chat-open .header,body.chat-open .wrap,body.chat-open .fab{visibility:hidde
 .callui.vid.conn .who .av{display:none}.callui.vid.conn .nm{font-size:18px}
 .ctl{position:absolute;bottom:calc(36px + env(safe-area-inset-bottom));display:flex;gap:14px;z-index:3}
 .cb{width:60px;height:60px;border-radius:50%;border:none;background:rgba(255,255,255,.18);color:#fff;font-size:21px;cursor:pointer;backdrop-filter:blur(6px)}
-.cb.off{background:#fff;color:#0B3D2E}.cb.end{background:#E74C3C}.cb.ok{background:#25A25A}
+.cb.off{background:#fff;color:#0B3D2E}.cb.end{background:var(--c-danger);color:var(--c-on-danger)}.cb.ok{background:var(--c-ok);color:var(--c-on-ok)}
 body.pend>*:not(script):not(#rslWait){display:none!important}
 body:not(.pend) #rslWait{display:none!important}
 #rslWait{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
@@ -264,7 +264,7 @@ body:not(.pend) #rslWait{display:none!important}
 body.locked>*:not(#block):not(script){display:none!important}
 #block{display:none;position:fixed;inset:0;z-index:2000;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:#000;color:#fff;padding:24px;gap:14px}
 body.locked #block{display:flex}
-#block .bi{font-size:84px;color:#E74C3C}
+#block .bi{font-size:84px;color:var(--c-danger)}
 #block .bt{font-size:28px;font-weight:900;line-height:1.6;max-width:520px}
 #block .bn{font-size:76px;font-weight:900;color:#C9A961;line-height:1}
 #block .bs{opacity:.7;font-weight:700}
@@ -280,7 +280,7 @@ body.locked #block{display:flex}
 .cb2.big{width:58px;height:58px;background:var(--primary);color:#fff;border:0;font-size:20px}[data-theme=dark] .cb2.big{color:var(--bg-page)}
 .cb2.off{color:var(--error)}
 .mtr{padding:10px 12px}.mtr.cur{border-color:var(--accent)}.s2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:14px}
-#diag{position:fixed;top:0;left:0;right:0;z-index:950;background:#C0392B;color:#fff;font-size:12px;font-weight:700;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;display:none;cursor:pointer;direction:rtl;line-height:1.7}
+#diag{position:fixed;top:0;left:0;right:0;z-index:950;background:var(--c-danger);color:var(--c-on-danger);font-size:12px;font-weight:700;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;display:none;cursor:pointer;direction:rtl;line-height:1.7}
 /* ===== إضافات الستايل المشتركة ===== */
 @keyframes sk{to{background-position:-200% 0}}
 @keyframes pop{from{transform:scale(.92);opacity:0}}
@@ -368,7 +368,7 @@ mark.hl{background:#ffe08a;color:#000;border-radius:3px;padding:0 1px}mark.hl.cu
 .cam{position:fixed;inset:0;z-index:650;background:#000;display:none;flex-direction:column;color:#fff}.cam.on{display:flex}.cam video{flex:1;min-height:0;width:100%;object-fit:cover}
 .cam .ctl{position:static;justify-content:space-around;align-items:center;padding:14px 0 calc(22px + env(safe-area-inset-bottom))}
 .cam .top{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between}
-.shut{width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.25);cursor:pointer;transition:.2s}.shut.v{background:#E74C3C}.shut.rec{border-radius:18px;transform:scale(.8)}
+.shut{width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.25);cursor:pointer;transition:.2s}.shut.v{background:var(--c-danger)}.shut.rec{border-radius:18px;transform:scale(.8)}
 .vp video{display:block;max-width:100%;max-height:76dvh;border-radius:12px;background:#000}
 .vc{display:flex;align-items:center;gap:8px;background:var(--bg-card);color:var(--text-main);border-radius:14px;padding:6px 10px;margin-top:8px}
 .vb{width:34px;height:34px;border-radius:50%;border:none;background:var(--primary);color:#fff;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}[data-theme=dark] .vb{color:var(--bg-page)}
@@ -418,6 +418,24 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 #fpR{position:absolute;right:0;bottom:0;width:38px;height:38px;z-index:3;cursor:nwse-resize;touch-action:none;display:flex;align-items:flex-end;justify-content:flex-end;padding:6px;color:#fff;font-size:15px;background:linear-gradient(135deg,transparent 50%,rgba(11,61,46,.85) 50%);border-bottom-right-radius:12px}
 #fp.full #fpR{display:none}
 #fp.mv #fpB::after,#fp.rs #fpB::after{content:'';position:absolute;inset:0;z-index:2}
+</style>
+<link rel="stylesheet" href="mizan.css">
+<style id="mz-unify">
+/* ===== توحيد الألوان على تصميم C (الرئيسية) — بتوصل متغيّرات الصفحة القديمة بمتغيّرات mizan.css ===== */
+:root{
+  --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
+  --accent:var(--c-ink); --accent-light:var(--c-ink2);
+  --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
+  --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
+}
+html[data-theme="dark"]{
+  --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
+  --accent:var(--c-ink); --accent-light:var(--c-ink2);
+  --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
+  --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
+}
 </style>
 </head>
 <body class="pend">
