@@ -1812,7 +1812,28 @@ html[data-theme="dark"]{
   --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
 }
 </style>
-<style>@media(max-width:380px){.filter-row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.filter-btn{justify-content:center;padding:10px 6px;font-size:12.5px}}</style></head>
+<style>@media(max-width:380px){.filter-row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.filter-btn{justify-content:center;padding:10px 6px;font-size:12.5px}}</style><style id="mz-exam-guard">
+.solve-body{ -webkit-user-select:none; user-select:none; }
+.solve-body textarea, .solve-body input{ -webkit-user-select:text; user-select:text; }
+.mz-qnav{ display:flex; align-items:center; justify-content:space-between; gap:10px; max-width:1100px; margin:0 auto; padding:0 20px 24px; }
+.mz-qnav-btn{ display:inline-flex; align-items:center; gap:6px; height:44px; padding:0 16px; border-radius:12px; border:1.5px solid var(--border); background:var(--bg-card); color:var(--text-main); font-family:'Cairo',sans-serif; font-size:13px; font-weight:800; cursor:pointer; }
+.mz-qnav-btn:disabled{ opacity:.45; cursor:not-allowed; }
+.mz-qnav-count{ font-size:12.5px; font-weight:800; color:var(--text-sub); }
+.mz-warn{ position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:99999; display:flex; align-items:center; gap:10px; background:#C0392B; color:#fff; padding:12px 14px; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.25); max-width:92vw; font-family:'Cairo',sans-serif; }
+.mz-warn i{ font-size:18px; }
+.mz-warn div{ display:flex; flex-direction:column; line-height:1.4; }
+.mz-warn b{ font-size:12.5px; }
+.mz-warn span{ font-size:11.5px; opacity:.95; }
+.mz-warn button{ background:none; border:none; color:#fff; font-size:20px; cursor:pointer; line-height:1; padding:0 4px; }
+.mz-modal{ position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; z-index:100000; padding:20px; }
+.mz-modal-box{ background:var(--bg-card); color:var(--text-main); border-radius:18px; padding:20px; max-width:380px; width:100%; font-family:'Cairo',sans-serif; }
+.mz-modal-box h3{ font-size:16px; font-weight:900; margin-bottom:8px; }
+.mz-modal-box p{ font-size:13px; line-height:1.7; color:var(--text-sub); margin-bottom:16px; }
+.mz-modal-actions{ display:flex; gap:10px; }
+.mz-btn{ flex:1; height:44px; border-radius:12px; border:1.5px solid var(--border); background:var(--bg-input); color:var(--text-main); font-family:'Cairo',sans-serif; font-weight:800; font-size:13px; cursor:pointer; }
+.mz-btn.primary{ background:var(--primary); color:#fff; border-color:var(--primary); }
+</style>
+</head>
 <body>
 
 <header class="topbar">
@@ -3313,6 +3334,218 @@ $('instrStartBtn').addEventListener('click', async () => {
 // ============================================================
 // 🎬 Solve Mode
 // ============================================================
+// ============================================================
+// 🛡️ مكافحة الغش
+// ============================================================
+let mzViolations = 0;
+let mzHiddenAt = 0;
+let mzFsWanted = false;
+let mzOrder = [];
+let mzCur = 0;
+let mzNavEl = null;
+let mzStartAt = null;
+let mzGuardsOn = false;
+
+const MZ_GRACE_MS = 3000;
+const MZ_MAX_VIOL = 3;
+
+function mzStartKey(id) { return 'exam_start_' + userId + '_' + id; }
+
+function mzHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+function mzRng(seed) {
+  return function () {
+    seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function mzShuffleIndexes(n, seedStr) {
+  const rnd = mzRng(mzHash(seedStr));
+  const a = [];
+  for (let i = 0; i < n; i++) a.push(i);
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+async function mzResolveStart(exam) {
+  const key = mzStartKey(exam.id);
+  let iso = null;
+  try { iso = localStorage.getItem(key); } catch (e) {}
+  if (iso && !isNaN(new Date(iso).getTime())) return new Date(iso);
+
+  const now = new Date();
+  try { localStorage.setItem(key, now.toISOString()); } catch (e) {}
+
+  try {
+    const ref = doc(db, 'exam_subs', 'all');
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      const items = snap.data().items || [];
+      const i = items.findIndex(s => s.examId === exam.id && s.userId === userId);
+      if (i !== -1) {
+        if (items[i].startedAt && !isNaN(new Date(items[i].startedAt).getTime())) {
+          try { localStorage.setItem(key, items[i].startedAt); } catch (e) {}
+          return new Date(items[i].startedAt);
+        }
+        items[i].startedAt = now.toISOString();
+        items[i].started = true;
+        await setDoc(ref, { items, updatedAt: serverTimestamp() });
+      }
+    }
+  } catch (e) {}
+  return now;
+}
+
+function mzConfirmTakeover() {
+  return new Promise(resolve => {
+    const w = document.createElement('div');
+    w.className = 'mz-modal';
+    w.innerHTML = '<div class="mz-modal-box"><h3>الامتحان مفتوح على جهاز آخر</h3>'
+      + '<p>الامتحان ده مفتوح دلوقتي على جهاز تاني. لو كملت هنا، لازم تقفل الجهاز التاني.</p>'
+      + '<div class="mz-modal-actions"><button type="button" class="mz-btn" data-mz="no">إلغاء</button>'
+      + '<button type="button" class="mz-btn primary" data-mz="yes">أكمل هنا</button></div></div>';
+    w.addEventListener('click', ev => {
+      const a = ev.target.closest('[data-mz]');
+      if (!a) return;
+      const yes = a.dataset.mz === 'yes';
+      w.remove();
+      resolve(yes);
+    });
+    document.body.appendChild(w);
+  });
+}
+
+async function mzAcquireLock(exam) {
+  try {
+    const ref = doc(db, 'exam_locks', exam.id + '_' + userId);
+    const snap = await getDoc(ref);
+    const mine = Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    if (snap.exists()) {
+      const d = snap.data() || {};
+      const age = Date.now() - new Date(d.at || 0).getTime();
+      const limit = getDurationMs(exam.durationValue, exam.durationUnit) + 15 * 60000;
+      if (d.sessionId && d.sessionId !== mine && age < limit) {
+        const ok = await mzConfirmTakeover();
+        if (!ok) return false;
+      }
+    }
+    await setDoc(ref, { sessionId: mine, at: new Date().toISOString(), examId: exam.id, userId: userId }, { merge: true });
+    return true;
+  } catch (e) {
+    return true;
+  }
+}
+
+function mzWarn(label, n) {
+  let w = document.getElementById('mzWarn');
+  if (!w) {
+    w = document.createElement('div');
+    w.id = 'mzWarn';
+    w.className = 'mz-warn';
+    document.body.appendChild(w);
+  }
+  w.innerHTML = '<i class="fas fa-triangle-exclamation"></i>'
+    + '<div><b>مخالفة ' + n + ' من ' + MZ_MAX_VIOL + '</b><span>' + label + '</span></div>'
+    + '<button type="button" aria-label="إغلاق">&times;</button>';
+  w.querySelector('button').addEventListener('click', () => w.remove());
+  setTimeout(() => { if (w && w.isConnected) w.remove(); }, 8000);
+}
+
+function mzViolation(reason) {
+  if (!currentExam || isSubmitting) return;
+  mzViolations++;
+  const label = reason === 'fullscreen' ? 'الخروج من وضع ملء الشاشة' : 'الخروج من صفحة الامتحان';
+  try {
+    localStorage.setItem('exam_viol_' + userId + '_' + currentExam.id,
+      JSON.stringify({ n: mzViolations, last: reason, at: new Date().toISOString() }));
+  } catch (e) {}
+  if (mzViolations >= MZ_MAX_VIOL) {
+    showToast('🚫 ثلاث مخالفات — تسليم تلقائي', 'error');
+    autoSubmit('violations');
+    return;
+  }
+  mzWarn(label, mzViolations);
+}
+
+function mzEnterFullscreen() {
+  const el = document.documentElement;
+  const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!fn) return;
+  try {
+    const p = fn.call(el);
+    if (p && p.catch) p.catch(() => {});
+    mzFsWanted = true;
+  } catch (e) {}
+}
+
+function mzExitFullscreen() {
+  mzFsWanted = false;
+  try {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      const fn = document.exitFullscreen || document.webkitExitFullscreen;
+      if (fn) fn.call(document);
+    }
+  } catch (e) {}
+}
+
+function mzOnFsChange() {
+  const fs = document.fullscreenElement || document.webkitFullscreenElement;
+  if (!fs && mzFsWanted && currentExam && !isSubmitting) {
+    mzFsWanted = false;
+    mzViolation('fullscreen');
+  }
+}
+
+function mzInstallGuards() {
+  if (mzGuardsOn) return;
+  mzGuardsOn = true;
+  const block = ev => {
+    if (!currentExam || isSubmitting) return;
+    ev.preventDefault();
+    return false;
+  };
+  ['copy', 'cut', 'paste', 'contextmenu', 'dragstart'].forEach(t => document.addEventListener(t, block, true));
+  document.addEventListener('selectstart', ev => {
+    if (!currentExam || isSubmitting) return;
+    const t = ev.target;
+    if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')) return;
+    ev.preventDefault();
+  }, true);
+  document.addEventListener('fullscreenchange', mzOnFsChange);
+  document.addEventListener('webkitfullscreenchange', mzOnFsChange);
+}
+
+function mzRenderNav(total) {
+  if (!mzNavEl || !mzNavEl.isConnected) {
+    mzNavEl = document.createElement('div');
+    mzNavEl.className = 'mz-qnav';
+    mzNavEl.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-mz]');
+      if (!b || b.disabled) return;
+      if (b.dataset.mz === 'prev' && mzCur > 0) mzCur--;
+      if (b.dataset.mz === 'next' && mzCur < mzOrder.length - 1) mzCur++;
+      renderSolveQuestions();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    const body = $('solveBody');
+    body.parentNode.insertBefore(mzNavEl, body.nextSibling);
+  }
+  mzNavEl.innerHTML =
+    '<button type="button" class="mz-qnav-btn" data-mz="prev"' + (mzCur === 0 ? ' disabled' : '') + '><i class="fas fa-chevron-right"></i> السابق</button>' +
+    '<span class="mz-qnav-count">سؤال ' + (mzCur + 1) + ' من ' + total + '</span>' +
+    '<button type="button" class="mz-qnav-btn" data-mz="next"' + (mzCur >= total - 1 ? ' disabled' : '') + '><i class="fas fa-chevron-left"></i> التالي</button>';
+}
+
 async function startExamMode(exam) {
   currentExam = exam;
   currentAnswers = {};
@@ -3320,7 +3553,23 @@ async function startExamMode(exam) {
   hasWarned1Min = false;
 
   const durationMs = getDurationMs(exam.durationValue, exam.durationUnit);
-  examEndAt = new Date(Date.now() + durationMs);
+  const mzStartedAt = await mzResolveStart(exam);
+  mzStartAt = mzStartedAt;
+  examEndAt = new Date(mzStartedAt.getTime() + durationMs);
+  if (examEndAt.getTime() <= Date.now()) {
+    showToast('⏰ انتهى وقت هذا الامتحان — جاري التسليم', 'warning');
+    autoSubmit('timeout');
+    return;
+  }
+  const mzLockOk = await mzAcquireLock(exam);
+  if (!mzLockOk) {
+    showToast('تم إلغاء فتح الامتحان', 'info');
+    return;
+  }
+  mzViolations = 0;
+  mzHiddenAt = 0;
+  mzOrder = [];
+  mzCur = 0;
 
   $('solveTitle').textContent = exam.name;
   $('solveSubtitle').textContent = `#${exam.id} · ${(exam.questions || []).length} سؤال`;
@@ -3336,6 +3585,8 @@ async function startExamMode(exam) {
 
   startExamTimer();
   addPreventExitListeners();
+  mzInstallGuards();
+  mzEnterFullscreen();
 
   if (exam.passwordType === 'random') {
     try {
@@ -3356,11 +3607,17 @@ async function startExamMode(exam) {
 
 function renderSolveQuestions() {
   const body = $('solveBody');
+  const qs = (currentExam && currentExam.questions) || [];
+  if (!mzOrder.length || mzOrder.length !== qs.length) {
+    mzOrder = mzShuffleIndexes(qs.length, userId + ':' + currentExam.id + ':' + (mzStartAt ? mzStartAt.toISOString() : ''));
+    mzCur = 0;
+  }
+  if (mzCur >= qs.length) mzCur = qs.length - 1;
+  if (mzCur < 0) mzCur = 0;
   body.innerHTML = '';
-
-  (currentExam.questions || []).forEach((q, idx) => {
-    body.appendChild(createSolveQuestionCard(q, idx));
-  });
+  const qIdx = mzOrder[mzCur];
+  if (qs[qIdx]) body.appendChild(createSolveQuestionCard(qs[qIdx], mzCur));
+  mzRenderNav(qs.length);
 }
 
 function createSolveQuestionCard(q, idx) {
@@ -3569,17 +3826,22 @@ function playAlertSound() {
 // ============================================================
 function handleBeforeUnload(e) {
   if (!isSubmitting && currentExam) {
-    autoSubmit('exit');
+    try { localStorage.setItem('exam_left_' + userId + '_' + currentExam.id, new Date().toISOString()); } catch (er) {}
     e.preventDefault();
-    e.returnValue = 'سيتم تسليم الامتحان تلقائياً إذا خرجت';
+    e.returnValue = 'لو خرجت الآن تُحسب مخالفة، وثلاث مخالفات تسلّم الامتحان تلقائياً';
     return e.returnValue;
   }
 }
 
 function handleVisibilityChange() {
-  if (document.hidden && currentExam && !isSubmitting) {
-    showToast('⚠️ تحذير: الخروج من الامتحان يؤدي لتسليم تلقائي!', 'warning');
+  if (!currentExam || isSubmitting) return;
+  if (document.hidden) {
+    if (!mzHiddenAt) mzHiddenAt = Date.now();
+    return;
   }
+  const away = mzHiddenAt ? Date.now() - mzHiddenAt : 0;
+  mzHiddenAt = 0;
+  if (away >= MZ_GRACE_MS) mzViolation('leave');
 }
 
 function handlePopState(e) {
@@ -3633,7 +3895,8 @@ async function autoSubmit(reason) {
 
   const reasonMessages = {
     'timeout': '⏰ انتهى الوقت! جاري التسليم تلقائياً...',
-    'exit': '⚠️ تم اكتشاف خروج — جاري التسليم تلقائياً...'
+    'exit': '⚠️ تم اكتشاف خروج — جاري التسليم تلقائياً...',
+    'violations': '🚫 ثلاث مخالفات — جاري تسليم الامتحان تلقائياً...'
   };
 
   showToast(reasonMessages[reason] || 'جاري التسليم...', 'warning');
@@ -3780,6 +4043,11 @@ async function doSubmit(reason = 'manual') {
     if (examTimerInterval) clearInterval(examTimerInterval);
     examTimerInterval = null;
     examEndAt = null;
+    mzExitFullscreen();
+    try {
+      localStorage.removeItem(mzStartKey(exam.id));
+      localStorage.removeItem('exam_left_' + userId + '_' + exam.id);
+    } catch (e) {}
 
     removePreventExitListeners();
 
