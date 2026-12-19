@@ -648,7 +648,7 @@
 
   .hw-result-box.hidden-result {
     background: rgba(149, 165, 166, 0.1);
-    border: 2px solid #95A5A6;
+    border: 2px solid var(--c-line);
     color: #7F8C8D;
   }
 
@@ -755,15 +755,15 @@
   }
 
   .btn-action.info {
-    background: linear-gradient(135deg, #2980B9, #3498DB);
-    color: #fff;
+    background: var(--c-info);
+    color: var(--c-on-info);
   }
 
   .btn-action.info:hover { transform: translateY(-2px); }
 
   .btn-action.warning {
-    background: linear-gradient(135deg, #E67E22, #F39C12);
-    color: #fff;
+    background: var(--c-warn);
+    color: var(--c-on-warn);
   }
 
   .btn-action.warning:hover { transform: translateY(-2px); }
@@ -864,8 +864,8 @@
     width: 90px;
     height: 90px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--warning), #F39C12);
-    color: #fff;
+    background: var(--c-warn);
+    color: var(--c-on-warn);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -921,8 +921,8 @@
     width: 90px;
     height: 90px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--success), #2ECC71);
-    color: #fff;
+    background: var(--c-ok);
+    color: var(--c-on-ok);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1356,11 +1356,11 @@
     animation: pulseIcon 2s ease-in-out infinite;
   }
 
-  .result-icon.passed { background: linear-gradient(135deg, #1E7A5A, #2ECC71); }
-  .result-icon.failed { background: linear-gradient(135deg, #C0392B, #E74C3C); }
-  .result-icon.pending { background: linear-gradient(135deg, #E67E22, #F39C12); }
-  .result-icon.blocked { background: linear-gradient(135deg, #C0392B, #E74C3C); }
-  .result-icon.closed { background: linear-gradient(135deg, #E67E22, #F39C12); }
+  .result-icon.passed { background: var(--c-ok); }
+  .result-icon.failed { background: var(--c-danger); }
+  .result-icon.pending { background: var(--c-warn); }
+  .result-icon.blocked { background: var(--c-danger); }
+  .result-icon.closed { background: var(--c-warn); }
 
   .result-title {
     font-size: 26px;
@@ -1619,7 +1619,7 @@
   }
 
   .drawer-btn.logout-btn .drawer-btn-icon {
-    background: linear-gradient(135deg, #C0392B, #E74C3C);
+    background: var(--c-danger);
   }
 
   .drawer-btn.logout-btn:hover {
@@ -1686,12 +1686,14 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
   --accent:var(--c-ink); --accent-light:var(--c-ink2);
   --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
   --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
 }
 html[data-theme="dark"]{
   --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
   --accent:var(--c-ink); --accent-light:var(--c-ink2);
   --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
   --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
 }
 </style>
 </head>
@@ -2239,10 +2241,10 @@ function showConfirm(options = {}) {
 
     const iconEl = $('confirmIcon');
     iconEl.className = 'modal-header-icon';
-    if (iconType === 'danger') iconEl.style.background = 'linear-gradient(135deg, #C0392B, #E74C3C)';
-    else if (iconType === 'warning') iconEl.style.background = 'linear-gradient(135deg, #E67E22, #F39C12)';
-    else if (iconType === 'success') iconEl.style.background = 'linear-gradient(135deg, #1E7A5A, #2ECC71)';
-    else iconEl.style.background = 'linear-gradient(135deg, var(--primary), var(--primary-lighter))';
+    if (iconType === 'danger') { iconEl.style.background = 'var(--c-danger)'; iconEl.style.color = 'var(--c-on-danger)'; }
+    else if (iconType === 'warning') { iconEl.style.background = 'var(--c-warn)'; iconEl.style.color = 'var(--c-on-warn)'; }
+    else if (iconType === 'success') { iconEl.style.background = 'var(--c-ok)'; iconEl.style.color = 'var(--c-on-ok)'; }
+    else { iconEl.style.background = 'var(--c-strong)'; iconEl.style.color = 'var(--c-onstrong)'; }
 
     iconEl.innerHTML = `<i class="fas ${icon}"></i>`;
     $('confirmTitle').textContent = title;
@@ -2709,7 +2711,7 @@ function createHomeworkCard(hw) {
     `;
   } else if (status === 'opened') {
     actionsHTML = `
-      <button class="btn-action primary" data-action="start" style="background: linear-gradient(135deg, #2980B9, #3498DB); box-shadow: 0 6px 18px rgba(41, 128, 185, 0.4);">
+      <button class="btn-action primary" data-action="start" style="background: var(--c-info); box-shadow: 0 6px 18px rgba(41, 128, 185, 0.4);">
         <i class="fas fa-bolt"></i>
         <span>${hasDraft ? 'تكملة الحل (مفتوح لك)' : 'ابدأ الآن (مفتوح لك)'}</span>
       </button>
