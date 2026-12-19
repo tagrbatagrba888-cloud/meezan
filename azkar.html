@@ -304,7 +304,7 @@ cfgWatch(db, 'settings/azkar',s=>{
   CFG={...CFG,...v};try{localStorage.setItem('az_cfg',JSON.stringify(CFG))}catch(e){}
   syncSecs();
   if(v.dataVersion!==old){Object.keys(MEM).forEach(k=>delete MEM[k])}
-  renderHome();if(CUR&&!SECS[CUR]){$('rx').onclick();return}if(CUR&&v.dataVersion!==old)openSec(CUR,null,true)},()=>{});
+  setTimeout(()=>{renderHome();if(CUR&&!SECS[CUR]){$('rx').onclick();return}if(CUR&&v.dataVersion!==old)openSec(CUR,null,true)},0)},()=>{});
 
 // ===== الصفحة الرئيسية =====
 const cairoH=()=>+new Intl.DateTimeFormat('en-GB',{hour:'numeric',hour12:false,timeZone:'Africa/Cairo'}).format(new Date())%24;
