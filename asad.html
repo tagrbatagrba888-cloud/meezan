@@ -98,6 +98,7 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase
 import {getFirestore,collection,doc,setDoc,getDoc,getDocs,query,where,limit,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const db=getFirestore(initializeApp({apiKey:"AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",authDomain:"qanon-c716d.firebaseapp.com",projectId:"qanon-c716d",storageBucket:"qanon-c716d.firebasestorage.app",messagingSenderId:"757756130875",appId:"1:757756130875:web:63c53534c6843e2a29ce1e"}));
 if(sessionStorage.getItem('meezan_logged_in')!=='true')location.replace('login.html');
+$('#st').innerHTML='<div class="c"><div class="lion">⏳</div><p class="sub">جارٍ التحميل…</p></div>';
 const uid=sessionStorage.getItem('meezan_user_id')||'',role=sessionStorage.getItem('meezan_role')||'student';let me={};try{me=JSON.parse(sessionStorage.getItem('meezan_user_data')||'{}')||{}}catch(e){}
 const uname=me.fullName||me.name||me.username||sessionStorage.getItem('meezan_username')||'لاعب';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),sleep=ms=>new Promise(r=>setTimeout(r,ms)),r2=n=>Math.round(n*100)/100;
