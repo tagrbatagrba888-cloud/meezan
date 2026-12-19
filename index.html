@@ -3551,12 +3551,30 @@ function applyButtons(items) {
   renderDrawerButtons();
   try { window.__cHomeButtons && window.__cHomeButtons(allCurrentButtons); } catch (e) {}
 }
-cfgWatch(db, 'settings/messaging', (snap) => {
-  __msgCfg = Object.assign({ allowAll: false, overrides: {} }, snap.exists() ? snap.data() : {});
+/* صلاحية المراسلة تُقرأ من السيرفر مع كل فتح — كاش الإعدادات العام (١٠ دقايق) مش صالح لصلاحية */
+const __MSG_DOC = 'https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents/settings/messaging?key=' + firebaseConfig.apiKey;
+const __msgDec = (v) => {
+  if (!v || typeof v !== 'object') return null;
+  if (v.stringValue !== undefined) return v.stringValue;
+  if (v.integerValue !== undefined) return Number(v.integerValue);
+  if (v.doubleValue !== undefined) return v.doubleValue;
+  if (v.booleanValue !== undefined) return v.booleanValue;
+  if (v.nullValue !== undefined) return null;
+  if (v.arrayValue) return (v.arrayValue.values || []).map(__msgDec);
+  if (v.mapValue) { const o = {}; const f = v.mapValue.fields || {}; Object.keys(f).forEach((k) => { o[k] = __msgDec(f[k]); }); return o; }
+  return null;
+};
+const __msgDecFields = (f) => { const o = {}; Object.keys(f || {}).forEach((k) => { o[k] = __msgDec(f[k]); }); return o; };
+function __msgApply(cfg) {
+  __msgCfg = Object.assign({ allowAll: false, overrides: {} }, cfg || {});
   try { localStorage.setItem('rsl_cfg', JSON.stringify(Object.assign({}, __msgCfg, { _t: Date.now() }))); } catch (e) {}
   applyButtons(__rawBtns);
   try { window.__cHomeRefresh && window.__cHomeRefresh(); } catch (e) {}
-}, () => {});
+}
+fetch(__MSG_DOC, { cache: 'no-store' })
+  .then((r) => { if (r.status === 404) return { fields: {} }; if (!r.ok) throw new Error('msg settings ' + r.status); return r.json(); })
+  .then((d) => { __msgApply(__msgDecFields(d.fields)); })
+  .catch(() => {});
 
 // ============================================================
 // 🚫 شاشة الحظر
@@ -4944,11 +4962,11 @@ if ('serviceWorker' in navigator) {
 
   const isMsgUrl = (u) => /(^|\/)rasael[\w\-]*(\.html)?([?#]|$)/i.test(String(u || '').trim());
 
-  /* صلاحية الرسائل: نفس قاعدة settings/messaging — لو الإعداد لسه ما وصلش ما نخفيش حاجة من نفسنا */
+  /* صلاحية الرسائل: نفس قاعدة settings/messaging — والمغلق هو الأصل لحد ما الإعداد يوصل */
   function msgAllowed() {
     let c = null;
     try { c = JSON.parse(localStorage.getItem('rsl_cfg') || 'null'); } catch (e) {}
-    if (!c) return true;
+    if (!c) return false;
     const me = sessionStorage.getItem('meezan_user_id') || '';
     const ov = c.overrides || {};
     return (me in ov) ? !!ov[me] : !!c.allowAll;
