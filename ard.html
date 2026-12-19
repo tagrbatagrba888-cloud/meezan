@@ -388,6 +388,24 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 if(S.getItem('meezan_logged_in')==='true'){var o={};KS.forEach(function(k){var v=S.getItem(k);if(v!==null)o[k]=v;});localStorage.setItem(K,JSON.stringify(o));}
 else{var r=JSON.parse(localStorage.getItem(K)||'null');if(r&&r.meezan_logged_in==='true'&&r.meezan_user_id){KS.forEach(function(k){if(r[k]!=null)S.setItem(k,r[k]);});}}}catch(e){}})();
 </script>
+<link rel="stylesheet" href="mizan.css">
+<style id="mz-unify">
+/* ===== توحيد الألوان على تصميم C (الرئيسية) — بتوصل متغيّرات الصفحة القديمة بمتغيّرات mizan.css ===== */
+:root{
+  --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
+  --accent:var(--c-ink); --accent-light:var(--c-ink2);
+  --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
+  --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
+}
+html[data-theme="dark"]{
+  --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
+  --accent:var(--c-ink); --accent-light:var(--c-ink2);
+  --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
+  --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
+}
+</style>
 </head>
 <body>
 
@@ -438,7 +456,7 @@ const CMAP = Object.fromEntries(CATS.map(c => [c.id, c]));
 const REACTIONS = [{id:'like',emoji:'👍',label:'أعجبني'},{id:'love',emoji:'❤️',label:'أحببته'},{id:'haha',emoji:'😂',label:'أضحكني'},{id:'wow',emoji:'😮',label:'واو'},{id:'sad',emoji:'😢',label:'أحزنني'},{id:'angry',emoji:'😡',label:'أغضبني'}];
 const RMAP = Object.fromEntries(REACTIONS.map(r => [r.id, r]));
 const REASONS = {spam:'محتوى مزعج أو ترويجي',abuse:'تحرش أو إساءة',hate:'خطاب كراهية',violence:'عنف أو تهديد',nudity:'محتوى غير لائق',fake:'معلومات مضللة',copyright:'انتهاك حقوق الملكية',other:'سبب آخر'};
-const BGS = ['linear-gradient(135deg,#0B3D2E,#1E7A5A)','linear-gradient(135deg,#C9A961,#8a6d1f)','linear-gradient(135deg,#1e3c72,#2a5298)','linear-gradient(135deg,#6a11cb,#2575fc)','linear-gradient(135deg,#c31432,#240b36)','linear-gradient(135deg,#f12711,#f5af19)','linear-gradient(135deg,#134e5e,#71b280)'];
+const BGS = ['var(--c-ok)','linear-gradient(135deg,#C9A961,#8a6d1f)','linear-gradient(135deg,#1e3c72,#2a5298)','linear-gradient(135deg,#6a11cb,#2575fc)','linear-gradient(135deg,#c31432,#240b36)','linear-gradient(135deg,#f12711,#f5af19)','linear-gradient(135deg,#134e5e,#71b280)'];
 const CTAS = ['اعرف المزيد','سجّل الآن','تسوّق الآن','تواصل معنا','شاهد المزيد','حمّل الآن','احجز الآن'];
 const EMOJIS = ['😀','😂','😍','🥰','😎','🤩','🤔','👏','🙏','💪','🔥','✨','🎉','📚','🎓','💡','✅','⭐','❤️','👍'];
 const VCATS = ['طالب','معلم','مؤسسة أو جهة','صانع محتوى','شخصية عامة'];
