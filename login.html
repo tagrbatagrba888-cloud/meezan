@@ -4497,7 +4497,8 @@ if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams
       [sd, sm, sy].forEach(function (s) { if (s.__lgBtn) s.__lgBtn.disabled = !!bd.disabled; });
     };
     new MutationObserver(pull).observe(bd, { attributes: true, attributeFilter: ['disabled'] });
-    setInterval(pull, 600);
+    bd.addEventListener('input', pull);
+    bd.addEventListener('change', pull);
     pull();
   }
 })();
