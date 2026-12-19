@@ -424,8 +424,8 @@
   }
 
   .btn-transfer.cancel {
-    background: linear-gradient(135deg, var(--error), #E74C3C);
-    color: #fff;
+    background: var(--c-danger);
+    color: var(--c-on-danger);
   }
 
   .btn-transfer i { font-size: 13px; }
@@ -521,7 +521,7 @@
   }
 
   .msg.bot .msg-avatar {
-    background: linear-gradient(135deg, var(--info), #5DADE2);
+    background: var(--c-info);
   }
 
   .msg-avatar img {
@@ -702,8 +702,8 @@
   }
 
   .action-btn-chat.danger:hover:not(:disabled) {
-    background: linear-gradient(135deg, var(--error), #E74C3C);
-    color: #fff;
+    background: var(--c-danger);
+    color: var(--c-on-danger);
     border-color: var(--error);
   }
 
@@ -1354,6 +1354,24 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:var(--border,var(--bd,rgba(140,150,145,.5)));border-radius:8px;border:2px solid var(--bg-page,var(--bg,transparent))}
+</style>
+<link rel="stylesheet" href="mizan.css">
+<style id="mz-unify">
+/* ===== توحيد الألوان على تصميم C (الرئيسية) — بتوصل متغيّرات الصفحة القديمة بمتغيّرات mizan.css ===== */
+:root{
+  --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
+  --accent:var(--c-ink); --accent-light:var(--c-ink2);
+  --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
+  --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
+}
+html[data-theme="dark"]{
+  --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
+  --accent:var(--c-ink); --accent-light:var(--c-ink2);
+  --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
+  --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
+}
 </style>
 </head>
 <body>
@@ -4275,7 +4293,7 @@ function handleUserRemoved() {
   overlay.style.cssText = `position:fixed;inset:0;background:rgba(0,0,0,0.95);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;z-index:999999;padding:20px;`;
   overlay.innerHTML = `
     <div style="background:var(--bg-card);border-radius:22px;padding:40px 30px;max-width:480px;text-align:center;border-top:8px solid var(--error);">
-      <div style="width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,#C0392B,#E74C3C);color:#fff;display:flex;align-items:center;justify-content:center;font-size:40px;margin:0 auto 20px;">
+      <div style="width:90px;height:90px;border-radius:50%;background:var(--c-danger);color: var(--c-on-danger);display:flex;align-items:center;justify-content:center;font-size:40px;margin:0 auto 20px;">
         <i class="fas fa-user-slash"></i>
       </div>
       <h2 style="font-size:22px;font-weight:900;color:var(--error);margin-bottom:12px;">تم حذف حسابك</h2>
@@ -4294,7 +4312,7 @@ function handleUserDisabled(user) {
   const reason = user.disableReason || 'غير محدد';
   overlay.innerHTML = `
     <div style="background:var(--bg-card);border-radius:22px;padding:40px 30px;max-width:480px;text-align:center;border-top:8px solid var(--error);">
-      <div style="width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,#C0392B,#E74C3C);color:#fff;display:flex;align-items:center;justify-content:center;font-size:40px;margin:0 auto 20px;">
+      <div style="width:90px;height:90px;border-radius:50%;background:var(--c-danger);color: var(--c-on-danger);display:flex;align-items:center;justify-content:center;font-size:40px;margin:0 auto 20px;">
         <i class="fas fa-ban"></i>
       </div>
       <h2 style="font-size:22px;font-weight:900;color:var(--error);margin-bottom:12px;">حسابك معطّل حالياً</h2>
