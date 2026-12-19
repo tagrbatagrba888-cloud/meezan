@@ -2040,7 +2040,7 @@ function __addrCombo(cfg) {
 
   return {
     el: wrap,
-    get value() { return __cleanName(input.value); },
+    get value() { const live = wrap.querySelector('input'); return __cleanName((live || input).value); },
     set(v) { input.value = v || ''; last = __arNorm(input.value); updateTag(); },
     setDisabled(b) { input.disabled = !!b; if (b) wrap.classList.remove('open'); },
     refresh() { updateTag(); if (wrap.classList.contains('open')) render(); },
@@ -2256,7 +2256,7 @@ function buildCopyright(data) {
 let toastTimeout;
 function showToast(text, type = 'success', duration) {
   const toast = $('toast');
-  if (duration == null) duration = type === 'error' ? 5000 : 3500;
+  if (duration == null) duration = type === 'error' ? 8000 : 3500;
   const icon = $('toastIcon');
   $('toastText').textContent = text;
   toast.className = 'toast show ' + type;
@@ -3291,9 +3291,24 @@ $('registerForm').addEventListener('submit', async (e) => {
   const regGenderEl = document.querySelector('input[name="regGender"]:checked');
   if (!regGenderEl) return showError('الرجاء تحديد النوع (ذكر أو أنثى)');
   const regGender = regGenderEl.value;
-  const regAddrErr = regAddr.validate();
+  /* العنوان: نقرأه من الصفحة نفسها اللي الطالب بيملاها، مش من نسخة ممكن تكون مش متزامنة */
+  const addrDom = (function () {
+    const m = $('regAddressMount');
+    if (!m) return { governorate: '', center: '', village: '', addressDetails: '' };
+    const ins = Array.prototype.slice.call(m.querySelectorAll('input')).map(function (i) { return String(i.value || '').trim(); });
+    const ta = m.querySelector('textarea');
+    return { governorate: ins[0] || '', center: ins[1] || '', village: ins[2] || '', addressDetails: ta ? String(ta.value || '').trim() : '' };
+  })();
+  const regAddrErr = !addrDom.governorate ? 'الرجاء اختيار المحافظة أو كتابتها'
+    : addrDom.governorate.length < 2 ? 'اسم المحافظة قصير جداً'
+    : !addrDom.center ? 'الرجاء اختيار المركز أو كتابته'
+    : addrDom.center.length < 2 ? 'اسم المركز قصير جداً'
+    : !addrDom.village ? 'الرجاء اختيار القرية أو كتابتها'
+    : addrDom.village.length < 2 ? 'اسم القرية قصير جداً'
+    : !addrDom.addressDetails ? 'الرجاء كتابة العنوان تفصيلياً'
+    : addrDom.addressDetails.length < 5 ? 'العنوان التفصيلي قصير جداً (5 أحرف على الأقل)' : '';
   if (regAddrErr) return showError(regAddrErr);
-  const regAddrVal = regAddr.getValue();
+  const regAddrVal = addrDom;
   if (!checkTerms()) return;
 
   const btn = $('registerBtn');
@@ -4250,11 +4265,11 @@ if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams
   }
   function checkAddr() {
     var mount = $('regAddressMount'); if (!mount) return true;
-    var sels = mount.querySelectorAll('select');
-    var empty = false;
-    sels.forEach(function (s) { if (s.offsetParent !== null && !String(s.value || '').trim()) empty = true; });
-    msg('msgRegAddr', empty ? 'اختار المحافظة والمركز والقرية' : '');
-    return !empty;
+    var ins = Array.prototype.slice.call(mount.querySelectorAll('input'));
+    var ta = mount.querySelector('textarea');
+    var missing = ins.some(function (i) { return !String(i.value || '').trim(); }) || !ta || !String(ta.value || '').trim();
+    msg('msgRegAddr', missing ? 'اكمل المحافظة والمركز والقرية والعنوان التفصيلي' : '');
+    return !missing;
   }
 
   function validStep(n) {
@@ -4274,8 +4289,8 @@ if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams
     if (s4) {
       var parts = [];
       var mount = $('regAddressMount');
-      if (mount) mount.querySelectorAll('select').forEach(function (s) {
-        if (s.selectedIndex > 0 && s.offsetParent !== null) parts.push(s.options[s.selectedIndex].text);
+      if (mount) mount.querySelectorAll('input').forEach(function (i) {
+        var v = String(i.value || '').trim(); if (v) parts.push(v);
       });
       s4.textContent = parts.length ? parts.join(' · ') : '—';
     }
