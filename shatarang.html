@@ -171,7 +171,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg-page);color:var(--text-m
 .xmc .bt{display:flex;gap:8px}.xmc .bt button{flex:1}
 @keyframes xfd{from{opacity:0}}
 /* ===== الخصم خرج ===== */
-.xlb{display:none;align-items:center;gap:10px;background:linear-gradient(135deg,#C0392B,#E74C3C);color:#fff;border-radius:14px;padding:10px 14px;margin-bottom:10px;font-weight:800;font-size:13.5px;line-height:1.7;box-shadow:0 4px 14px var(--shadow)}
+.xlb{display:none;align-items:center;gap:10px;background:var(--c-danger);color: var(--c-on-danger);border-radius:14px;padding:10px 14px;margin-bottom:10px;font-weight:800;font-size:13.5px;line-height:1.7;box-shadow:0 4px 14px var(--shadow)}
 .xlb span{flex:1}.xlb b{font-size:18px;direction:ltr;background:rgba(255,255,255,.2);padding:2px 10px;border-radius:10px}
 /* ===== مراجعة المباراة ===== */
 .rn{margin:12px 0}
@@ -227,8 +227,8 @@ body #board .xq.chk{animation:xchk 1s ease-in-out infinite;box-shadow:inset 0 0 
 body #pm{position:fixed!important;inset:0!important;z-index:9000!important;background:rgba(5,15,11,.6)!important;align-items:center!important;justify-content:center!important;gap:12px!important;padding:20px!important}
 body #pm button{width:72px!important;height:72px!important;font-size:46px!important;line-height:1;border-radius:16px!important;border:2px solid var(--accent)!important;background:var(--bg-card)!important;color:#111!important;cursor:pointer}
 body #pm button.w{color:#fff!important;background:#4a4a4a!important;text-shadow:0 0 3px #000}
-.xflash{position:absolute;left:50%;top:50%;z-index:20;pointer-events:none;font-weight:900;font-size:clamp(34px,11vw,64px);color:#fff;padding:.1em .5em;border-radius:18px;background:linear-gradient(135deg,#c0392b,#ff5a3c);border:3px solid #ffd27a;box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 40px rgba(255,80,50,.6);animation:xfl 1.2s ease-out forwards;font-family:Cairo,sans-serif;white-space:nowrap}
-.xflash.mate{background:linear-gradient(135deg,#111,#c0392b)}
+.xflash{position:absolute;left:50%;top:50%;z-index:20;pointer-events:none;font-weight:900;font-size:clamp(34px,11vw,64px);color:#fff;padding:.1em .5em;border-radius:18px;background:var(--c-danger);border:3px solid #ffd27a;box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 40px rgba(255,80,50,.6);animation:xfl 1.2s ease-out forwards;font-family:Cairo,sans-serif;white-space:nowrap}
+.xflash.mate{background:var(--c-danger)}
 @keyframes xfl{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}35%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
 .xres .big{font-size:64px;line-height:1;margin-bottom:6px;animation:xpop .5s}
 .xres h2{font-size:24px;font-weight:900;margin-bottom:6px}
@@ -249,6 +249,24 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:var(--border,var(--bd,rgba(140,150,145,.5)));border-radius:8px;border:2px solid var(--bg-page,var(--bg,transparent))}
+</style>
+<link rel="stylesheet" href="mizan.css">
+<style id="mz-unify">
+/* ===== توحيد الألوان على تصميم C (الرئيسية) — بتوصل متغيّرات الصفحة القديمة بمتغيّرات mizan.css ===== */
+:root{
+  --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
+  --accent:var(--c-ink); --accent-light:var(--c-ink2);
+  --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
+  --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
+}
+html[data-theme="dark"]{
+  --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
+  --accent:var(--c-ink); --accent-light:var(--c-ink2);
+  --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
+  --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
+}
 </style>
 </head>
 <body>
