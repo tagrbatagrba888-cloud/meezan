@@ -2742,7 +2742,7 @@ function formatTimeOnly(iso) {
   if (!iso) return '';
   try {
     const d = new Date(iso);
-    return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' });
   } catch (e) { return ''; }
 }
 
@@ -2750,7 +2750,7 @@ function formatDateTime(iso) {
   if (!iso) return '—';
   try {
     const d = new Date(iso);
-    return d.toLocaleDateString('ar-EG', {
+    return d.toLocaleDateString('ar-EG-u-nu-latn', {
       year: 'numeric', month: 'long', day: 'numeric',
       hour: '2-digit', minute: '2-digit'
     });
@@ -4692,11 +4692,11 @@ document.addEventListener('keydown', (e) => {
 // 🕒 أدوات الوقت (الساعة المحددة بجوار العدّاد)
 // ============================================================
 const formatClock = (d) => {
-  try { return new Date(d).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }); }
+  try { return new Date(d).toLocaleString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }); }
   catch (e) { return ''; }
 };
 const formatClockShort = (d) => {
-  try { return new Date(d).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }); }
+  try { return new Date(d).toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' }); }
   catch (e) { return ''; }
 };
 const LOBBY_OPEN_MS = 10 * 60 * 1000; // غرفة الانتظار تفتح قبل البدء بـ 10 دقائق للمسجلين
@@ -5205,3 +5205,4 @@ document.addEventListener('touchstart',onEv,{passive:true,capture:true});documen
 </script>
 </body>
 </html>
+
