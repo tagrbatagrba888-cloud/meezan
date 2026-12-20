@@ -375,11 +375,11 @@ $('uName').textContent = uName;
 const CUR = 'ج.م';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const num = (n) => Number(n || 0), r2 = (n) => Math.round(num(n) * 100) / 100;
-const fmt = (n) => num(n).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+const fmt = (n) => num(n).toLocaleString('ar-EG-u-nu-latn', { maximumFractionDigits: 2 });
 const money = (n) => `${fmt(n)} ${CUR}`;
 const iso = () => new Date().toISOString();
 const newId = (p) => p + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-const fmtDate = (d) => { try { return new Date(d).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } };
+const fmtDate = (d) => { try { return new Date(d).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } };
 const isImg = (s) => typeof s === 'string' && (/^https?:\/\//i.test(s) || /^data:image\//i.test(s));
 const clean = (v) => String(v || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
 const norm = (s) => String(s || '').toLowerCase().replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim();
@@ -424,7 +424,7 @@ function txRow(t) {
 }
 const EMPTY = (i, m) => `<div class="empty"><i class="fas fa-${i}"></i>${m}</div>`;
 function renderWallet() {
-  $('balV').textContent = Number(bal()).toLocaleString('en-US', { maximumFractionDigits: 2 }); $('balV').style.color = bal() < 0 ? '#E74C3C' : '';
+  $('balV').textContent = fmt(bal()); $('balV').style.color = bal() < 0 ? '#E74C3C' : '';
   $('lastTx').innerHTML = txs.length ? txs.slice(0, 5).map(txRow).join('') : EMPTY('receipt', 'لا توجد معاملات بعد');
   $('stGift').textContent = fmt(txs.filter(isReward).reduce((a, t) => a + num(t.amount), 0));
   $('stSpent').textContent = fmt(txs.filter(isBuy).reduce((a, t) => a + num(t.amount), 0));
@@ -642,4 +642,5 @@ document.addEventListener('touchstart',onEv,{passive:true,capture:true});documen
 </script>
 </body>
 </html>
+
 
