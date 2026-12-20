@@ -107,6 +107,8 @@
 /* دخول فوري: لو الكاش بيقول إنك غير مسموح (وتم تأكيده من السيرفر حديثًا) تخرج على طول بدون تحميل */
 try{var th=localStorage.getItem('meezan_theme')||localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th)}catch(e){}
 (function(){try{
+  /* قاعدة: أي مفتاح أو كاش بيحمل حاجة بتاعة طالب لازم يكون مربوط بالـ user id (في المفتاح أو في السجل)،
+     وأي كاش بيغذّي الصفحة قبل ما الجلسة تتحدد لازم يتطابق مع المستخدم الحالي قبل الاستخدام. */
   /* حفظ/استرجاع تسجيل الدخول: التطبيق المثبّت نافذة مستقلة ومعندوش sessionStorage بتاع المنصة */
   try{localStorage.removeItem('rsl_auth')}catch(e){}
   /* استرجاع الجلسة بس لما الطالب يكون مختار «فضلني داخل» (meezan_persist_v1)، ومفيش نسخة تانية في localStorage */
