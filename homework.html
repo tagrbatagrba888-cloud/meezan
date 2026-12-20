@@ -95,6 +95,9 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="dns-prefetch" href="https://firestore.googleapis.com">
+<script type="speculationrules">
+{"prerender":[{"where":{"and":[{"href_matches":"/*.html"},{"not":{"href_matches":"/login.html"}},{"not":{"href_matches":"/rasael.html"}},{"not":{"href_matches":"/results.html"}}]},"eagerness":"moderate"}]}
+</script>
 <!-- اتصال مسبق بـFirestore: يوفر TLS handshake قبل أول قراءة بيانات -->
 
 <script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
@@ -2183,6 +2186,9 @@ function saveCache(key, data) {
     localStorage.setItem(key, JSON.stringify({ data, uid: (typeof userId !== 'undefined' ? String(userId || '') : ''), _cachedAt: Date.now() }));
   } catch (e) {}
 }
+// مسودة إجابات الواجب مربوطة بالطالب صاحبها: طالب تاني على نفس الجهاز ما يشوفهاش
+function draftKeyFor(hwId) { return 'hw_draft_' + (userId || 'anon') + '_' + hwId; }
+
 // كاش شخصي: يرجع البيانات بس لو محفوظة لنفس الطالب الحالي
 function loadPersonalCache(key) {
   const box = loadCache(key);
@@ -2508,7 +2514,7 @@ async function resetHomeworkForUser(hwId) {
   console.log(`🧹 resetting homework ${hwId}`);
 
   // 1) امسح المسودة المحلية
-  try { localStorage.removeItem('hw_draft_' + hwId); } catch (e) {}
+  try { localStorage.removeItem(draftKeyFor(hwId)); } catch (e) {}
 
   // 2) امسح من mySubs المحلي
   if (mySubs && mySubs[hwId]) {
@@ -2616,7 +2622,7 @@ function getHomeworkStatus(hw) {
   if (access.closedItems[key] && !isStaleEntry(access.closedItems[key], hw)) return 'closed';
 
   // 5) مسودة
-  const draftKey = 'hw_draft_' + hw.id;
+  const draftKey = draftKeyFor(hw.id);
   if (localStorage.getItem(draftKey)) {
     return 'draft';
   }
@@ -2659,7 +2665,7 @@ function computeDataHash() {
     closed: Object.keys(access.closedItems).sort(),
     filter: currentFilter,
     q: searchQuery,
-    drafts: allHomeworks.map(h => localStorage.getItem('hw_draft_' + h.id) ? h.id : 0).filter(Boolean),
+    drafts: allHomeworks.map(h => localStorage.getItem(draftKeyFor(h.id)) ? h.id : 0).filter(Boolean),
     loaded: hasLoadedOnce
   });
 }
@@ -2837,7 +2843,7 @@ function createHomeworkCard(hw) {
     `;
   }
 
-  const hasDraft = !!localStorage.getItem('hw_draft_' + hw.id);
+  const hasDraft = !!localStorage.getItem(draftKeyFor(hw.id));
 
   let actionsHTML = '';
 
@@ -3145,7 +3151,7 @@ $('accessInfoModal').addEventListener('click', (e) => {
 
 async function actuallyStartSolve(hw) {
   const status = getHomeworkStatus(hw);
-  const draftKey = 'hw_draft_' + hw.id;
+  const draftKey = draftKeyFor(hw.id);
   const hasDraft = !!localStorage.getItem(draftKey);
 
   currentHomework = hw;
@@ -3336,7 +3342,7 @@ function updateAnsweredCount() {
 // ============================================================
 function saveDraft() {
   if (!currentHomework) return;
-  const draftKey = 'hw_draft_' + currentHomework.id;
+  const draftKey = draftKeyFor(currentHomework.id);
   try {
     localStorage.setItem(draftKey, JSON.stringify(currentAnswers));
   } catch (e) {}
@@ -3540,7 +3546,7 @@ async function doSubmit() {
     mySubs[hw.id] = subData;
     saveCache(CACHE_KEYS.hwSubs, mySubs);
 
-    localStorage.removeItem('hw_draft_' + hw.id);
+    localStorage.removeItem(draftKeyFor(hw.id));
     shownAccessFor.delete(hw.id);
 
     exitSolveMode();
@@ -3642,6 +3648,22 @@ function showKickScreen(type) {
 // ============================================================
 // 🚪 Logout
 // ============================================================
+// 🔔 فصل جهاز الإشعارات عن الحساب عند الخروج الصريح فقط (مش عند انتهاء الجلسة أو انقطاع النت)
+// الإشعارات بتتربط تاني أول ما نفس الطالب يسجّل دخول.
+async function mzUnbindPushOnLogout() {
+  try {
+    const t = localStorage.getItem('meezan_fcm_token');
+    if (t) {
+      const mod = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      await Promise.race([
+        mod.deleteDoc(doc(db, 'push_tokens', t)).catch(() => {}),
+        new Promise(r => setTimeout(r, 1200))
+      ]);
+    }
+  } catch (e) {}
+  try { localStorage.removeItem('meezan_fcm_token'); localStorage.removeItem('meezan_push_sig'); } catch (e) {}
+}
+
 async function handleLogout() {
   const c = await showConfirm({
     title: 'تسجيل الخروج',
@@ -3651,6 +3673,7 @@ async function handleLogout() {
     okText: 'خروج'
   });
   if (!c) return;
+  try { await mzUnbindPushOnLogout(); } catch (e) {}
   clearHomeworkCache();
   sessionStorage.clear();
   window.location.replace('login.html');
@@ -3984,7 +4007,7 @@ async function forceKickCurrent(type) {
     mySubs[hw.id] = subData;
     saveCache(CACHE_KEYS.hwSubs, mySubs);
 
-    localStorage.removeItem('hw_draft_' + hw.id);
+    localStorage.removeItem(draftKeyFor(hw.id));
 
   } catch (e) {
     console.error('force submit error:', e);

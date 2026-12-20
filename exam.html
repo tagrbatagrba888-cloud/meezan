@@ -95,6 +95,9 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="dns-prefetch" href="https://firestore.googleapis.com">
+<script type="speculationrules">
+{"prerender":[{"where":{"and":[{"href_matches":"/*.html"},{"not":{"href_matches":"/login.html"}},{"not":{"href_matches":"/rasael.html"}},{"not":{"href_matches":"/results.html"}}]},"eagerness":"moderate"}]}
+</script>
 <!-- اتصال مسبق بـFirestore: يوفر TLS handshake قبل أول قراءة بيانات -->
 
 <script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
@@ -4357,6 +4360,22 @@ function showKickScreen(type) {
 // ============================================================
 // 🚪 Logout
 // ============================================================
+// 🔔 فصل جهاز الإشعارات عن الحساب عند الخروج الصريح فقط (مش عند انتهاء الجلسة أو انقطاع النت)
+// الإشعارات بتتربط تاني أول ما نفس الطالب يسجّل دخول.
+async function mzUnbindPushOnLogout() {
+  try {
+    const t = localStorage.getItem('meezan_fcm_token');
+    if (t) {
+      const mod = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      await Promise.race([
+        mod.deleteDoc(doc(db, 'push_tokens', t)).catch(() => {}),
+        new Promise(r => setTimeout(r, 1200))
+      ]);
+    }
+  } catch (e) {}
+  try { localStorage.removeItem('meezan_fcm_token'); localStorage.removeItem('meezan_push_sig'); } catch (e) {}
+}
+
 async function handleLogout() {
   if (currentExam && !isSubmitting) {
     const c = await showConfirm({
@@ -4368,7 +4387,8 @@ async function handleLogout() {
     });
     if (!c) return;
     await doSubmit('exit');
-    setTimeout(() => {
+    setTimeout(async () => {
+      try { await mzUnbindPushOnLogout(); } catch (e) {}
       clearExamCache();
       sessionStorage.clear();
       window.location.replace('login.html');
@@ -4384,6 +4404,7 @@ async function handleLogout() {
     okText: 'خروج'
   });
   if (!c) return;
+  try { await mzUnbindPushOnLogout(); } catch (e) {}
   clearExamCache();
   sessionStorage.clear();
   window.location.replace('login.html');

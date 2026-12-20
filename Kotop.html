@@ -7,6 +7,9 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="dns-prefetch" href="https://firestore.googleapis.com">
+<script type="speculationrules">
+{"prerender":[{"where":{"and":[{"href_matches":"/*.html"},{"not":{"href_matches":"/login.html"}},{"not":{"href_matches":"/rasael.html"}},{"not":{"href_matches":"/results.html"}}]},"eagerness":"moderate"}]}
+</script>
 <!-- اتصال مسبق بـFirestore: يوفر TLS handshake قبل أول قراءة بيانات -->
 
 <script src="cfg-cache.js"></script>
@@ -2689,10 +2692,27 @@ drawerOverlay?.addEventListener('click', closeDrawer);
 // ============================================================
 // 🚪 Logout
 // ============================================================
-function handleLogout() {
+// 🔔 فصل جهاز الإشعارات عن الحساب عند الخروج الصريح فقط (مش عند انتهاء الجلسة أو انقطاع النت)
+// الإشعارات بتتربط تاني أول ما نفس الطالب يسجّل دخول.
+async function mzUnbindPushOnLogout() {
+  try {
+    const t = localStorage.getItem('meezan_fcm_token');
+    if (t) {
+      const mod = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      await Promise.race([
+        mod.deleteDoc(doc(db, 'push_tokens', t)).catch(() => {}),
+        new Promise(r => setTimeout(r, 1200))
+      ]);
+    }
+  } catch (e) {}
+  try { localStorage.removeItem('meezan_fcm_token'); localStorage.removeItem('meezan_push_sig'); } catch (e) {}
+}
+
+async function handleLogout() {
   if (!confirm('هل تريد تسجيل الخروج؟')) return;
   sessionStorage.removeItem('meezan_logged_in');
   sessionStorage.removeItem('meezan_username');
+  try { await mzUnbindPushOnLogout(); } catch (e) {}
   sessionStorage.removeItem('meezan_role');
   sessionStorage.removeItem('meezan_user_id');
   sessionStorage.removeItem('meezan_user_data');
