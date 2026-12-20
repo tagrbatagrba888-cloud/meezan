@@ -1323,6 +1323,8 @@ html[data-theme="dark"]{
   display:flex; flex-direction:column; gap:14px;
   padding-right:24px; max-width:760px; margin:0 auto;
 }
+/* شريط صغير لما الصفحة تعرض نسخة محفوظة وبتحدّث نفسها */
+.mz-refresh-hint{ font-size:11px; color:var(--text-sub); text-align:center; padding:0 0 8px; opacity:.75; }
 .course-card{
   overflow:visible; border:1px solid var(--border); border-radius:16px;
   box-shadow:0 1px 2px rgba(11,61,46,.06); position:relative;
@@ -2541,6 +2543,7 @@ function startUserGradeListener() {
     const user = items.find(u => u.id === userId);
     if (user) {
       myGrade = user.grade || '';
+      czWrite(CZ_CACHE_GRADE, myGrade);
       applyFilters();
     }
   }, (err) => console.log('user grade error:', err.message));
@@ -2553,6 +2556,8 @@ function startCoursesListener() {
     } else {
       allCourses = [];
     }
+    czWrite(CZ_CACHE_COURSES, allCourses);
+    czHint(false);
     applyFilters();
   }, (err) => console.log('courses error:', err.message));
 }
@@ -2565,6 +2570,8 @@ function startEnrollmentsListener() {
       const courses = snap.data().courses || [];
       courses.forEach(id => myEnrollments.add(id));
     }
+    czWrite(CZ_CACHE_ENROLL, [...myEnrollments]);
+    czHint(false);
     applyFilters();
     if (currentCourse) {
       const updated = allCourses.find(c => c.id === currentCourse.id);
@@ -2592,6 +2599,22 @@ function startCodesListener() {
 // ============================================================
 // 🚪 Logout
 // ============================================================
+// 🔔 فصل جهاز الإشعارات عن الحساب عند الخروج الصريح فقط (مش عند انتهاء الجلسة أو انقطاع النت)
+// الإشعارات بتتربط تاني أول ما نفس الطالب يسجّل دخول.
+async function mzUnbindPushOnLogout() {
+  try {
+    const t = localStorage.getItem('meezan_fcm_token');
+    if (t) {
+      const mod = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      await Promise.race([
+        mod.deleteDoc(doc(db, 'push_tokens', t)).catch(() => {}),
+        new Promise(r => setTimeout(r, 1200))
+      ]);
+    }
+  } catch (e) {}
+  try { localStorage.removeItem('meezan_fcm_token'); localStorage.removeItem('meezan_push_sig'); } catch (e) {}
+}
+
 async function handleLogout() {
   const c = await showConfirm({
     title: 'تسجيل الخروج',
@@ -2601,6 +2624,7 @@ async function handleLogout() {
     okText: 'خروج'
   });
   if (!c) return;
+  try { await mzUnbindPushOnLogout(); } catch (e) {}
   sessionStorage.clear();
   window.location.replace('login.html');
 }
@@ -2638,6 +2662,37 @@ drawerOverlay?.addEventListener('click', closeDrawer);
 // 🚀 Init
 // ============================================================
 requestAnimationFrame(() => document.body.classList.add('ready'));
+
+// ⚡ رسم فوري من آخر نسخة محفوظة على الجهاز قبل ما Firestore يرد
+// قائمة الكورسات محتوى عام، لكن الفرقة والتسجيل بيانات طالب → مفتاحهم فيه userId
+const CZ_CACHE_COURSES = 'mz_course_list_v1';
+const CZ_CACHE_GRADE = 'mz_course_grade_' + (userId || 'guest');
+const CZ_CACHE_ENROLL = 'mz_course_enroll_' + (userId || 'guest');
+function czRead(key) { try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+function czWrite(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+function czHint(show) {
+  let el = document.getElementById('mzRefreshHint');
+  if (!el) {
+    if (!show) return;
+    el = document.createElement('div');
+    el.id = 'mzRefreshHint';
+    el.className = 'mz-refresh-hint';
+    el.textContent = 'بيتحدّث…';
+    const g = document.getElementById('coursesGrid');
+    if (g && g.parentNode) g.parentNode.insertBefore(el, g); else return;
+  }
+  el.style.display = show ? '' : 'none';
+}
+(function czPaintFromCache() {
+  if (!userId) return;
+  const c = czRead(CZ_CACHE_COURSES);
+  const g = czRead(CZ_CACHE_GRADE);
+  const e = czRead(CZ_CACHE_ENROLL);
+  if (Array.isArray(c)) allCourses = c;
+  if (typeof g === 'string') myGrade = g;
+  if (Array.isArray(e)) myEnrollments = new Set(e);
+  if (Array.isArray(c)) { applyFilters(); czHint(true); }
+})();
 
 startUserGradeListener();
 startCoursesListener();
