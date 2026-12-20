@@ -2559,6 +2559,7 @@ function startCoursesListener() {
     } else {
       allCourses = [];
     }
+    __coursesFromServer = true;
     czWrite(CZ_CACHE_COURSES, allCourses);
     czHint(false);
     applyFilters();
@@ -2573,6 +2574,7 @@ function startEnrollmentsListener() {
       const courses = snap.data().courses || [];
       courses.forEach(id => myEnrollments.add(id));
     }
+    __enrollFromServer = true;
     czWrite(CZ_CACHE_ENROLL, [...myEnrollments]);
     czHint(false);
     applyFilters();
@@ -2695,6 +2697,37 @@ function czHint(show) {
   if (typeof g === 'string') myGrade = g;
   if (Array.isArray(e)) myEnrollments = new Set(e);
   if (Array.isArray(c)) { applyFilters(); czHint(true); }
+})();
+
+// ⚡ قراءة أولى سريعة عبر REST: مستمع Firestore بياخد ~3.6 ثانية لحد أول لقطة على 4G،
+// والقراءة المباشرة بترجع في ~200ms. بنرسم بالقراءة السريعة، والمستمع بيفضل شغال للتحديثات.
+const FS_KEY = 'AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0';
+const FS_BASE = 'https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents/';
+function fsDec(v){ if(!v||typeof v!=='object') return null; if(v.stringValue!==undefined) return v.stringValue; if(v.integerValue!==undefined) return Number(v.integerValue); if(v.doubleValue!==undefined) return v.doubleValue; if(v.booleanValue!==undefined) return v.booleanValue; if(v.nullValue!==undefined) return null; if(v.timestampValue!==undefined) return v.timestampValue; if(v.arrayValue) return (v.arrayValue.values||[]).map(fsDec); if(v.mapValue) return fsDecFields(v.mapValue.fields||{}); return null; }
+function fsDecFields(f){ const o={}; for(const k in f) if(Object.prototype.hasOwnProperty.call(f,k)) o[k]=fsDec(f[k]); return o; }
+function fsGetDoc(path){
+  return fetch(FS_BASE+path+'?key='+FS_KEY,{cache:'no-store'})
+    .then(r=>{ if(r.status===404) return null; if(!r.ok) throw new Error('fs '+r.status); return r.json(); })
+    .then(j=> j ? fsDecFields(j.fields||{}) : null)
+    .catch(()=>null);
+}
+let __coursesFromServer = false, __enrollFromServer = false;
+(function fastFirstRead(){
+  if (!userId) return;
+  fsGetDoc('courses/all').then(d=>{
+    if (__coursesFromServer) return;
+    const items = d && Array.isArray(d.items) ? d.items : [];
+    allCourses = items;
+    czWrite(CZ_CACHE_COURSES, allCourses);
+    applyFilters();
+  });
+  fsGetDoc('user_enrollments/'+encodeURIComponent(userId)).then(d=>{
+    if (__enrollFromServer) return;
+    const arr = d && Array.isArray(d.courses) ? d.courses : [];
+    myEnrollments = new Set(arr);
+    czWrite(CZ_CACHE_ENROLL, [...myEnrollments]);
+    applyFilters();
+  });
 })();
 
 startUserGradeListener();
