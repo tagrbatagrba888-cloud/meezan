@@ -2092,7 +2092,7 @@ const r2 = (n) => Math.round(num(n) * 100) / 100;
 const iso = () => new Date().toISOString();
 const newId = (p) => p + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
 const chunk = (arr, n) => { const o = []; for (let i = 0; i < arr.length; i += n) o.push(arr.slice(i, i + n)); return o; };
-const fmtMoney = (n) => num(n).toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج.م';
+const fmtMoney = (n) => num(n).toLocaleString('ar-EG-u-nu-latn', { maximumFractionDigits: 2 }) + ' ج.م';
 let uData = {};
 try { uData = JSON.parse(sessionStorage.getItem('meezan_user_data') || '{}') || {}; } catch (e) {}
 const teacherName = () => teacherData?.fullName || uData.fullName || userName;
@@ -3236,3 +3236,4 @@ window.addEventListener('pageshow', (e) => {
 
 </body>
 </html>
+
