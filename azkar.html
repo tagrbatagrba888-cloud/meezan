@@ -256,7 +256,7 @@ import { getFirestore, doc, onSnapshot, collection, getDocs, getDoc, query, wher
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const ar=n=>String(n);
 let tt;const toast=m=>{const e=$('toast');e.textContent=m;e.className='toast show';clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2600)};
 const nrm=s=>String(s).replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 
@@ -314,7 +314,7 @@ const stKey=k=>'az_d_'+today()+'_'+k;
 const getSt=k=>{try{return JSON.parse(localStorage.getItem(stKey(k))||'{}')}catch(e){return{}}};
 const setSt=(k,o)=>{try{localStorage.setItem(stKey(k),JSON.stringify(o))}catch(e){}};
 for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('az_d_')&&!k.startsWith('az_d_'+today())){localStorage.removeItem(k);i--}}
-try{$('dt').textContent=new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}).format(new Date())}catch(e){}
+try{$('dt').textContent=new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}).format(new Date())}catch(e){}
 async function renderHome(){
   const h=cairoH(),am=h>=3&&h<15;
   $('hg').textContent=am?'صباح الخير':'مساء الخير';
@@ -473,4 +473,5 @@ document.addEventListener('touchstart',onEv,{passive:true,capture:true});documen
 </script>
 </body>
 </html>
+
 
