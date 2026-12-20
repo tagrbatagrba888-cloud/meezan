@@ -230,7 +230,7 @@ function render() {
   items.forEach(e => {
     if (e.date !== last) {
       last = e.date;
-      const nm = new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(e.date + 'T12:00:00+02:00'));
+      const nm = new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(e.date + 'T12:00:00+02:00'));
       html += `<div class="day ${e.date === now.date ? 'today' : ''}"><i class="fas fa-calendar-day"></i>${esc(nm)}<small>${e.date === now.date ? 'اليوم' : ''}</small></div>`;
     }
     const cls = e.type === 'exam' ? 'exam' : (e.type === 'homework' || e.type === 'deadline') ? 'hw' : '';
@@ -253,3 +253,4 @@ document.addEventListener('touchstart',onEv,{passive:true,capture:true});documen
 </script>
 </body>
 </html>
+
