@@ -1,0 +1,4486 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="dns-prefetch" href="https://firestore.googleapis.com">
+<!-- اتصال مسبق بـFirestore: يوفر TLS handshake قبل أول قراءة بيانات -->
+
+<script src="cfg-cache.js"></script>
+<script>
+/* theme before first paint */
+(function(){try{var t=localStorage.getItem('meezan_theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();
+</script>
+<script>
+(function () {
+  try {
+    var ss = window.sessionStorage, ls = window.localStorage;
+    var P = 'meezan_', K = 'meezan_persist_v1', T = 'meezan_logout_at', TTL = 10 * 24 * 60 * 60 * 1000;
+    var isLogin = /login(\.html)?$/i.test(location.pathname);
+    var protectedPage = document.documentElement.hasAttribute('data-protected');
+    var restoring = false;
+    // 🪦 علامة الخروج: وقت آخر تسجيل خروج على هذا الجهاز. أي جلسة بدأت قبلها تُعتبر منتهية في كل التبويبات
+    var tomb = function () { return Number(ls.getItem(T) || 0); };
+    var loginAt = function () { return Number(ss.getItem('meezan_login_at') || 0); };
+    var sessionDead = function () { var a = loginAt(); return !!a && a <= tomb(); };
+
+    try { if (ss.getItem('meezan_logged_in') !== 'true') ls.removeItem('meezan_persist'); } catch (e) {}
+    var rec = null;
+    try { rec = JSON.parse(ls.getItem(K) || 'null'); } catch (e) {}
+    if (rec && (!rec.exp || rec.exp <= Date.now() || !rec.d || rec.d.meezan_logged_in !== 'true' ||
+        (rec.d.meezan_login_at && Number(rec.d.meezan_login_at) <= tomb()))) { ls.removeItem(K); rec = null; }
+    if (rec && ss.getItem('meezan_logged_in') !== 'true') { restoring = true; for (var k in rec.d) ss.setItem(k, rec.d[k]); restoring = false; }
+    // جلسة قديمة بدون ختم وقت (سجّلت من صفحة دخول لم تُحدَّث): نختمها الآن
+    if (ss.getItem('meezan_logged_in') === 'true' && !ss.getItem('meezan_login_at')) ss.setItem('meezan_login_at', String(Date.now()));
+
+    function save(renew) {
+      try {
+        var d = {};
+        for (var i = 0; i < ss.length; i++) { var key = ss.key(i); if (key.indexOf(P) === 0) d[key] = ss.getItem(key); }
+        if (d.meezan_logged_in !== 'true' || sessionDead()) { ls.removeItem(K); return; }
+        var cur = null; try { cur = JSON.parse(ls.getItem(K) || 'null'); } catch (e) {}
+        var exp = (!renew && cur && cur.exp > Date.now()) ? cur.exp : Date.now() + TTL;
+        ls.setItem(K, JSON.stringify({ exp: exp, d: d }));
+      } catch (e) {}
+    }
+    var proto = Storage.prototype, _s = proto.setItem, _r = proto.removeItem, _c = proto.clear;
+    proto.setItem = function (k, v) {
+      _s.call(this, k, v);
+      if (this === ss && String(k).indexOf(P) === 0) {
+        // دخول جديد فعلي: اختم وقته (يكون أحدث من علامة الخروج)
+        if (k === 'meezan_logged_in' && String(v) === 'true' && !restoring) _s.call(ss, 'meezan_login_at', String(Date.now()));
+        save(k === 'meezan_logged_in');
+      }
+    };
+    proto.removeItem = function (k) { _r.call(this, k); if (this === ss) save(false); };
+    proto.clear = function () { _c.call(this); if (this === ss) save(false); };
+
+    // 🔒 إنهاء الجلسة بالكامل في هذا التبويب (يُبقي سبب الخروج فقط ليعرضه login)
+    function kill() {
+      try {
+        var del = [];
+        for (var i = 0; i < ss.length; i++) { var key = ss.key(i); if (key.indexOf(P) === 0 && key !== 'meezan_logout_reason') del.push(key); }
+        del.forEach(function (key) { ss.removeItem(key); });
+        ls.removeItem(K); ls.removeItem('meezan_persist');
+      } catch (e) {}
+    }
+    function guard() {
+      try {
+        var on = ss.getItem('meezan_logged_in') === 'true';
+        if (on && sessionDead()) { kill(); on = false; }
+        if (!on && (protectedPage || sessionDead())) {
+          if (!isLogin) { document.documentElement.style.display = 'none'; location.replace('login.html'); }
+        }
+      } catch (e) {}
+    }
+    window.__mzKillSession = kill;
+    window.__mzGuard = guard;
+    window.__mzLogoutStamp = function () { try { ls.setItem(T, String(Date.now())); } catch (e) {} };
+
+    save(true); // تجديد الجلسة مع كل فتح للتطبيق
+    guard();
+    // الرجوع بزر Back (bfcache) / العودة للتطبيق / خروج من تبويب آخر → افحص الجلسة فوراً
+    window.addEventListener('pageshow', function (e) { guard(); });
+    window.addEventListener('storage', function (e) { if (e.key === T || e.key === K || e.key === null) guard(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) guard(); });
+    window.addEventListener('focus', guard);
+    setInterval(guard, 3000);
+
+    // 👨‍👦 ولي الأمر له بوابته الخاصة
+    try { if (ss.getItem('meezan_role') === 'parent' && !/parent(\.html)?$/i.test(location.pathname)) { location.replace('parent.html'); } } catch (e) {}
+
+    // صفحة الدخول: لو أنت مسجل بالفعل ادخل مباشرة للرئيسية
+    if (isLogin && ss.getItem('meezan_logged_in') === 'true' && !sessionDead()) { location.replace('index.html'); }
+  } catch (e) {}
+})();
+</script><style>@view-transition{navigation:auto}@media (prefers-reduced-motion: reduce){@view-transition{navigation:none}}  /* شريط الحالة (ناجح/لم يُسلّم) كان بيركب على عنوان الواجب/الامتحان —
+     بنحجز له شريط علوي فاضي فالعنوان يبدأ تحته */
+  .item-card .item-header { padding-top: 40px; }
+  @media (max-width: 480px) {
+    .item-card .item-header { padding: 16px; padding-top: 40px; }
+  }
+</style>
+
+<script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0B3D2E">
+<title>نتائجي | MEEZAN</title>
+<link rel="icon" type="image/png" href="meezan-icon-32.v1.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Reem+Kufi:wght@400;600;700&family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --primary: #0B3D2E;
+    --primary-light: #145A43;
+    --primary-lighter: #1E7A5A;
+    --accent: #C9A961;
+    --accent-light: #E0C888;
+    --bg-page: #F5F1E8;
+    --bg-card: #FFFFFF;
+    --bg-input: #F8FBF9;
+    --text-main: #0B3D2E;
+    --text-sub: #5A6B66;
+    --border: #E0E5E1;
+    --shadow: rgba(11, 61, 46, 0.15);
+    --error: #C0392B;
+    --success: #1E7A5A;
+    --warning: #E67E22;
+    --info: #2980B9;
+  }
+
+  [data-theme="dark"] {
+    --primary: #93C4AE;
+    --primary-light: #B9DCCB;
+    --primary-lighter: #DDF0E7;
+    --accent: #93C4AE;
+    --accent-light: #B9DCCB;
+    --bg-page: #0F1B16;
+    --bg-card: #182720;
+    --bg-input: #1E3028;
+    --text-main: #ECE9DF;
+    --text-sub: #A4B6AE;
+    --border: #2A443A;
+    --shadow: rgba(0, 0, 0, 0.4);
+    --error: #E74C3C;
+    --success: #2ECC71;
+    --warning: #F39C12;
+    --info: #3498DB;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg-page);
+    min-height: 100vh;
+    color: var(--text-main);
+    opacity: 0;
+    transition: opacity 0.3s ease, background 0.4s ease;
+    overflow-x: hidden;
+  }
+
+  body.ready { opacity: 1; }
+
+  .topbar {
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 4px 20px var(--shadow);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .topbar-inner {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .back-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: var(--bg-input);
+    border: 2px solid var(--border);
+    color: var(--primary);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: all 0.25s ease;
+    flex-shrink: 0;
+  }
+
+  [data-theme="dark"] .back-btn { color: var(--accent); }
+
+  .back-btn:hover {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    transform: translateX(-3px);
+  }
+
+  [data-theme="dark"] .back-btn:hover { color: var(--bg-page); }
+
+  .topbar-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .topbar-title i.header-icon { color: var(--accent); font-size: 22px; }
+
+  .topbar-title-text h1 {
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  [data-theme="dark"] .topbar-title-text h1 { color: var(--accent); }
+
+  .topbar-title-text small {
+    display: block;
+    font-size: 10.5px;
+    color: var(--text-sub);
+    font-weight: 600;
+    letter-spacing: 1.5px;
+  }
+
+  .topbar-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+    align-items: center;
+  }
+
+  .icon-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--bg-input);
+    border: 2px solid var(--border);
+    color: var(--primary);
+    font-size: 17px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s ease;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+
+  .icon-btn:hover {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    transform: translateY(-2px);
+  }
+
+  [data-theme="dark"] .icon-btn:hover { color: var(--bg-page); }
+
+  .icon-btn.logout {
+    color: var(--error);
+    border-color: rgba(192, 57, 43, 0.3);
+  }
+
+  .icon-btn.logout:hover {
+    background: var(--error);
+    color: #fff;
+    border-color: var(--error);
+  }
+
+  .menu-btn {
+    display: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--bg-input);
+    border: 2px solid var(--border);
+    color: var(--primary);
+    font-size: 18px;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s ease;
+    flex-shrink: 0;
+  }
+
+  .menu-btn:hover, .menu-btn:active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .container {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 24px 20px 100px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 4px 14px var(--shadow);
+    transition: all 0.25s ease;
+  }
+
+  .stat-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 26px var(--shadow);
+  }
+
+  .stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-lighter));
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  [data-theme="dark"] .stat-icon { color: var(--bg-page); }
+
+  .stat-icon.green { background: var(--c-ok); color: var(--c-on-ok); }
+  .stat-icon.red { background: var(--c-danger); color: var(--c-on-danger); }
+  .stat-icon.gold { background: linear-gradient(135deg, #C9A961, #E0C888); }
+  .stat-icon.purple { background: var(--c-info); color: var(--c-on-info); }
+
+  .stat-info { min-width: 0; }
+
+  .stat-number {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--text-main);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-sub);
+    font-weight: 600;
+    margin-top: 4px;
+  }
+
+  .main-tabs {
+    display: flex;
+    gap: 6px;
+    background: var(--bg-card);
+    padding: 6px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 14px var(--shadow);
+    margin-bottom: 22px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .main-tabs::-webkit-scrollbar { display: none; }
+
+  .main-tab {
+    flex: 1;
+    min-width: 130px;
+    padding: 14px 16px;
+    border: none;
+    background: transparent;
+    border-radius: 12px;
+    font-family: 'Cairo', sans-serif;
+    font-size: 14.5px;
+    font-weight: 800;
+    cursor: pointer;
+    color: var(--text-sub);
+    transition: all 0.25s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .main-tab:hover {
+    color: var(--text-main);
+    background: var(--bg-input);
+  }
+
+  .main-tab.active {
+    background: linear-gradient(135deg, var(--primary), var(--primary-lighter));
+    color: #fff;
+    box-shadow: 0 6px 16px var(--shadow);
+  }
+
+  [data-theme="dark"] .main-tab.active { color: var(--bg-page); }
+
+  .main-tab i { font-size: 16px; }
+
+  .main-tab .tab-badge {
+    padding: 2px 9px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.25);
+    min-width: 24px;
+    text-align: center;
+  }
+
+  .main-tab:not(.active) .tab-badge {
+    background: var(--bg-input);
+    color: var(--text-sub);
+    border: 1px solid var(--border);
+  }
+
+  .section-content {
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .section-content.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .toolbar {
+    background: var(--bg-card);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 14px var(--shadow);
+    border: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .search-wrapper {
+    flex: 1;
+    min-width: 220px;
+    position: relative;
+  }
+
+  .search-wrapper i {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-sub);
+    font-size: 15px;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 13px 44px 13px 44px;
+    font-size: 14px;
+    font-family: 'Cairo', sans-serif;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-input);
+    color: var(--text-main);
+    outline: none;
+    font-weight: 500;
+    transition: all 0.25s ease;
+  }
+
+  .search-input:focus {
+    border-color: var(--primary);
+    background: var(--bg-card);
+    box-shadow: 0 0 0 4px rgba(11, 61, 46, 0.1);
+  }
+
+  .search-clear {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    border: none;
+    background: rgba(192, 57, 43, 0.1);
+    color: var(--error);
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+
+  .search-clear:hover { background: var(--error); color: #fff; }
+  .search-clear.show { display: flex; }
+
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .filter-btn {
+    padding: 9px 16px;
+    border-radius: 11px;
+    border: 2px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-sub);
+    font-family: 'Cairo', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+
+  .filter-btn:hover {
+    border-color: var(--accent);
+    color: var(--text-main);
+    transform: translateY(-2px);
+  }
+
+  .filter-btn.active {
+    background: linear-gradient(135deg, var(--primary), var(--primary-lighter));
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  [data-theme="dark"] .filter-btn.active { color: var(--bg-page); }
+
+  .filter-btn .count {
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 10.5px;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  .filter-btn:not(.active) .count {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+  }
+
+  .items-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+  }
+
+  .item-card {
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 14px var(--shadow);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .item-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px var(--shadow);
+  }
+
+  .item-card.passed { border-color: var(--success); }
+  .item-card.failed { border-color: var(--error); }
+  .item-card.pending { border-color: var(--warning); }
+
+  .item-status-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 800;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+
+  .item-status-badge.passed { background: rgba(46, 204, 113, 0.95); color: #fff; }
+  .item-status-badge.failed { background: rgba(192, 57, 43, 0.95); color: #fff; }
+  .item-status-badge.pending { background: rgba(230, 126, 34, 0.95); color: #fff; }
+
+  .item-header {
+    padding: 20px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-lighter));
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  [data-theme="dark"] .item-header { color: var(--bg-page); }
+
+  .item-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 90% 20%, rgba(201, 169, 97, 0.2) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .item-header-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 2px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .item-header-info { flex: 1; min-width: 0; position: relative; z-index: 1; }
+
+  .item-title {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.4;
+    margin-bottom: 4px;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .item-code {
+    font-size: 11.5px;
+    opacity: 0.9;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .item-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+  }
+
+  .item-desc {
+    font-size: 13px;
+    color: var(--text-sub);
+    font-weight: 500;
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .score-box {
+    padding: 16px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .score-box.passed { background: rgba(46, 204, 113, 0.1); border: 2px solid var(--success); }
+  .score-box.failed { background: rgba(192, 57, 43, 0.1); border: 2px solid var(--error); }
+  .score-box.pending { background: rgba(230, 126, 34, 0.1); border: 2px solid var(--warning); }
+
+  .score-circle {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    color: #fff;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+  }
+
+  .score-circle.passed { background: var(--c-ok); color: var(--c-on-ok); }
+  .score-circle.failed { background: var(--c-danger); color: var(--c-on-danger); }
+  .score-circle.pending { background: var(--c-warn); color: var(--c-on-warn); }
+
+  .score-circle .percent { font-size: 20px; line-height: 1; direction: ltr; }
+  .score-circle .percent small { font-size: 11px; opacity: 0.85; }
+
+  .score-details { flex: 1; min-width: 0; position: relative; z-index: 1; }
+  .score-title { font-size: 14.5px; font-weight: 900; margin-bottom: 4px; }
+  .score-title.passed { color: var(--success); }
+  .score-title.failed { color: var(--error); }
+  .score-title.pending { color: var(--warning); }
+  .score-numbers { font-size: 12.5px; color: var(--text-sub); font-weight: 700; }
+  .score-numbers strong { color: var(--text-main); font-weight: 900; }
+
+  .item-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .btn-action {
+    padding: 12px 14px;
+    border-radius: 11px;
+    border: none;
+    font-family: 'Cairo', sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.25s ease;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .btn-action.primary {
+    background: linear-gradient(135deg, var(--primary), var(--primary-lighter));
+    color: #fff;
+    box-shadow: 0 6px 18px var(--shadow);
+  }
+
+  [data-theme="dark"] .btn-action.primary { color: var(--bg-page); }
+
+  .btn-action.primary:hover { transform: translateY(-2px); box-shadow: 0 10px 26px var(--shadow); }
+  .btn-action.info { background: var(--c-info); color: var(--c-on-info); }
+  .btn-action.info:hover { transform: translateY(-2px); }
+  .btn-action.gold { background: linear-gradient(135deg, #C9A961, #E0C888); color: #fff; }
+  .btn-action.gold:hover { transform: translateY(-2px); }
+  .btn-action:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+  .empty-state {
+    padding: 60px 24px;
+    text-align: center;
+    color: var(--text-sub);
+    background: var(--bg-card);
+    border-radius: 18px;
+    border: 2px dashed var(--border);
+    grid-column: 1 / -1;
+  }
+
+  .empty-state i { font-size: 56px; color: var(--accent); opacity: 0.5; margin-bottom: 14px; display: block; }
+  .empty-state h3 { font-size: 17px; font-weight: 800; color: var(--text-main); margin-bottom: 8px; }
+  .empty-state p { font-size: 13px; font-weight: 500; line-height: 1.6; }
+
+  .mz-refresh-hint{ font-size:11px; color:var(--text-sub); text-align:center; padding:0 0 8px; opacity:.75; }
+.loading-state {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--text-sub);
+    font-size: 14px;
+    font-weight: 600;
+    grid-column: 1 / -1;
+  }
+
+  .loading-state i {
+    font-size: 42px;
+    color: var(--accent);
+    animation: spin 1s linear infinite;
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .cert-intro {
+    background: linear-gradient(135deg, rgba(201, 169, 97, 0.15), rgba(201, 169, 97, 0.05));
+    border: 2px solid var(--accent);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .cert-intro i { font-size: 36px; color: var(--accent); flex-shrink: 0; }
+  .cert-intro-text h3 { font-size: 15px; font-weight: 800; color: var(--text-main); margin-bottom: 4px; }
+  .cert-intro-text p { font-size: 12.5px; color: var(--text-sub); font-weight: 600; line-height: 1.6; }
+
+  .certs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  .cert-card {
+    background: var(--bg-card);
+    border: 2px solid var(--accent);
+    border-radius: 18px;
+    overflow: hidden;
+    transition: all 0.25s ease;
+    box-shadow: 0 6px 20px rgba(201, 169, 97, 0.2);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cert-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(201, 169, 97, 0.3);
+  }
+
+  .cert-preview {
+    background: linear-gradient(135deg, #FBF7E9, #F5EBC8);
+    padding: 24px 20px;
+    text-align: center;
+    border-bottom: 3px double var(--accent);
+    position: relative;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cert-preview::before,
+  .cert-preview::after {
+    content: '';
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--accent);
+    opacity: 0.6;
+  }
+
+  .cert-preview::before { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+  .cert-preview::after { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+
+  .cert-preview-icon { font-size: 46px; color: var(--accent); margin-bottom: 8px; }
+  .cert-preview-title { font-family: 'Aref Ruqaa', serif; font-size: 22px; font-weight: 700; color: #0B3D2E; margin-bottom: 6px; }
+  .cert-preview-sub { font-size: 12px; color: #5A6B66; font-weight: 700; letter-spacing: 2px; }
+
+  .cert-card-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .cert-card-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .cert-card-title i { color: var(--accent); }
+
+  .cert-card-meta {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-sub);
+    font-weight: 600;
+  }
+
+  .cert-card-meta span { display: inline-flex; align-items: center; gap: 5px; }
+  .cert-card-meta i { color: var(--accent); font-size: 11px; }
+
+  .cert-score-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(201, 169, 97, 0.2), rgba(224, 200, 136, 0.1));
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+    font-weight: 800;
+    font-size: 13px;
+    align-self: flex-start;
+  }
+
+  .cert-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100000;
+    overflow-y: auto;
+  }
+
+  .modal-overlay.show { display: flex; }
+
+  .modal-box {
+    background: var(--bg-card);
+    border-radius: 22px;
+    padding: 24px;
+    max-width: 800px;
+    width: 100%;
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.6);
+    animation: modalPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-height: 94vh;
+    overflow-y: auto;
+  }
+
+  @keyframes modalPop {
+    from { opacity: 0; transform: scale(0.85) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 2px dashed var(--border);
+  }
+
+  .modal-header-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-lighter));
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  [data-theme="dark"] .modal-header-icon { color: var(--bg-page); }
+
+  .modal-header-text { flex: 1; min-width: 0; }
+  .modal-header-text h2 { font-size: 17px; font-weight: 800; color: var(--text-main); margin-bottom: 3px; }
+  .modal-header-text small { font-size: 12px; color: var(--text-sub); font-weight: 600; }
+
+  .modal-close {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: none;
+    background: var(--bg-input);
+    color: var(--text-sub);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .modal-close:hover { background: var(--error); color: #fff; }
+
+  .ans-summary {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    padding: 14px;
+    background: var(--bg-input);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+  }
+
+  .ans-summary-item {
+    flex: 1;
+    min-width: 100px;
+    text-align: center;
+    padding: 10px;
+    background: var(--bg-card);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .ans-summary-item .num { font-size: 22px; font-weight: 900; line-height: 1.1; }
+  .ans-summary-item .lbl { font-size: 11px; color: var(--text-sub); font-weight: 700; margin-top: 3px; }
+  .ans-summary-item.correct .num { color: var(--success); }
+  .ans-summary-item.wrong .num { color: var(--error); }
+  .ans-summary-item.total .num { color: var(--primary); }
+  [data-theme="dark"] .ans-summary-item.total .num { color: var(--accent); }
+
+  .ans-question {
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+
+  .ans-question.correct { border-color: var(--success); background: rgba(46, 204, 113, 0.04); }
+  .ans-question.wrong { border-color: var(--error); background: rgba(192, 57, 43, 0.04); }
+  .ans-question.pending { border-color: var(--warning); background: rgba(230, 126, 34, 0.04); }
+
+  .ans-q-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed var(--border);
+    flex-wrap: wrap;
+  }
+
+  .ans-q-num {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--primary);
+    background: rgba(11, 61, 46, 0.08);
+    padding: 4px 10px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  [data-theme="dark"] .ans-q-num { color: var(--accent); background: rgba(147, 196, 174, 0.12); }
+
+  .ans-q-status {
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid;
+  }
+
+  .ans-q-status.correct { color: var(--success); border-color: var(--success); background: rgba(46, 204, 113, 0.1); }
+  .ans-q-status.wrong { color: var(--error); border-color: var(--error); background: rgba(192, 57, 43, 0.1); }
+  .ans-q-status.pending { color: var(--warning); border-color: var(--warning); background: rgba(230, 126, 34, 0.1); }
+
+  .ans-q-score {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--accent);
+    padding: 4px 10px;
+    background: rgba(201, 169, 97, 0.12);
+    border-radius: 8px;
+    margin-right: auto;
+  }
+
+  .ans-q-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.7;
+    margin-bottom: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .ans-answer-box {
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.7;
+    margin-bottom: 8px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .ans-answer-box .ans-label {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+    font-weight: 900;
+  }
+
+  .ans-answer-box.student-ans { background: var(--bg-input); border: 1px solid var(--border); color: var(--text-main); }
+  .ans-answer-box.student-ans .ans-label { background: var(--primary); color: #fff; }
+  [data-theme="dark"] .ans-answer-box.student-ans .ans-label { color: var(--bg-page); }
+
+  .ans-answer-box.correct-ans { background: rgba(46, 204, 113, 0.08); border: 1px solid var(--success); color: var(--success); }
+  .ans-answer-box.correct-ans .ans-label { background: var(--success); color: #fff; }
+
+  .ans-answer-box.explanation-ans {
+    background: rgba(41, 128, 185, 0.08);
+    border: 1px solid var(--info);
+    color: var(--info);
+    font-style: italic;
+  }
+
+  .ans-answer-box.explanation-ans .ans-label { background: var(--info); color: #fff; }
+
+  .cert-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(10px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 200000;
+    overflow-y: auto;
+  }
+
+  .cert-modal-overlay.show { display: flex; }
+
+  .cert-modal-content {
+    background: var(--bg-card);
+    border-radius: 22px;
+    padding: 20px;
+    max-width: 1100px;
+    width: 100%;
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.7);
+    animation: modalPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-height: 96vh;
+    overflow-y: auto;
+  }
+
+  .cert-modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  .cert-modal-actions .btn-action { flex: 1; min-width: 140px; padding: 14px; }
+
+  .cert-wrapper {
+    background: #E8E2D0;
+    padding: 20px;
+    border-radius: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    overflow: hidden;
+    position: relative;
+    min-height: 400px;
+  }
+
+  .cert-scale-holder {
+    width: 100%;
+    max-width: 1000px;
+    height: 700px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #certificateRender {
+    width: 1000px;
+    height: 700px;
+    background: var(--cv-bg-color, #FFFDF4);
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: hidden;
+    font-family: 'Cairo', sans-serif;
+    direction: rtl;
+    unicode-bidi: isolate;
+    box-sizing: border-box;
+    transform-origin: top left;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.35);
+  }
+
+  #certificateRender::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(45deg, var(--cv-bg-pattern-color, rgba(201, 169, 97, 0.035)) 0px, var(--cv-bg-pattern-color, rgba(201, 169, 97, 0.035)) 1px, transparent 1px, transparent 14px),
+      repeating-linear-gradient(-45deg, var(--cv-bg-pattern-color, rgba(201, 169, 97, 0.035)) 0px, var(--cv-bg-pattern-color, rgba(201, 169, 97, 0.035)) 1px, transparent 1px, transparent 14px);
+    pointer-events: none;
+    z-index: 0;
+    opacity: var(--cv-bg-pattern-enabled, 1);
+  }
+
+  /* الإطار الخارجي */
+  .cert-frame-outer {
+    position: absolute;
+    top: var(--cv-frame-offset, 22px);
+    left: var(--cv-frame-offset, 22px);
+    right: var(--cv-frame-offset, 22px);
+    bottom: var(--cv-frame-offset, 22px);
+    border: var(--cv-frame-width, 14px) solid var(--cv-frame-color, #C9A961);
+    border-radius: var(--cv-frame-radius, 4px);
+    box-shadow:
+      inset 0 0 0 2px #FFFBEE,
+      inset 0 0 0 4px var(--cv-frame-inner-color, #8B6914),
+      inset 0 0 0 6px #FFFBEE,
+      inset 0 0 55px var(--cv-frame-shadow, rgba(201, 169, 97, 0.28));
+    pointer-events: none;
+    z-index: 1;
+    background:
+      repeating-linear-gradient(45deg, transparent 0, transparent 8px, rgba(255, 255, 255, 0.06) 8px, rgba(255, 255, 255, 0.06) 9px);
+  }
+
+  /* الإطار الداخلي */
+  .cert-frame-inner {
+    position: absolute;
+    top: calc(var(--cv-frame-offset, 22px) + 32px);
+    left: calc(var(--cv-frame-offset, 22px) + 32px);
+    right: calc(var(--cv-frame-offset, 22px) + 32px);
+    bottom: calc(var(--cv-frame-offset, 22px) + 32px);
+    border: 1.5px solid var(--cv-frame-inner-color, #8B6914);
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 1;
+    display: var(--cv-inner-frame-display, block);
+  }
+
+  /* زخارف الأركان */
+  .cert-corner {
+    position: absolute;
+    width: 90px;
+    height: 90px;
+    pointer-events: none;
+    z-index: 2;
+    display: var(--cv-corners-display, block);
+  }
+
+  .cert-corner.top-right { top: calc(var(--cv-frame-offset, 22px) + 30px); right: calc(var(--cv-frame-offset, 22px) + 30px); }
+  .cert-corner.top-left { top: calc(var(--cv-frame-offset, 22px) + 30px); left: calc(var(--cv-frame-offset, 22px) + 30px); }
+  .cert-corner.bottom-right { bottom: calc(var(--cv-frame-offset, 22px) + 30px); right: calc(var(--cv-frame-offset, 22px) + 30px); }
+  .cert-corner.bottom-left { bottom: calc(var(--cv-frame-offset, 22px) + 30px); left: calc(var(--cv-frame-offset, 22px) + 30px); }
+
+  .cert-corner::before,
+  .cert-corner::after {
+    content: '';
+    position: absolute;
+    background: var(--cv-corner-color, #C9A961);
+    border-radius: 2px;
+  }
+
+  .cert-corner.top-right::before { top: 0; right: 0; width: 65px; height: 3px; }
+  .cert-corner.top-right::after { top: 0; right: 0; width: 3px; height: 65px; }
+  .cert-corner.top-left::before { top: 0; left: 0; width: 65px; height: 3px; }
+  .cert-corner.top-left::after { top: 0; left: 0; width: 3px; height: 65px; }
+  .cert-corner.bottom-right::before { bottom: 0; right: 0; width: 65px; height: 3px; }
+  .cert-corner.bottom-right::after { bottom: 0; right: 0; width: 3px; height: 65px; }
+  .cert-corner.bottom-left::before { bottom: 0; left: 0; width: 65px; height: 3px; }
+  .cert-corner.bottom-left::after { bottom: 0; left: 0; width: 3px; height: 65px; }
+
+  .cert-corner-circle {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    background: radial-gradient(circle at 30% 30%, #F5EBC8 0%, var(--cv-corner-color, #C9A961) 70%, var(--cv-frame-inner-color, #8B6914) 100%);
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(139, 105, 20, 0.5);
+  }
+
+  .cert-corner.top-right .cert-corner-circle { top: -8px; right: -8px; }
+  .cert-corner.top-left .cert-corner-circle { top: -8px; left: -8px; }
+  .cert-corner.bottom-right .cert-corner-circle { bottom: -8px; right: -8px; }
+  .cert-corner.bottom-left .cert-corner-circle { bottom: -8px; left: -8px; }
+
+  /* حاوية المحتوى */
+  .cert-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: var(--cv-content-padding, 68px 100px 190px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: center;
+    box-sizing: border-box;
+    z-index: 3;
+  }
+
+  /* اللوجو */
+  .cert-logo {
+    width: var(--cv-logo-size, 74px);
+    height: var(--cv-logo-size, 74px);
+    object-fit: contain;
+    border-radius: 50%;
+    background: #FFFFFF;
+    padding: 4px;
+    border: 2.5px solid var(--cv-logo-border-color, #C9A961);
+    box-shadow: 0 6px 22px rgba(201, 169, 97, 0.4);
+    margin-bottom: 10px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    display: var(--cv-logo-display, inline-block);
+  }
+
+  /* العنوان الرئيسي */
+  .cert-main-title {
+    font-family: var(--cv-title-font, 'Aref Ruqaa'), serif;
+    font-size: var(--cv-title-size, 52px);
+    font-weight: var(--cv-title-weight, 700);
+    color: var(--cv-title-color, #0B3D2E);
+    margin: 0;
+    padding: 0;
+    line-height: 1.15;
+    letter-spacing: 0;
+    unicode-bidi: isolate;
+  }
+
+  /* العنوان الإنجليزي */
+  .cert-en-title {
+    font-family: 'Cairo', sans-serif;
+    font-size: var(--cv-entitle-size, 10px);
+    font-weight: 800;
+    color: var(--cv-entitle-color, #8B6914);
+    letter-spacing: 6px;
+    margin: 4px 0 0 0;
+    padding-left: 6px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  /* الفاصل */
+  .cert-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 12px 0 10px;
+    width: 100%;
+    flex-shrink: 0;
+  }
+
+  .cert-divider .line {
+    width: 110px;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, var(--cv-divider-color, #C9A961) 50%, transparent);
+  }
+
+  .cert-divider .diamond {
+    width: 9px;
+    height: 9px;
+    background: var(--cv-divider-color, #C9A961);
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 3px rgba(201, 169, 97, 0.18);
+    flex-shrink: 0;
+  }
+
+  /* النصوص */
+  .cert-line-1 {
+    font-size: var(--cv-line1-size, 15px);
+    color: var(--cv-line1-color, #4A5B56);
+    font-weight: 600;
+    margin: 0 0 4px 0;
+    line-height: 1.5;
+    letter-spacing: 0;
+    flex-shrink: 0;
+  }
+
+  /* ✅ اسم الطالب — يقبل الالتفاف */
+  .cert-student-name {
+    font-family: var(--cv-name-font, 'Aref Ruqaa'), serif;
+    font-size: var(--cv-name-size, 38px);
+    font-weight: 700;
+    color: var(--cv-name-color, #0B3D2E);
+    line-height: 1.35;
+    margin: 8px 0 0 0;
+    padding: 4px 20px;
+    max-width: 90%;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: break-word;
+    text-align: center;
+    letter-spacing: 0;
+    unicode-bidi: isolate;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .cert-name-underline {
+    width: var(--cv-underline-width, 400px);
+    max-width: 70%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cv-underline-color, #0B3D2E) 50%, transparent);
+    margin: 8px 0 6px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    display: var(--cv-underline-display, block);
+  }
+
+  .cert-student-code {
+    font-family: 'Cairo', sans-serif;
+    font-size: var(--cv-code-size, 11.5px);
+    color: var(--cv-code-color, #5A6B66);
+    font-weight: 700;
+    letter-spacing: 0;
+    margin: 0 0 10px 0;
+    flex-shrink: 0;
+    unicode-bidi: isolate;
+  }
+
+  .cert-line-2 {
+    font-size: var(--cv-line2-size, 14px);
+    color: var(--cv-line2-color, #4A5B56);
+    font-weight: 600;
+    margin: 0 0 8px 0;
+    line-height: 1.5;
+    letter-spacing: 0;
+    flex-shrink: 0;
+  }
+
+  .cert-item-name {
+    font-family: var(--cv-item-font, 'Reem Kufi'), 'Cairo', sans-serif;
+    font-size: var(--cv-item-size, 22px);
+    font-weight: 700;
+    color: var(--cv-item-color, #8B6914);
+    background: var(--cv-item-bg, linear-gradient(135deg, rgba(201, 169, 97, 0.18), rgba(224, 200, 136, 0.08)));
+    border: 1.5px dashed var(--cv-item-border-color, #C9A961);
+    border-radius: 10px;
+    padding: 7px 24px;
+    margin: 0 0 10px 0;
+    max-width: 85%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 0;
+    letter-spacing: 0;
+    unicode-bidi: isolate;
+  }
+
+  .cert-score {
+    font-size: var(--cv-score-size, 17px);
+    font-weight: 800;
+    color: var(--cv-score-color, #1E7A5A);
+    margin: 0 0 5px 0;
+    letter-spacing: 0;
+    flex-shrink: 0;
+    unicode-bidi: isolate;
+  }
+
+  .cert-score .highlight {
+    color: var(--cv-score-highlight, #C9A961);
+    font-size: calc(var(--cv-score-size, 17px) * 1.18);
+    font-weight: 900;
+  }
+
+  .cert-date {
+    font-size: var(--cv-date-size, 12px);
+    color: var(--cv-date-color, #5A6B66);
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: 0;
+    flex-shrink: 0;
+    unicode-bidi: isolate;
+  }
+
+  /* التوقيعات */
+  .cert-footer {
+    position: absolute;
+    bottom: var(--cv-footer-bottom, 68px);
+    left: var(--cv-footer-left, 100px);
+    right: var(--cv-footer-right, 100px);
+    display: var(--cv-footer-display, flex);
+    justify-content: space-between;
+    align-items: flex-end;
+    z-index: 4;
+  }
+
+  .cert-signature-block {
+    text-align: center;
+    width: var(--cv-signature-width, 220px);
+  }
+
+  .cert-sig-line {
+    width: 100%;
+    height: 1.5px;
+    background: var(--cv-sig-line-color, #0B3D2E);
+    margin-bottom: 8px;
+    border-radius: 2px;
+  }
+
+  .cert-sig-name {
+    font-family: var(--cv-sig-font, 'Aref Ruqaa'), serif;
+    font-size: var(--cv-sig-name-size, 15px);
+    font-weight: 700;
+    color: var(--cv-sig-name-color, #0B3D2E);
+    margin-bottom: 2px;
+    line-height: 1.2;
+    letter-spacing: 0;
+    unicode-bidi: isolate;
+  }
+
+  .cert-sig-title {
+    font-size: var(--cv-sig-title-size, 11px);
+    color: var(--cv-sig-title-color, #5A6B66);
+    font-weight: 600;
+    letter-spacing: 0;
+    unicode-bidi: isolate;
+  }
+
+  /* الخاتم */
+  .cert-seal {
+    position: absolute;
+    bottom: var(--cv-seal-bottom, 55px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: var(--cv-seal-size, 96px);
+    height: var(--cv-seal-size, 96px);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #FFFDF5 0%, var(--cv-seal-mid, #E0C888) 45%, var(--cv-seal-color, #C9A961) 100%);
+    border: 3px double var(--cv-seal-border, #8B6914);
+    display: var(--cv-seal-display, flex);
+    align-items: center;
+    justify-content: center;
+    color: var(--cv-seal-icon-color, #8B6914);
+    font-size: calc(var(--cv-seal-size, 96px) * 0.35);
+    box-shadow:
+      0 8px 24px rgba(139, 105, 20, 0.4),
+      inset 0 0 0 2px #FFFBEE,
+      inset 0 0 0 4px var(--cv-seal-border, #8B6914),
+      inset 0 0 15px rgba(139, 105, 20, 0.3);
+    z-index: 5;
+  }
+
+  .cert-seal i { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.2)); }
+
+  .cert-seal::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border: 1.5px dashed var(--cv-seal-color, #C9A961);
+    border-radius: 50%;
+    opacity: 0.6;
+  }
+
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(120px);
+    background: var(--bg-card);
+    color: var(--text-main);
+    padding: 14px 24px;
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+    border: 2px solid var(--border);
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 999999;
+    transition: transform 0.4s ease, opacity 0.3s ease;
+    opacity: 0;
+    max-width: calc(100vw - 32px);
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .toast.success { border-color: var(--success); }
+  .toast.success i { color: var(--success); }
+  .toast.error { border-color: var(--error); }
+  .toast.error i { color: var(--error); }
+  .toast.warning { border-color: var(--warning); }
+  .toast.warning i { color: var(--warning); }
+  .toast.info { border-color: var(--info); }
+  .toast.info i { color: var(--info); }
+
+  .drawer-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+    z-index: 9998;
+  }
+
+  .drawer-overlay.show { opacity: 1; visibility: visible; }
+
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 88%;
+    max-width: 340px;
+    height: 100vh;
+    height: 100dvh;
+    background: var(--bg-card);
+    box-shadow: -10px 0 40px rgba(0, 0, 0, 0.3);
+    transform: translateX(105%);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-left: 1px solid var(--border);
+  }
+
+  .drawer.open { transform: translateX(0); }
+
+  .drawer-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    padding: 22px 20px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .drawer-header-content {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .drawer-logo {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    object-fit: contain;
+    background: rgba(255,255,255,0.1);
+    padding: 4px;
+    border: 2px solid var(--accent);
+    flex-shrink: 0;
+  }
+
+  .drawer-brand { flex: 1; min-width: 0; }
+
+  .drawer-brand-name {
+    font-size: 18px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .drawer-brand-name .divider { color: var(--accent); font-weight: 300; }
+
+  .drawer-brand-sub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.75);
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  .drawer-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.15);
+    border: none;
+    color: #fff;
+    font-size: 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .drawer-close:hover { background: rgba(255, 255, 255, 0.3); transform: rotate(90deg); }
+
+  .drawer-content { flex: 1; overflow-y: auto; padding: 20px 16px; }
+  .drawer-section { margin-bottom: 22px; }
+
+  .drawer-section-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--text-sub);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+    padding-right: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .drawer-section-title i { color: var(--accent); font-size: 12px; }
+
+  .drawer-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--bg-input);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 10px;
+    text-decoration: none;
+    color: var(--text-main);
+    font-family: 'Cairo', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    width: 100%;
+    text-align: right;
+  }
+
+  .drawer-btn:hover, .drawer-btn:active {
+    background: var(--bg-card);
+    border-color: var(--accent);
+    transform: translateX(-4px);
+  }
+
+  .drawer-btn-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-lighter));
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  [data-theme="dark"] .drawer-btn-icon { color: var(--bg-page); }
+
+  .drawer-btn-label { flex: 1; }
+
+  .drawer-btn.logout-btn {
+    color: var(--error);
+    border-color: rgba(192, 57, 43, 0.3);
+    background: rgba(192, 57, 43, 0.05);
+  }
+
+  .drawer-btn.logout-btn .drawer-btn-icon { background: var(--c-danger); color: var(--c-on-danger); }
+  .drawer-btn.logout-btn:hover { background: var(--error); color: #fff; border-color: var(--error); }
+
+  @media (max-width: 900px) {
+    .topbar-inner { padding: 12px 16px; }
+    .back-btn { width: 40px; height: 40px; font-size: 16px; }
+    .topbar-title i.header-icon { font-size: 19px; }
+    .topbar-title-text h1 { font-size: 16px; }
+    .icon-btn { width: 38px; height: 38px; font-size: 15px; }
+    .menu-btn { display: flex; }
+    .topbar-actions .icon-btn { display: none; }
+    .topbar-actions .menu-btn { display: flex; }
+    .container { padding: 16px 12px 100px; }
+    .items-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+    .certs-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+    .stat-card { padding: 12px 14px; }
+    .stat-icon { width: 42px; height: 42px; font-size: 18px; }
+    .stat-number { font-size: 20px; }
+    .main-tab { padding: 12px 14px; font-size: 13.5px; }
+    .main-tab i { font-size: 15px; }
+    .modal-box { padding: 20px 16px; border-radius: 18px; }
+    .cert-modal-content { padding: 16px; border-radius: 18px; }
+  }
+
+  @media (max-width: 600px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-number { font-size: 18px; }
+    .stat-label { font-size: 10.5px; }
+
+    .items-grid { grid-template-columns: 1fr; }
+    .certs-grid { grid-template-columns: 1fr; }
+
+    .item-header { padding: 16px; }
+    .item-header-icon { width: 48px; height: 48px; font-size: 20px; }
+    .item-title { font-size: 15px; }
+
+    .score-circle { width: 60px; height: 60px; }
+    .score-circle .percent { font-size: 18px; }
+
+    .cert-actions { grid-template-columns: 1fr; }
+    .cert-modal-actions { flex-direction: column; }
+    .cert-modal-actions .btn-action { width: 100%; }
+  }
+
+  @media (min-width: 901px) {
+    .menu-btn { display: none !important; }
+    .drawer, .drawer-overlay { display: none !important; }
+  }
+
+  .cert-from-admin { color: var(--accent) !important; font-weight: 800; }
+  .cert-card .cert-card-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ===== MEEZAN: راحة العين ولمسة حديثة ===== */
+:root{color-scheme:light}
+[data-theme="dark"],[data-theme=dark]{color-scheme:dark}
+html{-webkit-tap-highlight-color:transparent}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transition:background-color .3s ease,color .3s ease}
+::selection{background:rgba(201,169,97,.35)}[data-theme="dark"] ::selection,[data-theme=dark] ::selection{background:rgba(147,196,174,.35)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border,var(--bd,rgba(140,150,145,.5)));border-radius:8px;border:2px solid var(--bg-page,var(--bg,transparent))}
+</style>
+<link rel="stylesheet" href="mizan.css">
+<style id="mz-unify">
+/* ===== توحيد الألوان على تصميم C (الرئيسية) — بتوصل متغيّرات الصفحة القديمة بمتغيّرات mizan.css ===== */
+:root{
+  --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
+  --accent:var(--c-ink); --accent-light:var(--c-ink2);
+  --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
+  --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
+}
+html[data-theme="dark"]{
+  --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
+  --accent:var(--c-ink); --accent-light:var(--c-ink2);
+  --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
+  --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
+}
+</style>
+<style>@media(max-width:380px){.main-tabs{gap:4px;padding:4px}.main-tab{min-width:0;padding:11px 6px;font-size:12px}.main-tab i{font-size:14px}}</style></head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-brand">
+      <a href="index.html" class="back-btn" title="الرجوع">
+        <i class="fas fa-arrow-right"></i>
+      </a>
+      <div class="topbar-title">
+        <i class="fas fa-chart-bar header-icon"></i>
+        <div class="topbar-title-text">
+          <h1>نتائجي</h1>
+          <small>MY RESULTS</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" id="themeToggle" title="تبديل المظهر">
+        <i class="fas fa-moon" id="themeIcon"></i>
+      </button>
+      <button class="icon-btn logout" id="logoutBtn" title="تسجيل الخروج">
+        <i class="fas fa-sign-out-alt"></i>
+      </button>
+      <button class="menu-btn" id="menuBtn" aria-label="القائمة">
+        <i class="fas fa-bars"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon"><i class="fas fa-file-pen"></i></div>
+      <div class="stat-info">
+        <div class="stat-number" id="statHomeworks">0</div>
+        <div class="stat-label">واجبات مكتملة</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon purple"><i class="fas fa-graduation-cap"></i></div>
+      <div class="stat-info">
+        <div class="stat-number" id="statExams">0</div>
+        <div class="stat-label">امتحانات مكتملة</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="fas fa-trophy"></i></div>
+      <div class="stat-info">
+        <div class="stat-number" id="statPassed">0</div>
+        <div class="stat-label">ناجح</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon gold"><i class="fas fa-award"></i></div>
+      <div class="stat-info">
+        <div class="stat-number" id="statCerts">0</div>
+        <div class="stat-label">شهادات</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-tabs">
+    <button class="main-tab active" data-tab="homeworks">
+      <i class="fas fa-file-pen"></i>
+      <span>الواجبات</span>
+      <span class="tab-badge" id="tabHomeworksCount">0</span>
+    </button>
+    <button class="main-tab" data-tab="exams">
+      <i class="fas fa-graduation-cap"></i>
+      <span>الامتحانات</span>
+      <span class="tab-badge" id="tabExamsCount">0</span>
+    </button>
+    <button class="main-tab" data-tab="certificates">
+      <i class="fas fa-award"></i>
+      <span>الشهادات</span>
+      <span class="tab-badge" id="tabCertsCount">0</span>
+    </button>
+  </div>
+
+  <div class="section-content active" id="section-homeworks">
+    <div class="toolbar">
+      <div class="search-wrapper">
+        <i class="fas fa-search"></i>
+        <input type="text" class="search-input" id="searchHomeworks" placeholder="ابحث عن واجب بالاسم...">
+        <button class="search-clear" id="clearSearchHomeworks" aria-label="مسح">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <button class="filter-btn active" data-hw-filter="all">
+        <i class="fas fa-list"></i><span>الكل</span>
+        <span class="count" id="hwFilterAll">0</span>
+      </button>
+      <button class="filter-btn" data-hw-filter="passed">
+        <i class="fas fa-check-circle"></i><span>ناجح</span>
+        <span class="count" id="hwFilterPassed">0</span>
+      </button>
+      <button class="filter-btn" data-hw-filter="failed">
+        <i class="fas fa-times-circle"></i><span>راسب</span>
+        <span class="count" id="hwFilterFailed">0</span>
+      </button>
+      <button class="filter-btn" data-hw-filter="pending">
+        <i class="fas fa-hourglass-half"></i><span>قيد التصحيح</span>
+        <span class="count" id="hwFilterPending">0</span>
+      </button>
+    </div>
+
+    <div class="items-grid" id="homeworksGrid">
+      <div class="loading-state">
+        <i class="fas fa-spinner"></i>
+        <div>جاري تحميل نتائج الواجبات...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-content" id="section-exams">
+    <div class="toolbar">
+      <div class="search-wrapper">
+        <i class="fas fa-search"></i>
+        <input type="text" class="search-input" id="searchExams" placeholder="ابحث عن امتحان بالاسم...">
+        <button class="search-clear" id="clearSearchExams" aria-label="مسح">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <button class="filter-btn active" data-exam-filter="all">
+        <i class="fas fa-list"></i><span>الكل</span>
+        <span class="count" id="examFilterAll">0</span>
+      </button>
+      <button class="filter-btn" data-exam-filter="passed">
+        <i class="fas fa-check-circle"></i><span>ناجح</span>
+        <span class="count" id="examFilterPassed">0</span>
+      </button>
+      <button class="filter-btn" data-exam-filter="failed">
+        <i class="fas fa-times-circle"></i><span>راسب</span>
+        <span class="count" id="examFilterFailed">0</span>
+      </button>
+      <button class="filter-btn" data-exam-filter="pending">
+        <i class="fas fa-hourglass-half"></i><span>قيد التصحيح</span>
+        <span class="count" id="examFilterPending">0</span>
+      </button>
+    </div>
+
+    <div class="items-grid" id="examsGrid">
+      <div class="loading-state">
+        <i class="fas fa-spinner"></i>
+        <div>جاري تحميل نتائج الامتحانات...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-content" id="section-certificates">
+    <div class="cert-intro">
+      <i class="fas fa-award"></i>
+      <div class="cert-intro-text">
+        <h3>🎓 شهادات التفوق</h3>
+        <p id="certIntroText">كل من حصل على نسبة <strong>80% أو أكثر</strong> في أي امتحان أو واجب، تُستخرج له شهادة تقدير تلقائياً. يمكنك تحميلها كصورة أو ملف PDF.</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-wrapper">
+        <i class="fas fa-search"></i>
+        <input type="text" class="search-input" id="searchCerts" placeholder="ابحث عن شهادة...">
+        <button class="search-clear" id="clearSearchCerts" aria-label="مسح">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="certs-grid" id="certsGrid">
+      <div class="loading-state">
+        <i class="fas fa-spinner"></i>
+        <div>جاري تحميل الشهادات...</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="answersModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-header-icon" id="answersIcon">
+        <i class="fas fa-eye"></i>
+      </div>
+      <div class="modal-header-text">
+        <h2 id="answersTitle">—</h2>
+        <small id="answersSubtitle">—</small>
+      </div>
+      <button class="modal-close" id="answersClose">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div id="answersContent"></div>
+  </div>
+</div>
+
+<div class="cert-modal-overlay" id="certModal">
+  <div class="cert-modal-content">
+    <div class="modal-header">
+      <div class="modal-header-icon" style="background: linear-gradient(135deg, #C9A961, #E0C888);">
+        <i class="fas fa-award"></i>
+      </div>
+      <div class="modal-header-text">
+        <h2>شهادة تقدير</h2>
+        <small id="certModalSubtitle">—</small>
+      </div>
+      <button class="modal-close" id="certModalClose">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="cert-wrapper">
+      <div class="cert-scale-holder" id="certScaleHolder">
+        <div id="certificateRender"></div>
+      </div>
+    </div>
+
+    <div class="cert-modal-actions">
+      <button class="btn-action info" id="certDownloadImage">
+        <i class="fas fa-image"></i>
+        <span>تحميل كصورة</span>
+      </button>
+      <button class="btn-action primary" id="certDownloadPdf">
+        <i class="fas fa-file-pdf"></i>
+        <span>تحميل PDF</span>
+      </button>
+      <button class="btn-action gold" id="certShareBtn">
+        <i class="fas fa-share-nodes"></i>
+        <span>مشاركة</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <i class="fas fa-check-circle" id="toastIcon"></i>
+  <span id="toastText"></span>
+</div>
+
+<div class="drawer-overlay" id="drawerOverlay"></div>
+
+<aside class="drawer" id="drawer">
+  <div class="drawer-header">
+    <div class="drawer-header-content">
+      <img src="meezan-logo.v1.webp"
+           alt="Logo" class="drawer-logo" id="drawerLogo" decoding="async" width="640" height="640">
+      <div class="drawer-brand">
+        <div class="drawer-brand-name">
+          <span id="drawerNameAr">ميزان</span>
+          <span class="divider">|</span>
+          <span id="drawerNameEn">MEEZAN</span>
+        </div>
+        <div class="drawer-brand-sub" id="drawerSubtitle">نتائجي</div>
+      </div>
+      <button class="drawer-close" id="drawerClose" aria-label="إغلاق">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="drawer-content">
+    <div class="drawer-section">
+      <div class="drawer-section-title">
+        <i class="fas fa-th-large"></i>
+        <span>الأقسام</span>
+      </div>
+      <a href="index.html" class="drawer-btn">
+        <span class="drawer-btn-icon"><i class="fas fa-home"></i></span>
+        <span class="drawer-btn-label">الرئيسية</span>
+      </a>
+      <a href="sora.html" class="drawer-btn">
+        <span class="drawer-btn-icon"><i class="fas fa-user-circle"></i></span>
+        <span class="drawer-btn-label">ملفي الشخصي</span>
+      </a>
+      <button class="drawer-btn" id="drawerThemeBtn">
+        <span class="drawer-btn-icon"><i class="fas fa-moon" id="drawerThemeIcon"></i></span>
+        <span class="drawer-btn-label" id="drawerThemeText">الوضع الليلي</span>
+      </button>
+      <button class="drawer-btn logout-btn" id="drawerLogoutBtn">
+        <span class="drawer-btn-icon"><i class="fas fa-sign-out-alt"></i></span>
+        <span class="drawer-btn-label">تسجيل الخروج</span>
+      </button>
+    </div>
+  </div>
+</aside>
+
+<script>
+/* مكتبات الشهادة (html2canvas + jsPDF) تُحمَّل عند الضغط على "تحميل" فقط،
+   مش مع كل فتحة للصفحة: كانت بتضيف ~130 كيلو ووقت تحليل في كل تنقل. */
+window.__mzCertLibs = null;
+function loadCertLibs() {
+  if (window.__mzCertLibs) return window.__mzCertLibs;
+  window.__mzCertLibs = new Promise(function (resolve, reject) {
+    var a = document.createElement('script');
+    a.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    a.onload = function () {
+      var b = document.createElement('script');
+      b.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+      b.onload = function () { resolve(); };
+      b.onerror = reject;
+      document.head.appendChild(b);
+    };
+    a.onerror = reject;
+    document.head.appendChild(a);
+  });
+  return window.__mzCertLibs;
+}
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { 
+  getFirestore, doc, onSnapshot, getDoc, setDoc, collection, query, where,
+  runTransaction, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",
+  authDomain: "qanon-c716d.firebaseapp.com",
+  projectId: "qanon-c716d",
+  storageBucket: "qanon-c716d.firebasestorage.app",
+  messagingSenderId: "757756130875",
+  appId: "1:757756130875:web:63c53534c6843e2a29ce1e",
+  measurementId: "G-8FZGTC779Y"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const $ = (id) => document.getElementById(id);
+
+// ============================================================
+// 🔒 الحماية
+// ============================================================
+if (sessionStorage.getItem('meezan_logged_in') !== 'true') {
+  window.location.replace('login.html');
+}
+
+const userId = sessionStorage.getItem('meezan_user_id');
+const userName = sessionStorage.getItem('meezan_username') || 'مستخدم';
+const userRole = sessionStorage.getItem('meezan_role') || 'student';
+
+/* back gesture works: no new history entry; only guard when the session is gone */
+window.addEventListener('popstate', () => {
+  if (sessionStorage.getItem('meezan_logged_in') !== 'true') window.location.replace('login.html');
+});
+
+// ============================================================
+// 📦 الكاش
+// ============================================================
+const CACHE_KEYS = {
+  user:         'meezan_results2_user',
+  homeworks:    'meezan_results2_homeworks',
+  exams:        'meezan_results2_exams',
+  hwSubs:       'meezan_results2_hwsubs',
+  examSubs:     'meezan_results2_examsubs',
+  hidden:       'meezan_results2_hidden',
+  certSettings: 'meezan_results2_certsettings',
+  certs:        'meezan_results2_certs'
+};
+
+function loadCache(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+function saveCache(key, data) {
+  try {
+    // 🔒 نحفظ صاحب الكاش مع البيانات: بيانات الطالب ما تتقريش على جهاز طالب تاني
+    localStorage.setItem(key, JSON.stringify({ data, uid: (typeof userId !== 'undefined' ? String(userId || '') : ''), _cachedAt: Date.now() }));
+  } catch (e) {}
+}
+// كاش شخصي: يرجع البيانات بس لو محفوظة لنفس الطالب الحالي
+function loadPersonalCache(key) {
+  const box = loadCache(key);
+  if (!box) return null;
+  if (!userId || String(box.uid || '') !== String(userId)) return null;
+  return box;
+}
+
+// ============================================================
+// 🧹 Helpers
+// ============================================================
+function cleanInput(value) {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/[\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]/g, ' ')
+    .replace(/^\s+|\s+$/g, '')
+    .trim();
+}
+
+function escapeHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = String(text);
+  return div.innerHTML;
+}
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  try {
+    const d = new Date(iso);
+    const now = new Date();
+    const diff = (now - d) / 1000;
+    if (diff < 60) return 'الآن';
+    if (diff < 3600) return `قبل ${Math.floor(diff / 60)} دقيقة`;
+    if (diff < 86400) return `قبل ${Math.floor(diff / 3600)} ساعة`;
+    if (diff < 604800) return `قبل ${Math.floor(diff / 86400)} يوم`;
+    return d.toLocaleDateString('ar-EG-u-nu-latn', {
+      year: 'numeric', month: 'long', day: 'numeric'
+    });
+  } catch (e) { return '—'; }
+}
+
+function formatDateShort(iso) {
+  if (!iso) return '—';
+  try {
+    return new Date(iso).toLocaleDateString('ar-EG-u-nu-latn', {
+      year: 'numeric', month: 'short', day: 'numeric'
+    });
+  } catch (e) { return '—'; }
+}
+
+function formatDateFull(iso) {
+  if (!iso) return '—';
+  try {
+    return new Date(iso).toLocaleDateString('ar-EG-u-nu-latn', {
+      year: 'numeric', month: 'long', day: 'numeric'
+    });
+  } catch (e) { return '—'; }
+}
+
+// ============================================================
+// 📊 الحالة العامة
+// ============================================================
+let myUserData = null;
+let myGrade = ''; // ⚡ جديد: grade للطالب
+let myHomeworksAll = []; // ⚡ جديد: كل الواجبات
+let myExamsAll = []; // ⚡ جديد: كل الامتحانات
+let myHWSubs = {};
+let myExamSubs = {};
+let hiddenHomeworks = new Set();
+let hiddenExams = new Set();
+let hiddenStudentResults = {};
+let myCertificates = [];
+
+// ⚡ الحالة: هل وصلت بيانات الطالب؟
+let userDataLoaded = false;
+let hiddenDataLoaded = false;
+
+// ⚡ منع الرسم المتكرر
+let renderTimer = null;
+let lastDataHash = '';
+
+const DEFAULT_CERT_SETTINGS = {
+  siteNameAr: 'ميزان',
+  siteNameEn: 'MEEZAN',
+  adminName: 'مدير المنصة',
+  adminTitle: 'المدير التنفيذي',
+  signature: '_______________',
+  logoUrl: 'meezan-logo.v1.webp',
+  mainTitle: 'شهادة تقدير',
+  enTitle: 'CERTIFICATE OF ACHIEVEMENT',
+  line1: 'تشهد إدارة منصة {site} التعليمية بأن',
+  line2: 'قد حصل على هذه الشهادة تقديراً لتفوقه في {type}',
+  homeworkLabel: 'الواجب',
+  examLabel: 'الامتحان',
+  rightSigTitle: 'المنصة التعليمية',
+  leftSigTitle: 'المدير التنفيذي',
+
+  bgColor: '#FFFDF4', bgPatternColor: 'rgba(201, 169, 97, 0.035)',
+  frameColor: '#C9A961', frameInnerColor: '#8B6914',
+  titleColor: '#0B3D2E', nameColor: '#0B3D2E', itemColor: '#8B6914',
+  scoreColor: '#1E7A5A', scoreHighlight: '#C9A961', bodyColor: '#4A5B56', cornerColor: '#C9A961',
+  titleFont: 'Aref Ruqaa', nameFont: 'Aref Ruqaa', itemFont: 'Reem Kufi', bodyFont: 'Cairo',
+  titleSize: 52, nameSize: 38, itemSize: 22, bodySize: 15,
+  frameWidth: 14, frameOffset: 22, frameRadius: 4,
+  cornersEnabled: true, innerFrameEnabled: true, bgPatternEnabled: true,
+  logoSize: 74, logoEnabled: true,
+  sealSize: 96, sealIcon: 'fa-certificate',
+  footerBottom: 68, footerLeft: 100, footerRight: 100, signatureWidth: 220, sealBottom: 55,
+
+  minPercent: 80,       // الحد الأدنى للشهادة التلقائية (يتحكم فيه الأدمن)
+  autoEnabled: true,    // تفعيل الشهادات التلقائية
+  notifyAuto: true      // إشعار عند إنشاء شهادة تلقائية
+};
+let certSettings = { ...DEFAULT_CERT_SETTINGS };
+
+let currentCertData = null;
+let myCertDocs = [];            // ⚡ الشهادات الخام من Firestore (collection: certificates)
+let certsLoaded = false;
+let certSettingsLoaded = false;
+let certsFirstSnapshot = true;
+
+// ============================================================
+// ✅ الاسم الكامل
+// ============================================================
+function getStudentFullName() {
+  if (myUserData && typeof myUserData === 'object') {
+    if (myUserData.fullName && String(myUserData.fullName).trim()) {
+      return String(myUserData.fullName).trim();
+    }
+    if (myUserData.name && String(myUserData.name).trim()) {
+      return String(myUserData.name).trim();
+    }
+    if (myUserData.username && String(myUserData.username).trim()) {
+      return String(myUserData.username).trim();
+    }
+  }
+  
+  const s = sessionStorage.getItem('meezan_fullname')
+         || sessionStorage.getItem('meezan_username');
+  if (s && s.trim() && s !== 'مستخدم') return s.trim();
+  
+  return 'مستخدم';
+}
+
+function getStudentCode() {
+  if (myUserData && typeof myUserData === 'object') {
+    const candidates = [
+      myUserData.code,
+      myUserData.studentCode,
+      myUserData.student_code,
+      myUserData.studentId,
+      myUserData.student_id,
+      myUserData.registrationNumber,
+      myUserData.regNo,
+      myUserData.id
+    ];
+    for (const c of candidates) {
+      if (c !== undefined && c !== null && String(c).trim() !== '') {
+        return String(c).trim();
+      }
+    }
+  }
+  const sessionCode = sessionStorage.getItem('meezan_code');
+  if (sessionCode) return sessionCode;
+  return userId || '—';
+}
+
+// ============================================================
+// 🔍 فلترة حسب الفرقة
+// ============================================================
+function filterByMyGrade(items) {
+  if (!myGrade) return [];
+  return items.filter(item => {
+    // لو الواجب/الامتحان مالوش grade محدد → يظهر لكل الفرق
+    if (!item.grade) return true;
+    return item.grade === myGrade;
+  });
+}
+
+// ============================================================
+// ⚡ تطبيق البيانات من الكاش فوراً
+// ============================================================
+// شريط صغير "بيتحدّث…" يظهر بس لما نعرض نسخة محفوظة قبل ما بيانات السيرفر توصل
+function showRefreshHint() {
+  let el = document.getElementById('mzRefreshHint');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'mzRefreshHint';
+    el.className = 'mz-refresh-hint';
+    el.textContent = 'بيتحدّث…';
+    const c = document.querySelector('.container') || document.body;
+    c.insertBefore(el, c.firstChild);
+  }
+  el.style.display = '';
+  clearTimeout(window.__mzHintTimer);
+  window.__mzHintTimer = setTimeout(hideRefreshHint, 12000);
+}
+function hideRefreshHint() {
+  clearTimeout(window.__mzHintTimer);
+  const el = document.getElementById('mzRefreshHint');
+  if (el) el.style.display = 'none';
+}
+
+function applyFromCache() {
+  let hasAnything = false;
+
+  // 1. المستخدم
+  const cUser = loadPersonalCache(CACHE_KEYS.user);
+  if (cUser && cUser.data && cUser.data.user) {
+    const u = cUser.data.user;
+    if (String(u.id) === String(userId)) {
+      myUserData = u;
+      myGrade = u.grade || '';
+      userDataLoaded = true;
+      const fullName = u.fullName || u.name || u.username || 'مستخدم';
+      sessionStorage.setItem('meezan_fullname', fullName);
+      sessionStorage.setItem('meezan_username', fullName);
+      if (u.code || u.studentCode || u.id) {
+        sessionStorage.setItem('meezan_code', String(u.code || u.studentCode || u.id));
+      }
+      console.log('⚡ user from cache:', fullName, '| grade:', myGrade);
+      hasAnything = true;
+    }
+  }
+
+  // 2. الواجبات
+  const cHw = loadCache(CACHE_KEYS.homeworks);
+  if (cHw && Array.isArray(cHw.data)) {
+    myHomeworksAll = cHw.data;
+    console.log(`⚡ ${myHomeworksAll.length} homeworks from cache`);
+    hasAnything = true;
+  }
+
+  // 3. الامتحانات
+  const cEx = loadCache(CACHE_KEYS.exams);
+  if (cEx && Array.isArray(cEx.data)) {
+    myExamsAll = cEx.data;
+    console.log(`⚡ ${myExamsAll.length} exams from cache`);
+    hasAnything = true;
+  }
+
+  // 4. تسليمات الواجبات
+  const cHwSubs = loadPersonalCache(CACHE_KEYS.hwSubs);
+  if (cHwSubs && cHwSubs.data) {
+    myHWSubs = cHwSubs.data;
+    hasAnything = true;
+  }
+
+  // 5. تسليمات الامتحانات
+  const cExSubs = loadPersonalCache(CACHE_KEYS.examSubs);
+  if (cExSubs && cExSubs.data) {
+    myExamSubs = cExSubs.data;
+    hasAnything = true;
+  }
+
+  // 6. المخفي
+  const cHidden = loadPersonalCache(CACHE_KEYS.hidden);
+  if (cHidden && cHidden.data) {
+    hiddenHomeworks = new Set(cHidden.data.homeworks || []);
+    hiddenExams = new Set(cHidden.data.exams || []);
+    hiddenStudentResults = {};
+    const hsr = cHidden.data.hiddenStudentResults || {};
+    Object.keys(hsr).forEach(k => {
+      hiddenStudentResults[k] = new Set(hsr[k] || []);
+    });
+    hiddenDataLoaded = true;
+    hasAnything = true;
+  }
+
+  // 7. إعدادات الشهادة
+  const cCert = loadCache(CACHE_KEYS.certSettings);
+  if (cCert && cCert.data) {
+    certSettings = { ...DEFAULT_CERT_SETTINGS, ...cCert.data };
+    applyCertCSS(certSettings);
+    hasAnything = true;
+  }
+
+  // 8. الشهادات (من الكاش — تظهر فوراً قبل وصول Firestore)
+  const cCerts = loadPersonalCache(CACHE_KEYS.certs);
+  if (cCerts && Array.isArray(cCerts.data)) {
+    myCertDocs = cCerts.data.filter(c => String(c.userId) === String(userId));
+    hasAnything = true;
+  }
+
+  if (hasAnything && userDataLoaded) {
+    showRefreshHint();
+    scheduleRefresh();
+    console.log('⚡ applyFromCache → render done');
+  } else {
+    console.log('📭 no cache yet (or user not loaded)');
+  }
+}
+
+// ============================================================
+// 🌙 الوضع
+// ============================================================
+const savedTheme = localStorage.getItem('meezan_theme') || 'light';
+document.documentElement.setAttribute('data-theme', savedTheme);
+updateThemeIcon(savedTheme);
+updateDrawerTheme(savedTheme);
+
+$('themeToggle').addEventListener('click', toggleTheme);
+$('drawerThemeBtn').addEventListener('click', toggleTheme);
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('meezan_theme', next);
+  updateThemeIcon(next);
+  updateDrawerTheme(next);
+}
+
+function updateThemeIcon(t) {
+  $('themeIcon').className = t === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+}
+
+function updateDrawerTheme(t) {
+  const icon = $('drawerThemeIcon');
+  const text = $('drawerThemeText');
+  if (!icon || !text) return;
+  if (t === 'dark') {
+    icon.className = 'fas fa-sun';
+    text.textContent = 'الوضع النهاري';
+  } else {
+    icon.className = 'fas fa-moon';
+    text.textContent = 'الوضع الليلي';
+  }
+}
+
+// ============================================================
+// 💬 Toast
+// ============================================================
+let toastTimeout;
+function showToast(text, type = 'success') {
+  const toast = $('toast');
+  const icon = $('toastIcon');
+  $('toastText').textContent = text;
+  toast.className = 'toast show ' + type;
+  const icons = {
+    success: 'fa-check-circle',
+    error: 'fa-times-circle',
+    warning: 'fa-exclamation-triangle',
+    info: 'fa-info-circle'
+  };
+  icon.className = `fas ${icons[type] || icons.success}`;
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast.classList.remove('show'), 3500);
+}
+
+document.querySelectorAll('.main-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelectorAll('.section-content').forEach(s => s.classList.remove('active'));
+    $(`section-${tab.dataset.tab}`).classList.add('active');
+  });
+});
+
+// ============================================================
+// 📊 Stats
+// ============================================================
+function updateStats() {
+  const hwSubs = Object.values(myHWSubs).filter(s => s.submitted);
+  const exSubs = Object.values(myExamSubs).filter(s => s.submitted);
+
+  // ⚡ فلترة حسب الفرقة
+  const visibleHwIds = new Set(filterByMyGrade(myHomeworksAll).map(h => String(h.id)));
+  const visibleExIds = new Set(filterByMyGrade(myExamsAll).map(e => String(e.id)));
+
+  const hwSubsFiltered = hwSubs.filter(s => visibleHwIds.has(String(s.homeworkId)));
+  const exSubsFiltered = exSubs.filter(s => visibleExIds.has(String(s.examId)));
+
+  $('statHomeworks').textContent = hwSubsFiltered.length;
+  $('statExams').textContent = exSubsFiltered.length;
+
+  let passedCount = 0;
+  hwSubsFiltered.forEach(s => {
+    if (s.corrected && s.totalScore > 0 && (s.score / s.totalScore) * 100 >= 50) passedCount++;
+  });
+  exSubsFiltered.forEach(s => {
+    if (s.corrected && s.totalScore > 0 && (s.score / s.totalScore) * 100 >= 50) passedCount++;
+  });
+
+  $('statPassed').textContent = passedCount;
+  $('statCerts').textContent = myCertificates.length;
+
+  $('tabHomeworksCount').textContent = visibleHwIds.size;
+  $('tabExamsCount').textContent = visibleExIds.size;
+  $('tabCertsCount').textContent = myCertificates.length;
+}
+
+function calcPercent(score, total) {
+  if (!total || total <= 0) return 0;
+  return Math.round((score / total) * 100);
+}
+
+function isPassed(percent) {
+  return percent >= 50;
+}
+
+function isHiddenForMe(type, itemId) {
+  const key = `${type}_${itemId}`;
+  const hiddenSet = hiddenStudentResults[key] || new Set();
+  return hiddenSet.has(userId);
+}
+
+// ============================================================
+// 📅 scheduleRefresh — debounce
+// ============================================================
+function scheduleRefresh() {
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(() => refreshAll(), 50);
+}
+
+// ============================================================
+// 🎨 Homeworks — فلترة مباشرة
+// ============================================================
+function getVisibleHomeworks() {
+  if (!userDataLoaded) return [];
+  // ✅ فلترة بالفرقة + المخفي
+  return filterByMyGrade(myHomeworksAll).filter(hw => {
+    if (hw.status !== 'published') return false;
+    if (hiddenHomeworks.has(hw.id)) return false;
+    if (isHiddenForMe('homework', hw.id)) return false;
+    return true;
+  });
+}
+
+function getVisibleExams() {
+  if (!userDataLoaded) return [];
+  return filterByMyGrade(myExamsAll).filter(exam => {
+    if (exam.status !== 'published') return false;
+    if (hiddenExams.has(exam.id)) return false;
+    if (isHiddenForMe('exam', exam.id)) return false;
+    return true;
+  });
+}
+
+function applyHWFilters() {
+  const q = cleanInput($('searchHomeworks').value).toLowerCase();
+  const filter = document.querySelector('[data-hw-filter].active')?.dataset.hwFilter || 'all';
+
+  let visibleHomeworks = getVisibleHomeworks();
+
+  let list = visibleHomeworks.map(hw => {
+    const sub = myHWSubs[hw.id];
+    const submitted = sub && sub.submitted;
+    const corrected = sub && sub.corrected;
+    const percent = corrected ? calcPercent(sub.score, sub.totalScore) : 0;
+    const status = !submitted ? 'not-taken' :
+                   !corrected ? 'pending' :
+                   isPassed(percent) ? 'passed' : 'failed';
+    return { hw, sub, submitted, corrected, percent, status };
+  });
+
+  if (filter !== 'all') {
+    list = list.filter(item => item.status === filter);
+  }
+
+  if (q) {
+    list = list.filter(item =>
+      (item.hw.name || '').toLowerCase().includes(q)
+    );
+  }
+
+  list.sort((a, b) => (b.hw.id || 0) - (a.hw.id || 0));
+
+  renderHomeworksList(list);
+  updateHWFilterCounts();
+}
+
+function updateHWFilterCounts() {
+  const visible = getVisibleHomeworks();
+
+  const all = visible.map(hw => {
+    const sub = myHWSubs[hw.id];
+    const submitted = sub && sub.submitted;
+    const corrected = sub && sub.corrected;
+    const percent = corrected ? calcPercent(sub.score, sub.totalScore) : 0;
+    return !submitted ? 'not-taken' :
+           !corrected ? 'pending' :
+           isPassed(percent) ? 'passed' : 'failed';
+  });
+
+  $('hwFilterAll').textContent = all.length;
+  $('hwFilterPassed').textContent = all.filter(s => s === 'passed').length;
+  $('hwFilterFailed').textContent = all.filter(s => s === 'failed').length;
+  $('hwFilterPending').textContent = all.filter(s => s === 'pending').length;
+}
+
+function renderHomeworksList(list) {
+  const grid = $('homeworksGrid');
+  grid.innerHTML = '';
+
+  if (!userDataLoaded) {
+    grid.innerHTML = `
+      <div class="loading-state">
+        <i class="fas fa-spinner"></i>
+        <div>جاري تحميل بياناتك...</div>
+      </div>
+    `;
+    return;
+  }
+
+  if (list.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <i class="fas fa-file-pen"></i>
+        <h3>لا توجد واجبات</h3>
+        <p>لم يتم العثور على واجبات لفرقتك</p>
+      </div>
+    `;
+    return;
+  }
+
+  list.forEach(item => {
+    grid.appendChild(createHWCard(item));
+  });
+}
+
+function createHWCard(item) {
+  const { hw, sub, submitted, corrected, percent, status } = item;
+
+  const card = document.createElement('div');
+  card.className = 'item-card';
+  if (status === 'passed') card.classList.add('passed');
+  if (status === 'failed') card.classList.add('failed');
+  if (status === 'pending') card.classList.add('pending');
+
+  const statusBadge = status === 'passed'
+    ? `<div class="item-status-badge passed"><i class="fas fa-check-circle"></i> ناجح</div>`
+    : status === 'failed'
+    ? `<div class="item-status-badge failed"><i class="fas fa-times-circle"></i> راسب</div>`
+    : status === 'pending'
+    ? `<div class="item-status-badge pending"><i class="fas fa-hourglass-half"></i> قيد التصحيح</div>`
+    : `<div class="item-status-badge pending"><i class="fas fa-circle"></i> لم يُسلَّم</div>`;
+
+  let scoreBoxHTML = '';
+  let actionHTML = '';
+
+  if (submitted && corrected) {
+    const passed = status === 'passed';
+    scoreBoxHTML = `
+      <div class="score-box ${passed ? 'passed' : 'failed'}">
+        <div class="score-circle ${passed ? 'passed' : 'failed'}">
+          <div class="percent">${percent}<small>%</small></div>
+        </div>
+        <div class="score-details">
+          <div class="score-title ${passed ? 'passed' : 'failed'}">
+            ${passed ? '🎉 ناجح' : 'راسب'}
+          </div>
+          <div class="score-numbers">
+            درجتك: <strong>${sub.score} / ${sub.totalScore}</strong>
+          </div>
+        </div>
+      </div>
+    `;
+    actionHTML = `
+      <button class="btn-action primary" data-action="answers">
+        <i class="fas fa-eye"></i>
+        <span>أظهر إجاباتي</span>
+      </button>
+    `;
+  } else if (submitted && !corrected) {
+    scoreBoxHTML = `
+      <div class="score-box pending">
+        <div class="score-circle pending">
+          <div class="percent">؟</div>
+        </div>
+        <div class="score-details">
+          <div class="score-title pending">قيد المراجعة</div>
+          <div class="score-numbers">
+            تم التسليم: <strong>${formatDate(sub.submittedAt)}</strong>
+          </div>
+        </div>
+      </div>
+    `;
+    actionHTML = `
+      <button class="btn-action primary" data-action="answers">
+        <i class="fas fa-eye"></i>
+        <span>عرض إجاباتي</span>
+      </button>
+    `;
+  } else {
+    scoreBoxHTML = `
+      <div class="score-box pending">
+        <div class="score-circle pending">
+          <div class="percent">—</div>
+        </div>
+        <div class="score-details">
+          <div class="score-title pending">لم تُسلِّم بعد</div>
+          <div class="score-numbers">لم تقم بحل هذا الواجب</div>
+        </div>
+      </div>
+    `;
+    actionHTML = `
+      <a href="homework.html" class="btn-action info">
+        <i class="fas fa-play"></i>
+        <span>اذهب للواجب</span>
+      </a>
+    `;
+  }
+
+  card.innerHTML = `
+    ${statusBadge}
+    <div class="item-header">
+      <div class="item-header-icon">
+        <i class="fas fa-file-pen"></i>
+      </div>
+      <div class="item-header-info">
+        <div class="item-title">${escapeHtml(hw.name)}</div>
+        <div class="item-code">
+          <i class="fas fa-hashtag"></i> #${hw.id}
+        </div>
+      </div>
+    </div>
+    <div class="item-body">
+      ${hw.description ? `<div class="item-desc">${escapeHtml(hw.description)}</div>` : ''}
+      ${scoreBoxHTML}
+      <div class="item-actions">
+        ${actionHTML}
+      </div>
+    </div>
+  `;
+
+  const answersBtn = card.querySelector('[data-action="answers"]');
+  if (answersBtn) {
+    answersBtn.addEventListener('click', () => openAnswersModal('homework', hw, sub));
+  }
+
+  return card;
+}
+
+// ============================================================
+// 🎨 Exams — فلترة مباشرة
+// ============================================================
+function applyExamFilters() {
+  const q = cleanInput($('searchExams').value).toLowerCase();
+  const filter = document.querySelector('[data-exam-filter].active')?.dataset.examFilter || 'all';
+
+  let visibleExams = getVisibleExams();
+
+  let list = visibleExams.map(exam => {
+    const sub = myExamSubs[exam.id];
+    const submitted = sub && sub.submitted;
+    const corrected = sub && sub.corrected;
+    const percent = corrected ? calcPercent(sub.score, sub.totalScore) : 0;
+    const status = !submitted ? 'not-taken' :
+                   !corrected ? 'pending' :
+                   isPassed(percent) ? 'passed' : 'failed';
+    return { exam, sub, submitted, corrected, percent, status };
+  });
+
+  if (filter !== 'all') {
+    list = list.filter(item => item.status === filter);
+  }
+
+  if (q) {
+    list = list.filter(item =>
+      (item.exam.name || '').toLowerCase().includes(q)
+    );
+  }
+
+  list.sort((a, b) => (b.exam.id || 0) - (a.exam.id || 0));
+
+  renderExamsList(list);
+  updateExamFilterCounts();
+}
+
+function updateExamFilterCounts() {
+  const visible = getVisibleExams();
+
+  const all = visible.map(exam => {
+    const sub = myExamSubs[exam.id];
+    const submitted = sub && sub.submitted;
+    const corrected = sub && sub.corrected;
+    const percent = corrected ? calcPercent(sub.score, sub.totalScore) : 0;
+    return !submitted ? 'not-taken' :
+           !corrected ? 'pending' :
+           isPassed(percent) ? 'passed' : 'failed';
+  });
+
+  $('examFilterAll').textContent = all.length;
+  $('examFilterPassed').textContent = all.filter(s => s === 'passed').length;
+  $('examFilterFailed').textContent = all.filter(s => s === 'failed').length;
+  $('examFilterPending').textContent = all.filter(s => s === 'pending').length;
+}
+
+function renderExamsList(list) {
+  const grid = $('examsGrid');
+  grid.innerHTML = '';
+
+  if (!userDataLoaded) {
+    grid.innerHTML = `
+      <div class="loading-state">
+        <i class="fas fa-spinner"></i>
+        <div>جاري تحميل بياناتك...</div>
+      </div>
+    `;
+    return;
+  }
+
+  if (list.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <i class="fas fa-graduation-cap"></i>
+        <h3>لا توجد امتحانات</h3>
+        <p>لم يتم العثور على امتحانات لفرقتك</p>
+      </div>
+    `;
+    return;
+  }
+
+  list.forEach(item => {
+    grid.appendChild(createExamCard(item));
+  });
+}
+
+function createExamCard(item) {
+  const { exam, sub, submitted, corrected, percent, status } = item;
+
+  const card = document.createElement('div');
+  card.className = 'item-card';
+  if (status === 'passed') card.classList.add('passed');
+  if (status === 'failed') card.classList.add('failed');
+  if (status === 'pending') card.classList.add('pending');
+
+  const statusBadge = status === 'passed'
+    ? `<div class="item-status-badge passed"><i class="fas fa-check-circle"></i> ناجح</div>`
+    : status === 'failed'
+    ? `<div class="item-status-badge failed"><i class="fas fa-times-circle"></i> راسب</div>`
+    : status === 'pending'
+    ? `<div class="item-status-badge pending"><i class="fas fa-hourglass-half"></i> قيد التصحيح</div>`
+    : `<div class="item-status-badge pending"><i class="fas fa-circle"></i> لم يُسلَّم</div>`;
+
+  let scoreBoxHTML = '';
+  let actionHTML = '';
+
+  if (submitted && corrected) {
+    const passed = status === 'passed';
+    scoreBoxHTML = `
+      <div class="score-box ${passed ? 'passed' : 'failed'}">
+        <div class="score-circle ${passed ? 'passed' : 'failed'}">
+          <div class="percent">${percent}<small>%</small></div>
+        </div>
+        <div class="score-details">
+          <div class="score-title ${passed ? 'passed' : 'failed'}">
+            ${passed ? '🎉 ناجح' : 'راسب'}
+          </div>
+          <div class="score-numbers">
+            درجتك: <strong>${sub.score} / ${sub.totalScore}</strong>
+          </div>
+        </div>
+      </div>
+    `;
+    actionHTML = `
+      <button class="btn-action primary" data-action="answers">
+        <i class="fas fa-eye"></i>
+        <span>أظهر إجاباتي</span>
+      </button>
+    `;
+  } else if (submitted && !corrected) {
+    scoreBoxHTML = `
+      <div class="score-box pending">
+        <div class="score-circle pending">
+          <div class="percent">؟</div>
+        </div>
+        <div class="score-details">
+          <div class="score-title pending">قيد المراجعة</div>
+          <div class="score-numbers">
+            تم التسليم: <strong>${formatDate(sub.submittedAt)}</strong>
+          </div>
+        </div>
+      </div>
+    `;
+    actionHTML = `
+      <button class="btn-action primary" data-action="answers">
+        <i class="fas fa-eye"></i>
+        <span>عرض إجاباتي</span>
+      </button>
+    `;
+  } else {
+    scoreBoxHTML = `
+      <div class="score-box pending">
+        <div class="score-circle pending">
+          <div class="percent">—</div>
+        </div>
+        <div class="score-details">
+          <div class="score-title pending">لم تُسلِّم بعد</div>
+          <div class="score-numbers">لم تقم بحل هذا الامتحان</div>
+        </div>
+      </div>
+    `;
+    actionHTML = `
+      <a href="exam.html" class="btn-action info">
+        <i class="fas fa-play"></i>
+        <span>اذهب للامتحان</span>
+      </a>
+    `;
+  }
+
+  card.innerHTML = `
+    ${statusBadge}
+    <div class="item-header">
+      <div class="item-header-icon">
+        <i class="fas fa-graduation-cap"></i>
+      </div>
+      <div class="item-header-info">
+        <div class="item-title">${escapeHtml(exam.name)}</div>
+        <div class="item-code">
+          <i class="fas fa-hashtag"></i> #${exam.id}
+        </div>
+      </div>
+    </div>
+    <div class="item-body">
+      ${exam.description ? `<div class="item-desc">${escapeHtml(exam.description)}</div>` : ''}
+      ${scoreBoxHTML}
+      <div class="item-actions">
+        ${actionHTML}
+      </div>
+    </div>
+  `;
+
+  const answersBtn = card.querySelector('[data-action="answers"]');
+  if (answersBtn) {
+    answersBtn.addEventListener('click', () => openAnswersModal('exam', exam, sub));
+  }
+
+  return card;
+}
+
+// ============================================================
+// 🔍 Search + Filters
+// ============================================================
+$('searchHomeworks').addEventListener('input', (e) => {
+  $('clearSearchHomeworks').classList.toggle('show', !!cleanInput(e.target.value));
+  applyHWFilters();
+});
+
+$('clearSearchHomeworks').addEventListener('click', () => {
+  $('searchHomeworks').value = '';
+  $('clearSearchHomeworks').classList.remove('show');
+  applyHWFilters();
+});
+
+document.querySelectorAll('[data-hw-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-hw-filter]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyHWFilters();
+  });
+});
+
+$('searchExams').addEventListener('input', (e) => {
+  $('clearSearchExams').classList.toggle('show', !!cleanInput(e.target.value));
+  applyExamFilters();
+});
+
+$('clearSearchExams').addEventListener('click', () => {
+  $('searchExams').value = '';
+  $('clearSearchExams').classList.remove('show');
+  applyExamFilters();
+});
+
+document.querySelectorAll('[data-exam-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-exam-filter]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyExamFilters();
+  });
+});
+
+// ============================================================
+// 📖 Answers Modal
+// ============================================================
+function openAnswersModal(type, item, sub) {
+  if (!sub || !sub.submitted) {
+    return showToast('لم تقم بتسليم هذا ' + (type === 'homework' ? 'الواجب' : 'الامتحان') + ' بعد', 'warning');
+  }
+
+  const questions = item.questions || [];
+  const answers = sub.answers || {};
+  const corrections = sub.correction || {};
+
+  $('answersIcon').innerHTML = type === 'homework'
+    ? '<i class="fas fa-file-pen"></i>'
+    : '<i class="fas fa-graduation-cap"></i>';
+  $('answersTitle').textContent = item.name;
+  $('answersSubtitle').textContent = type === 'homework'
+    ? 'تفاصيل إجاباتك على الواجب'
+    : 'تفاصيل إجاباتك على الامتحان';
+
+  let correctCount = 0;
+  let wrongCount = 0;
+
+  questions.forEach(q => {
+    if (q.type === 'mcq') {
+      if (corrections[q.id] === 'correct') correctCount++;
+      else if (corrections[q.id] === 'wrong') wrongCount++;
+    }
+  });
+
+  let html = `
+    <div class="ans-summary">
+      <div class="ans-summary-item total">
+        <div class="num">${questions.length}</div>
+        <div class="lbl">إجمالي الأسئلة</div>
+      </div>
+      <div class="ans-summary-item correct">
+        <div class="num">${correctCount}</div>
+        <div class="lbl">صحيح</div>
+      </div>
+      <div class="ans-summary-item wrong">
+        <div class="num">${wrongCount}</div>
+        <div class="lbl">خطأ</div>
+      </div>
+      <div class="ans-summary-item">
+        <div class="num" style="color:var(--primary);">${sub.score} / ${sub.totalScore}</div>
+        <div class="lbl">الدرجة</div>
+      </div>
+    </div>
+  `;
+
+  if (!sub.corrected) {
+    html += `
+      <div style="padding:16px; background:rgba(230,126,34,0.1); border:1px solid var(--warning); border-radius:12px; color:var(--warning); font-weight:700; margin-bottom:16px; text-align:center;">
+        <i class="fas fa-hourglass-half"></i> هذا ${type === 'homework' ? 'الواجب' : 'الامتحان'} لم يُصحَّح بعد — إليك إجاباتك فقط
+      </div>
+    `;
+  }
+
+  questions.forEach((q, idx) => {
+    const ans = answers[q.id];
+    const state = corrections[q.id];
+    const qScore = q.score || 1;
+
+    const qClass = state === 'correct' ? 'correct' :
+                   state === 'wrong' ? 'wrong' :
+                   'pending';
+
+    const statusBadge = state === 'correct'
+      ? `<div class="ans-q-status correct"><i class="fas fa-check"></i> إجابة صحيحة</div>`
+      : state === 'wrong'
+      ? `<div class="ans-q-status wrong"><i class="fas fa-times"></i> إجابة خاطئة</div>`
+      : `<div class="ans-q-status pending"><i class="fas fa-clock"></i> بانتظار التصحيح</div>`;
+
+    let answerHTML = '';
+
+    if (q.type === 'mcq') {
+      const studentSelected = (ans && ans.selectedIndices) || [];
+      const studentText = studentSelected.length > 0
+        ? studentSelected.map(i => q.options[i]?.text || '').filter(Boolean).map(t => `• ${escapeHtml(t)}`).join('<br>')
+        : '<em style="opacity:0.6;">لم تجب على هذا السؤال</em>';
+
+      answerHTML += `
+        <div class="ans-answer-box student-ans">
+          <div class="ans-label">أنا</div>
+          <div>${studentText}</div>
+        </div>
+      `;
+
+      const correctIndices = q.options.map((o, i) => o.correct ? i : -1).filter(i => i !== -1);
+      const correctText = correctIndices.map(i => q.options[i]?.text || '').filter(Boolean).map(t => `• ${escapeHtml(t)}`).join('<br>');
+
+      answerHTML += `
+        <div class="ans-answer-box correct-ans">
+          <div class="ans-label"><i class="fas fa-check"></i></div>
+          <div><strong>الإجابة الصحيحة:</strong><br>${correctText || '—'}</div>
+        </div>
+      `;
+    } else {
+      const studentText = ans && ans.text ? escapeHtml(ans.text).replace(/\n/g, '<br>') : '<em style="opacity:0.6;">لم تجب على هذا السؤال</em>';
+
+      answerHTML += `
+        <div class="ans-answer-box student-ans">
+          <div class="ans-label">أنا</div>
+          <div>${studentText}</div>
+        </div>
+      `;
+
+      if (q.correctEssayAnswer) {
+        answerHTML += `
+          <div class="ans-answer-box correct-ans">
+            <div class="ans-label"><i class="fas fa-check"></i></div>
+            <div><strong>الإجابة النموذجية:</strong><br>${escapeHtml(q.correctEssayAnswer).replace(/\n/g, '<br>')}</div>
+          </div>
+        `;
+      }
+    }
+
+    if (q.explanation) {
+      answerHTML += `
+        <div class="ans-answer-box explanation-ans">
+          <div class="ans-label"><i class="fas fa-info"></i></div>
+          <div><strong>الشرح:</strong> ${escapeHtml(q.explanation)}</div>
+        </div>
+      `;
+    }
+
+    html += `
+      <div class="ans-question ${qClass}">
+        <div class="ans-q-header">
+          <span class="ans-q-num">
+            <i class="fas fa-hashtag"></i> سؤال ${idx + 1}
+          </span>
+          ${statusBadge}
+          <span class="ans-q-score">
+            <i class="fas fa-star"></i> ${qScore}
+          </span>
+        </div>
+        <div class="ans-q-title">${escapeHtml(q.title)}</div>
+        ${answerHTML}
+      </div>
+    `;
+  });
+
+  $('answersContent').innerHTML = html;
+  $('answersModal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeAnswersModal() {
+  $('answersModal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+$('answersClose').addEventListener('click', closeAnswersModal);
+$('answersModal').addEventListener('click', (e) => {
+  if (e.target === $('answersModal')) closeAnswersModal();
+});
+
+// ============================================================
+// 🎓 Certificates
+// ============================================================
+// ------------------------------------------------------------
+// 🔧 Helpers للشهادات
+// ------------------------------------------------------------
+function autoCertId(kind, itemId, uid) {
+  return `auto_${kind === 'homework' ? 'hw' : 'ex'}_${itemId}_${uid}`;
+}
+
+function normalizeCert(c) {
+  const kind = c.kind || c.type || 'custom';
+  const hasScore = c.percent !== null && c.percent !== undefined && c.percent !== '' && !isNaN(Number(c.percent));
+  return {
+    ...c,
+    kind,
+    type: kind,                                   // توافق مع باقي الكود
+    title: (c.title && String(c.title).trim()) || 'شهادة تقدير',
+    itemName: c.itemName || '',
+    category: c.category || '',
+    description: c.description || '',
+    percent: hasScore ? Number(c.percent) : null,
+    score: hasScore ? c.score : null,
+    total: hasScore ? c.total : null,
+    date: c.issuedAt || c.date || c.createdAt || ''
+  };
+}
+
+function certTypeLabel(cert) {
+  if (cert.kind === 'homework') return 'واجب';
+  if (cert.kind === 'exam') return 'امتحان';
+  return cert.category || 'شهادة';
+}
+
+function certFileBase(cert) {
+  const name = (cert.itemName || cert.title || 'شهادة').replace(/[\\/:*?"<>|]/g, '-');
+  return `شهادة_${name}${cert.percent !== null ? '_' + cert.percent + '%' : ''}`;
+}
+
+// ------------------------------------------------------------
+// 🎓 بناء قائمة الشهادات (مصدرها Firestore فقط — الأدمن هو المرجع)
+// ------------------------------------------------------------
+function buildCertificates() {
+  if (!userDataLoaded) return;
+
+  myCertificates = myCertDocs
+    .filter(c => !c.deleted)
+    .map(normalizeCert)
+    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+
+  renderCertificates();
+}
+
+function updateCertIntro() {
+  const el = $('certIntroText');
+  if (!el) return;
+  const minP = Number(certSettings.minPercent) || 80;
+  el.innerHTML = certSettings.autoEnabled === false
+    ? 'تصدر الإدارة شهادات التقدير للمتفوقين، وستظهر هنا فور إصدارها. يمكنك تحميلها كصورة أو ملف PDF.'
+    : `كل من حصل على نسبة <strong>${minP}% أو أكثر</strong> في أي امتحان أو واجب، تُستخرج له شهادة تقدير تلقائياً، كما قد تصدر لك الإدارة شهادات خاصة. يمكنك تحميلها كصورة أو ملف PDF.`;
+}
+
+// ------------------------------------------------------------
+// 📩 إشعار نصي عند إنشاء شهادة
+// ------------------------------------------------------------
+async function notifyCertCreated(studentId, certs) {
+  try {
+    if (!certs.length) return;
+    const notifId = 'notif_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    let title, body;
+
+    if (certs.length === 1) {
+      const c = certs[0];
+      title = `🎓 شهادة جديدة: ${c.itemName || c.title}`;
+      body = `مبروك! تم إصدار شهادة "${c.title}" لك` +
+             (c.itemName ? ` في ${c.itemName}` : '') +
+             (c.percent !== null && c.percent !== undefined ? ` بنسبة ${c.percent}%` : '') +
+             `.\n\nيمكنك عرضها وتحميلها من قسم الشهادات في صفحة نتائجي.`;
+    } else {
+      title = `🎓 حصلت على ${certs.length} شهادات جديدة`;
+      const names = certs.slice(0, 5).map(c => `• ${c.itemName || c.title}`).join('\n');
+      body = `مبروك! تم إصدار ${certs.length} شهادات جديدة لك:\n${names}` +
+             (certs.length > 5 ? `\n… و${certs.length - 5} أخرى` : '') +
+             `\n\nيمكنك عرضها وتحميلها من قسم الشهادات في صفحة نتائجي.`;
+    }
+
+    await setDoc(doc(db, 'notifications', notifId), {
+      id: notifId,
+      title, body,
+      type: 'text',
+      senderId: 'system',
+      senderName: certSettings.siteNameAr || 'النظام',
+      createdAt: new Date().toISOString(),
+      target: 'custom',
+      targetLabel: 'شهادة جديدة',
+      recipients: [String(studentId)],
+      recipientsCount: 1
+    });
+
+    const ref = doc(db, 'user_notifications', String(studentId));
+    const snap = await getDoc(ref);
+    let notifIds = snap.exists() ? (snap.data().notifIds || []) : [];
+    const readIds = snap.exists() ? (snap.data().readIds || []) : [];
+    if (!notifIds.includes(notifId)) {
+      notifIds.unshift(notifId);
+      if (notifIds.length > 100) notifIds = notifIds.slice(0, 100);
+    }
+    await setDoc(ref, {
+      userId: String(studentId),
+      notifIds, readIds,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+  } catch (e) {
+    console.warn('cert notification failed:', e);
+  }
+}
+
+// ------------------------------------------------------------
+// 🤖 مزامنة الشهادات التلقائية (idempotent — بدون تكرار)
+// ------------------------------------------------------------
+let autoSyncTimer = null;
+let autoSyncRunning = false;
+
+function scheduleAutoCertSync() {
+  clearTimeout(autoSyncTimer);
+  autoSyncTimer = setTimeout(syncMyAutoCertificates, 1200);
+}
+
+async function createCertIfMissing(id, data) {
+  const ref = doc(db, 'certificates', id);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (snap.exists()) return false;     // موجودة (أو محذوفة سابقاً) → لا نعيد إنشاءها
+    tx.set(ref, data);
+    return true;
+  });
+}
+
+async function syncMyAutoCertificates() {
+  if (autoSyncRunning) return;
+  if (!userDataLoaded || !certsLoaded || !certSettingsLoaded || !hiddenDataLoaded) return;
+  if (certSettings.autoEnabled === false) return;
+
+  autoSyncRunning = true;
+  try {
+    const minP = Number(certSettings.minPercent) || 80;
+    const existing = new Map(myCertDocs.map(c => [c.id, c]));
+    const created = [];
+
+    const candidates = [];
+    const collectFrom = (kind, items, subs) => {
+      items.forEach(item => {
+        const sub = subs[item.id];
+        if (!sub || !sub.submitted || !sub.corrected) return;
+        const percent = calcPercent(sub.score, sub.totalScore);
+        if (percent < minP) return;
+        candidates.push({ kind, item, sub, percent });
+      });
+    };
+    collectFrom('homework', getVisibleHomeworks(), myHWSubs);
+    collectFrom('exam', getVisibleExams(), myExamSubs);
+
+    for (const c of candidates) {
+      const id = autoCertId(c.kind, c.item.id, userId);
+      const ex = existing.get(id);
+      const issuedAt = c.sub.correctedAt || c.sub.submittedAt || new Date().toISOString();
+
+      if (ex) {
+        // تحديث الدرجة لو تغيّرت ولم يعدّل الأدمن الشهادة يدوياً
+        if (!ex.deleted && !ex.edited &&
+            (ex.score !== c.sub.score || ex.total !== c.sub.totalScore)) {
+          await setDoc(doc(db, 'certificates', id), {
+            score: c.sub.score, total: c.sub.totalScore, percent: c.percent,
+            issuedAt, updatedAt: serverTimestamp()
+          }, { merge: true });
+        }
+        continue;
+      }
+
+      const data = {
+        id,
+        userId: String(userId),
+        studentName: getStudentFullName(),
+        studentCode: getStudentCode(),
+        grade: myGrade || '',
+        kind: c.kind,
+        itemId: String(c.item.id),
+        itemName: c.item.name || '',
+        category: '',
+        title: 'شهادة تقدير',
+        description: '',
+        score: c.sub.score,
+        total: c.sub.totalScore,
+        percent: c.percent,
+        issuedAt,
+        source: 'auto',
+        edited: false,
+        deleted: false,
+        createdAt: new Date().toISOString(),
+        createdBy: 'system',
+        updatedAt: serverTimestamp()
+      };
+
+      const ok = await createCertIfMissing(id, data);
+      if (ok) created.push(data);
+    }
+
+    if (created.length && certSettings.notifyAuto !== false) {
+      await notifyCertCreated(userId, created);
+    }
+  } catch (e) {
+    console.warn('auto cert sync error:', e);
+  } finally {
+    autoSyncRunning = false;
+  }
+}
+
+function renderCertificates() {
+  const grid = $('certsGrid');
+  grid.innerHTML = '';
+
+  if (!userDataLoaded) {
+    grid.innerHTML = `
+      <div class="loading-state">
+        <i class="fas fa-spinner"></i>
+        <div>جاري تحميل الشهادات...</div>
+      </div>
+    `;
+    updateStats();
+    return;
+  }
+
+  const q = cleanInput($('searchCerts')?.value || '').toLowerCase();
+  let list = myCertificates;
+  if (q) {
+    list = list.filter(c =>
+      (c.itemName || '').toLowerCase().includes(q) ||
+      (c.title || '').toLowerCase().includes(q) ||
+      (c.category || '').toLowerCase().includes(q) ||
+      certTypeLabel(c).toLowerCase().includes(q)
+    );
+  }
+
+  if (list.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <i class="fas fa-award"></i>
+        <h3>${myCertificates.length === 0 ? 'لا توجد شهادات بعد' : 'لا توجد نتائج'}</h3>
+        <p>${myCertificates.length === 0
+          ? `احصل على ${Number(certSettings.minPercent) || 80}% أو أكثر في أي امتحان أو واجب لاستخراج شهادة تقدير`
+          : 'جرّب البحث بكلمة أخرى'}</p>
+      </div>
+    `;
+    updateStats();
+    return;
+  }
+
+  list.forEach(cert => {
+    grid.appendChild(createCertCard(cert));
+  });
+
+  updateStats();
+}
+
+function createCertCard(cert) {
+  const card = document.createElement('div');
+  card.className = 'cert-card';
+
+  const typeLabel = certTypeLabel(cert);
+  const typeIcon = cert.kind === 'homework' ? 'fa-file-pen'
+                 : cert.kind === 'exam' ? 'fa-graduation-cap' : 'fa-award';
+  const hasScore = cert.percent !== null;
+  const mainName = cert.itemName || cert.title;
+
+  card.innerHTML = `
+    <div class="cert-preview">
+      <div class="cert-preview-icon">
+        <i class="fas fa-award"></i>
+      </div>
+      <div class="cert-preview-title">${escapeHtml(certDisplayTitle(cert))}</div>
+      <div class="cert-preview-sub">CERTIFICATE OF ACHIEVEMENT</div>
+    </div>
+    <div class="cert-card-body">
+      <div class="cert-card-title">
+        <i class="fas ${typeIcon}"></i>
+        <span>${escapeHtml(mainName)}</span>
+      </div>
+      <div class="cert-card-meta">
+        <span><i class="fas fa-tag"></i> ${escapeHtml(typeLabel)}${cert.kind !== 'custom' && cert.itemId ? ' #' + escapeHtml(cert.itemId) : ''}</span>
+        <span><i class="fas fa-calendar"></i> ${formatDateShort(cert.date)}</span>
+        ${cert.source === 'admin' ? '<span class="cert-from-admin"><i class="fas fa-user-shield"></i> من الإدارة</span>' : ''}
+      </div>
+      ${hasScore ? `
+      <div class="cert-score-badge">
+        <i class="fas fa-star"></i>
+        <span>${cert.percent}%</span>
+        <span style="opacity:0.7;">(${cert.score}/${cert.total})</span>
+      </div>` : `
+      <div class="cert-score-badge">
+        <i class="fas fa-medal"></i>
+        <span>${escapeHtml(cert.title)}</span>
+      </div>`}
+      <div class="cert-actions">
+        <button class="btn-action primary" data-action="view">
+          <i class="fas fa-eye"></i>
+          <span>عرض</span>
+        </button>
+        <button class="btn-action gold" data-action="download">
+          <i class="fas fa-download"></i>
+          <span>تحميل</span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  card.querySelector('[data-action="view"]').addEventListener('click', () => {
+    openCertModal(cert, 'view');
+  });
+
+  card.querySelector('[data-action="download"]').addEventListener('click', () => {
+    openCertModal(cert, 'download');
+  });
+
+  return card;
+}
+
+// ============================================================
+// 🖼️ Certificate Modal
+// ============================================================
+function openCertModal(cert, mode = 'view') {
+  currentCertData = cert;
+  $('certModalSubtitle').textContent = `${cert.itemName || cert.title}${cert.percent !== null ? ' — ' + cert.percent + '%' : ''}`;
+
+  $('certModal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+
+  renderCertHTML(cert);
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      scaleCertificate();
+      autoFitStudentName();
+    });
+  });
+
+  if (mode === 'download') {
+    setTimeout(() => $('certDownloadImage').click(), 900);
+  }
+}
+
+function closeCertModal() {
+  $('certModal').classList.remove('show');
+  document.body.style.overflow = '';
+  currentCertData = null;
+}
+
+$('certModalClose').addEventListener('click', closeCertModal);
+$('certModal').addEventListener('click', (e) => {
+  if (e.target === $('certModal')) closeCertModal();
+});
+
+function scaleCertificate() {
+  const holder = $('certScaleHolder');
+  const render = $('certificateRender');
+  if (!holder || !render) return;
+
+  const holderWidth = holder.clientWidth;
+  if (holderWidth <= 0) return;
+
+  const scale = Math.min(1, holderWidth / 1000);
+
+  render.style.transform = `scale(${scale})`;
+  render.style.transformOrigin = 'top left';
+
+  holder.style.height = (700 * scale) + 'px';
+}
+
+window.addEventListener('resize', () => {
+  if ($('certModal').classList.contains('show')) {
+    scaleCertificate();
+    autoFitStudentName();
+  }
+});
+
+function autoFitCertTitle() {
+  const titleEl = document.querySelector('#certificateRender .cert-main-title');
+  if (!titleEl) return;
+  let size = Number(certSettings.titleSize) || 52;
+  titleEl.style.fontSize = size + 'px';
+  let guard = 0;
+  while (titleEl.scrollWidth > 760 && size > 28 && guard < 40) {
+    size -= 2;
+    titleEl.style.fontSize = size + 'px';
+    guard++;
+  }
+}
+
+function autoFitStudentName() {
+  autoFitCertTitle();
+  const nameEl = document.querySelector('#certificateRender .cert-student-name');
+  if (!nameEl) return;
+
+  const MAX_SIZE = Number(certSettings.nameSize) || 38;
+  const MIN_SIZE = 20;
+  let size = MAX_SIZE;
+
+  nameEl.style.fontSize = size + 'px';
+
+  const maxWidth = 760;
+
+  let guard = 0;
+  while (nameEl.scrollWidth > maxWidth && size > MIN_SIZE && guard < 30) {
+    size -= 1;
+    nameEl.style.fontSize = size + 'px';
+    guard++;
+  }
+}
+
+// ============================================================
+// 🎨 تطبيق إعدادات تصميم الشهادة (نفس دالة نسخة الأدمن)
+// ============================================================
+function hexToRgba(hex, alpha) {
+  if (!hex || !/^#[0-9A-Fa-f]{6}$/.test(hex)) return `rgba(201,169,97,${alpha})`;
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function applyCertCSS(settings) {
+  const el = document.documentElement;
+  const set = (k, v) => el.style.setProperty(k, v);
+  set('--cv-bg-color', settings.bgColor);
+  set('--cv-bg-pattern-color', settings.bgPatternColor);
+  set('--cv-frame-color', settings.frameColor);
+  set('--cv-frame-inner-color', settings.frameInnerColor);
+  set('--cv-title-color', settings.titleColor);
+  set('--cv-name-color', settings.nameColor);
+  set('--cv-item-color', settings.itemColor);
+  set('--cv-score-color', settings.scoreColor);
+  set('--cv-score-highlight', settings.scoreHighlight);
+  set('--cv-line1-color', settings.bodyColor);
+  set('--cv-line2-color', settings.bodyColor);
+  set('--cv-code-color', settings.bodyColor);
+  set('--cv-date-color', settings.bodyColor);
+  set('--cv-sig-title-color', settings.bodyColor);
+  set('--cv-sig-name-color', settings.nameColor);
+  set('--cv-sig-line-color', settings.nameColor);
+  set('--cv-corner-color', settings.cornerColor);
+  set('--cv-underline-color', settings.nameColor);
+  set('--cv-item-border-color', settings.frameColor);
+  set('--cv-item-bg', hexToRgba(settings.frameColor, 0.15));
+  set('--cv-divider-color', settings.frameColor);
+  set('--cv-logo-border-color', settings.frameColor);
+  set('--cv-seal-color', settings.frameColor);
+  set('--cv-seal-border', settings.frameInnerColor);
+  set('--cv-seal-mid', settings.scoreHighlight);
+  set('--cv-seal-icon-color', settings.frameInnerColor);
+
+  set('--cv-title-font', `'${settings.titleFont}'`);
+  set('--cv-name-font', `'${settings.nameFont}'`);
+  set('--cv-item-font', `'${settings.itemFont}'`);
+  set('--cv-body-font', `'${settings.bodyFont}'`);
+  set('--cv-sig-font', `'${settings.nameFont}'`);
+
+  set('--cv-title-size', settings.titleSize + 'px');
+  set('--cv-name-size', settings.nameSize + 'px');
+  set('--cv-item-size', settings.itemSize + 'px');
+  set('--cv-line1-size', settings.bodySize + 'px');
+  set('--cv-line2-size', settings.bodySize + 'px');
+  set('--cv-code-size', (settings.bodySize - 3.5) + 'px');
+  set('--cv-date-size', (settings.bodySize - 3) + 'px');
+  set('--cv-sig-name-size', (settings.bodySize) + 'px');
+  set('--cv-sig-title-size', (settings.bodySize - 4) + 'px');
+  set('--cv-score-size', (settings.bodySize + 2) + 'px');
+
+  set('--cv-frame-width', settings.frameWidth + 'px');
+  set('--cv-frame-offset', settings.frameOffset + 'px');
+  set('--cv-frame-radius', settings.frameRadius + 'px');
+  set('--cv-corners-display', settings.cornersEnabled ? 'block' : 'none');
+  set('--cv-inner-frame-display', settings.innerFrameEnabled ? 'block' : 'none');
+  set('--cv-bg-pattern-enabled', settings.bgPatternEnabled ? '1' : '0');
+
+  set('--cv-logo-size', settings.logoSize + 'px');
+  set('--cv-logo-display', settings.logoEnabled ? 'inline-block' : 'none');
+
+  set('--cv-seal-size', settings.sealSize + 'px');
+  set('--cv-seal-bottom', settings.sealBottom + 'px');
+
+  set('--cv-footer-bottom', settings.footerBottom + 'px');
+  set('--cv-footer-left', settings.footerLeft + 'px');
+  set('--cv-footer-right', settings.footerRight + 'px');
+  set('--cv-signature-width', settings.signatureWidth + 'px');
+}
+
+// ============================================================
+// ✅ نصوص الشهادة — منطق موحّد مع نسخة الأدمن
+// ============================================================
+function certDisplayTitle(cert) {
+  const t = (cert.title || '').trim();
+  // العنوان الافتراضي يتبع تصميم الأدمن؛ العنوان المخصص يُعرض كما هو
+  return (t && t !== 'شهادة تقدير') ? t : (certSettings.mainTitle || 'شهادة تقدير');
+}
+
+function certKindLabel(cert) {
+  if (cert.kind === 'homework') return certSettings.homeworkLabel || 'الواجب';
+  if (cert.kind === 'exam') return certSettings.examLabel || 'الامتحان';
+  return 'الإنجاز';
+}
+
+function certLine2Text(cert) {
+  if (cert.description) return cert.description;
+  const tpl = certSettings.line2 || DEFAULT_CERT_SETTINGS.line2;
+  if (cert.kind === 'custom' && cert.category) {
+    return `قد حصل على هذه الشهادة تقديراً لتميزه في ${cert.category}`;
+  }
+  return tpl.replace(/{type}/g, certKindLabel(cert));
+}
+
+// ============================================================
+// ✅ رسم الشهادة (نفس buildCertHTML في نسخة الأدمن)
+// ============================================================
+function renderCertHTML(cert) {
+  const container = $('certificateRender');
+  applyCertCSS(certSettings);
+
+  const studentName = getStudentFullName();
+  const studentCode = getStudentCode();
+  const dateFormatted = formatDateFull(cert.date);
+  const hasScore = cert.percent !== null;
+  const siteNameAr = certSettings.siteNameAr || 'ميزان';
+  const line1 = (certSettings.line1 || '').replace(/{site}/g, siteNameAr);
+  const line2 = certLine2Text(cert);
+  const line2Style = cert.description
+    ? 'max-width:92%;'
+    : 'white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;';
+
+  container.innerHTML = `
+    <div class="cert-frame-outer"></div>
+    <div class="cert-frame-inner"></div>
+
+    <div class="cert-corner top-right"><div class="cert-corner-circle"></div></div>
+    <div class="cert-corner top-left"><div class="cert-corner-circle"></div></div>
+    <div class="cert-corner bottom-right"><div class="cert-corner-circle"></div></div>
+    <div class="cert-corner bottom-left"><div class="cert-corner-circle"></div></div>
+
+    <div class="cert-content">
+      <img src="${escapeHtml(certSettings.logoUrl)}" alt="logo" class="cert-logo" crossorigin="anonymous" onerror="this.style.display='none'">
+
+      <h1 class="cert-main-title" style="white-space:nowrap;">${escapeHtml(certDisplayTitle(cert))}</h1>
+      <div class="cert-en-title">${escapeHtml(certSettings.enTitle || 'CERTIFICATE OF ACHIEVEMENT')}</div>
+
+      <div class="cert-divider">
+        <span class="line"></span>
+        <span class="diamond"></span>
+        <span class="line"></span>
+      </div>
+
+      <p class="cert-line-1">${escapeHtml(line1)}</p>
+
+      <div class="cert-student-name">${escapeHtml(studentName)}</div>
+      <div class="cert-name-underline"></div>
+      <div class="cert-student-code">كود الطالب: ${escapeHtml(studentCode)}</div>
+
+      <p class="cert-line-2" style="${line2Style}">${escapeHtml(line2)}</p>
+
+      ${cert.itemName ? `<div class="cert-item-name">« ${escapeHtml(cert.itemName)} »</div>` : ''}
+
+      ${hasScore ? `<div class="cert-score">
+        بنسبة <span class="highlight">${cert.percent}%</span> — ${cert.score} من ${cert.total}
+      </div>` : ''}
+
+      <div class="cert-date">تاريخ الإنجاز: ${dateFormatted}</div>
+    </div>
+
+    <div class="cert-footer">
+      <div class="cert-signature-block">
+        <div class="cert-sig-line"></div>
+        <div class="cert-sig-name">${escapeHtml(certSettings.adminName)}</div>
+        <div class="cert-sig-title">${escapeHtml(certSettings.leftSigTitle || certSettings.adminTitle)}</div>
+      </div>
+
+      <div class="cert-signature-block">
+        <div class="cert-sig-line"></div>
+        <div class="cert-sig-name">${escapeHtml(siteNameAr)}</div>
+        <div class="cert-sig-title">${escapeHtml(certSettings.rightSigTitle || 'المنصة التعليمية')}</div>
+      </div>
+    </div>
+
+    <div class="cert-seal">
+      <i class="fas ${escapeHtml(certSettings.sealIcon || 'fa-certificate')}"></i>
+    </div>
+  `;
+
+  requestAnimationFrame(() => {
+    autoFitStudentName();
+  });
+}
+
+// ============================================================
+// 💾 تحويل الشهادة إلى Canvas
+// ============================================================
+async function renderCertToCanvas() {
+  const element = $('certificateRender');
+  if (!element) throw new Error('Certificate element not found');
+
+  if (document.fonts && document.fonts.ready) {
+    try { await document.fonts.ready; } catch (e) {}
+  }
+
+  const images = element.querySelectorAll('img');
+  await Promise.all(Array.from(images).map(img => {
+    if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+    return new Promise(resolve => {
+      img.onload = resolve;
+      img.onerror = resolve;
+      setTimeout(resolve, 2500);
+    });
+  }));
+
+  const originalTransform = element.style.transform;
+  const originalOrigin = element.style.transformOrigin;
+  const originalPosition = element.style.position;
+
+  element.style.transform = 'none';
+  element.style.transformOrigin = 'top left';
+  element.style.position = 'relative';
+
+  const allEls = element.querySelectorAll('*');
+  const savedStyles = [];
+  const arabicRegex = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
+  allEls.forEach(el => {
+    const text = el.textContent || '';
+    if (arabicRegex.test(text)) {
+      savedStyles.push({
+        el,
+        direction: el.style.direction,
+        unicodeBidi: el.style.unicodeBidi,
+        letterSpacing: el.style.letterSpacing,
+        textShadow: el.style.textShadow,
+        fontFeature: el.style.fontFeatureSettings
+      });
+      el.style.direction = 'rtl';
+      el.style.unicodeBidi = 'isolate';
+      el.style.letterSpacing = '0';
+      el.style.textShadow = 'none';
+      el.style.fontFeatureSettings = '"liga" 1, "calt" 1, "kern" 1';
+    }
+  });
+
+  await new Promise(r => setTimeout(r, 300));
+
+  let canvas;
+  try {
+    await loadCertLibs();
+    canvas = await html2canvas(element, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: certSettings.bgColor || '#FFFDF4',
+      logging: false,
+      width: 1000,
+      height: 700,
+      windowWidth: 1000,
+      windowHeight: 700,
+      scrollX: 0,
+      scrollY: 0,
+      onclone: (clonedDoc) => {
+        const clonedEl = clonedDoc.getElementById('certificateRender');
+        if (!clonedEl) return;
+        clonedEl.style.direction = 'rtl';
+        clonedEl.style.unicodeBidi = 'isolate';
+        clonedEl.style.transform = 'none';
+        clonedEl.style.transformOrigin = 'top left';
+        clonedEl.style.position = 'relative';
+
+        clonedEl.querySelectorAll('*').forEach(el => {
+          const txt = el.textContent || '';
+          if (arabicRegex.test(txt)) {
+            el.style.direction = 'rtl';
+            el.style.unicodeBidi = 'isolate';
+            el.style.letterSpacing = '0';
+            el.style.textShadow = 'none';
+            el.style.fontFeatureSettings = '"liga" 1, "calt" 1, "kern" 1';
+          }
+        });
+      }
+    });
+  } finally {
+    savedStyles.forEach(({ el, direction, unicodeBidi, letterSpacing, textShadow, fontFeature }) => {
+      el.style.direction = direction;
+      el.style.unicodeBidi = unicodeBidi;
+      el.style.letterSpacing = letterSpacing;
+      el.style.textShadow = textShadow;
+      el.style.fontFeatureSettings = fontFeature;
+    });
+    element.style.transform = originalTransform;
+    element.style.transformOrigin = originalOrigin;
+    element.style.position = originalPosition;
+    scaleCertificate();
+  }
+
+  return canvas;
+}
+
+// ============================================================
+// 💾 تحميل صورة
+// ============================================================
+$('certDownloadImage').addEventListener('click', async () => {
+  if (!currentCertData) return;
+
+  const btn = $('certDownloadImage');
+  const originalHTML = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحميل...';
+
+  try {
+    const canvas = await renderCertToCanvas();
+    const dataUrl = canvas.toDataURL('image/png', 1.0);
+
+    const link = document.createElement('a');
+    link.download = `${certFileBase(currentCertData)}.png`;
+    link.href = dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    showToast('✅ تم تحميل الشهادة كصورة', 'success');
+  } catch (e) {
+    console.error(e);
+    showToast('حدث خطأ أثناء التحميل', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHTML;
+  }
+});
+
+// ============================================================
+// 💾 تحميل PDF
+// ============================================================
+$('certDownloadPdf').addEventListener('click', async () => {
+  if (!currentCertData) return;
+
+  const btn = $('certDownloadPdf');
+  const originalHTML = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحميل...';
+
+  try {
+    const canvas = await renderCertToCanvas();
+    const imgData = canvas.toDataURL('image/png', 1.0);
+
+    await loadCertLibs();
+    const { jsPDF } = window.jspdf;
+
+    const pdfWidth = 297;
+    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+    const pdf = new jsPDF({
+      orientation: 'landscape',
+      unit: 'mm',
+      format: [pdfWidth, pdfHeight]
+    });
+
+    pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+    pdf.save(`${certFileBase(currentCertData)}.pdf`);
+
+    showToast('✅ تم تحميل الشهادة كـ PDF', 'success');
+  } catch (e) {
+    console.error(e);
+    showToast('حدث خطأ أثناء التحميل', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHTML;
+  }
+});
+
+// ============================================================
+// 📤 مشاركة
+// ============================================================
+$('certShareBtn').addEventListener('click', async () => {
+  if (!currentCertData) return;
+
+  const btn = $('certShareBtn');
+  const originalHTML = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحضير...';
+
+  try {
+    const canvas = await renderCertToCanvas();
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
+    const file = new File([blob], `${certFileBase(currentCertData)}.png`, { type: 'image/png' });
+
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        title: `${currentCertData.title} — ${currentCertData.itemName || ''}`,
+        text: currentCertData.percent !== null ? `حصلت على ${currentCertData.percent}% في ${currentCertData.itemName}` : `حصلت على ${currentCertData.title}${currentCertData.itemName ? ' — ' + currentCertData.itemName : ''}`,
+        files: [file]
+      });
+      showToast('✅ تمت المشاركة', 'success');
+    } else {
+      const dataUrl = canvas.toDataURL('image/png', 1.0);
+      const link = document.createElement('a');
+      link.download = `${certFileBase(currentCertData)}.png`;
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('تم تحميل الشهادة للمشاركة', 'info');
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    console.error(e);
+    showToast('حدث خطأ', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHTML;
+  }
+});
+
+// ============================================================
+// 🔍 Search Certs
+// ============================================================
+$('searchCerts').addEventListener('input', (e) => {
+  $('clearSearchCerts').classList.toggle('show', !!cleanInput(e.target.value));
+  renderCertificates();
+});
+
+$('clearSearchCerts').addEventListener('click', () => {
+  $('searchCerts').value = '';
+  $('clearSearchCerts').classList.remove('show');
+  renderCertificates();
+});
+
+// ============================================================
+// 📡 Listeners
+// ============================================================
+
+// ⚡ المستخدم — يجيب grade
+function startUserListener() {
+  if (!userId) return;
+  const collectionName = userRole === 'teacher' ? 'teachers' : 'users';
+
+  onSnapshot(doc(db, collectionName, 'all'), (snap) => {
+    if (!snap.exists()) return;
+    
+    const items = snap.data().items || [];
+    let user = null;
+    if (userId) user = items.find(u => String(u.id) === String(userId));
+    
+    if (!user) {
+      const uname = cleanInput(sessionStorage.getItem('meezan_username') || '');
+      if (uname) {
+        user = items.find(u => (u.username || '').toLowerCase() === uname.toLowerCase());
+      }
+    }
+
+    if (user) {
+      myUserData = user;
+      myGrade = user.grade || ''; // ⚡ مهم جداً
+      userDataLoaded = true;
+      hideRefreshHint();
+
+      const fullName = user.fullName || user.name || user.username || 'مستخدم';
+      sessionStorage.setItem('meezan_fullname', fullName);
+      sessionStorage.setItem('meezan_username', fullName);
+
+      const code = user.code || user.studentCode || user.id || '';
+      sessionStorage.setItem('meezan_code', String(code));
+
+      saveCache(CACHE_KEYS.user, { user, role: userRole });
+
+      console.log('✅ user loaded:', { id: user.id, fullName, grade: myGrade });
+
+      if (currentCertData && $('certModal').classList.contains('show')) {
+        renderCertHTML(currentCertData);
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            scaleCertificate();
+            autoFitStudentName();
+          });
+        });
+      }
+
+      scheduleRefresh();
+    } else {
+      console.warn('⚠️ user not found:', userId);
+    }
+  }, (err) => console.log('❌ user error:', err.message));
+}
+
+function startHiddenResultsListener() {
+  onSnapshot(doc(db, 'settings', 'hidden_results'), (snap) => {
+    if (!snap.exists()) {
+      hiddenHomeworks = new Set();
+      hiddenExams = new Set();
+      hiddenStudentResults = {};
+    } else {
+      const data = snap.data();
+      hiddenHomeworks = new Set(data.homeworks || []);
+      hiddenExams = new Set(data.exams || []);
+      hiddenStudentResults = {};
+      const hsr = data.hiddenStudentResults || {};
+      Object.keys(hsr).forEach(k => {
+        hiddenStudentResults[k] = new Set(hsr[k] || []);
+      });
+    }
+
+    hiddenDataLoaded = true;
+
+    saveCache(CACHE_KEYS.hidden, {
+      homeworks: Array.from(hiddenHomeworks),
+      exams: Array.from(hiddenExams),
+      hiddenStudentResults: Object.fromEntries(
+        Object.entries(hiddenStudentResults).map(([k, v]) => [k, Array.from(v)])
+      )
+    });
+
+    scheduleRefresh();
+  }, (err) => console.log('hidden error:', err.message));
+}
+
+function startHomeworksListener() {
+  onSnapshot(doc(db, 'homeworks', 'all'), (snap) => {
+    const items = snap.exists() ? (snap.data().items || []) : [];
+    // ⚡ خزّن الكل (بدون فلترة) — الفلترة بتحصل في getVisibleHomeworks
+    myHomeworksAll = items;
+    saveCache(CACHE_KEYS.homeworks, myHomeworksAll);
+    scheduleRefresh();
+  }, (err) => console.log('homeworks error:', err.message));
+}
+
+function startExamsListener() {
+  onSnapshot(doc(db, 'exams', 'all'), (snap) => {
+    const items = snap.exists() ? (snap.data().items || []) : [];
+    myExamsAll = items;
+    saveCache(CACHE_KEYS.exams, myExamsAll);
+    scheduleRefresh();
+  }, (err) => console.log('exams error:', err.message));
+}
+
+function startHWSubsListener() {
+  onSnapshot(query(collection(db, 'homework_subs'), where('userId', '==', userId)), (qs) => {
+    const newSubs = {};
+    qs.forEach(d => { const sub = d.data(); if (sub && sub.homeworkId) newSubs[sub.homeworkId] = sub; });
+    myHWSubs = newSubs;
+    saveCache(CACHE_KEYS.hwSubs, myHWSubs);
+    scheduleRefresh();
+  }, (err) => console.log('hw subs error:', err.message));
+}
+
+function startExamSubsListener() {
+  onSnapshot(query(collection(db, 'exam_subs'), where('userId', '==', userId)), (qs) => {
+    const newSubs = {};
+    qs.forEach(d => { const sub = d.data(); if (sub && sub.examId) newSubs[sub.examId] = sub; });
+    myExamSubs = newSubs;
+    saveCache(CACHE_KEYS.examSubs, myExamSubs);
+    scheduleRefresh();
+  }, (err) => console.log('exam subs error:', err.message));
+}
+
+function startCertSettingsListener() {
+  cfgWatch(db, 'settings/certificates', (snap) => {
+    if (snap.exists()) {
+      const data = { ...snap.data() };
+      delete data.updatedAt; delete data.updatedBy;
+      certSettings = {
+        ...DEFAULT_CERT_SETTINGS,
+        ...data,
+        minPercent: (data.minPercent !== undefined && data.minPercent !== null && !isNaN(Number(data.minPercent))) ? Number(data.minPercent) : DEFAULT_CERT_SETTINGS.minPercent,
+        autoEnabled: data.autoEnabled !== undefined ? !!data.autoEnabled : DEFAULT_CERT_SETTINGS.autoEnabled,
+        notifyAuto: data.notifyAuto !== undefined ? !!data.notifyAuto : DEFAULT_CERT_SETTINGS.notifyAuto
+      };
+      applyCertCSS(certSettings);
+      saveCache(CACHE_KEYS.certSettings, certSettings);
+    }
+    certSettingsLoaded = true;
+    updateCertIntro();
+
+    // تحديث الشهادة المفتوحة لو تغيّر التوقيع/الشعار
+    if (currentCertData && $('certModal').classList.contains('show')) {
+      renderCertHTML(currentCertData);
+      requestAnimationFrame(() => requestAnimationFrame(() => { scaleCertificate(); autoFitStudentName(); }));
+    }
+    scheduleRefresh();
+  }, (err) => { certSettingsLoaded = true; console.log('cert settings error:', err.message); });
+}
+
+// 🎓 الشهادات — لحظي من Firestore (collection: certificates)
+function startCertsListener() {
+  if (!userId) return;
+  const q = query(collection(db, 'certificates'), where('userId', '==', String(userId)));
+
+  onSnapshot(q, (snap) => {
+    // 🔔 تنبيه فوري لو وصلت شهادة جديدة والصفحة مفتوحة
+    if (!certsFirstSnapshot) {
+      snap.docChanges().forEach(ch => {
+        if (ch.type === 'added' && !ch.doc.metadata.hasPendingWrites) {
+          const c = ch.doc.data();
+          if (!c.deleted) showToast('🎓 حصلت على شهادة جديدة: ' + (c.itemName || c.title || ''), 'success');
+        }
+      });
+    }
+    certsFirstSnapshot = false;
+
+    const docs = [];
+    snap.forEach(d => docs.push({ id: d.id, ...d.data(), updatedAt: undefined }));
+    myCertDocs = docs;
+    certsLoaded = true;
+    saveCache(CACHE_KEYS.certs, myCertDocs);
+
+    // 🔄 تحديث الشهادة المفتوحة لحظياً (تعديل/حذف من الأدمن)
+    if (currentCertData && $('certModal').classList.contains('show')) {
+      const fresh = myCertDocs.find(c => c.id === currentCertData.id && !c.deleted);
+      if (!fresh) {
+        closeCertModal();
+        showToast('تم حذف هذه الشهادة من قِبل الإدارة', 'warning');
+      } else {
+        currentCertData = normalizeCert(fresh);
+        $('certModalSubtitle').textContent = `${currentCertData.itemName || currentCertData.title}${currentCertData.percent !== null ? ' — ' + currentCertData.percent + '%' : ''}`;
+        renderCertHTML(currentCertData);
+        requestAnimationFrame(() => requestAnimationFrame(() => { scaleCertificate(); autoFitStudentName(); }));
+      }
+    }
+
+    scheduleRefresh();
+  }, (err) => {
+    certsLoaded = true;
+    console.log('certs error:', err.message);
+    scheduleRefresh();
+  });
+}
+
+// ============================================================
+// 🔄 refreshAll — بدون backup/restore
+// ============================================================
+function refreshAll() {
+  // لو لسه grade مش معروف، متعرضش أي حاجة
+  if (!userDataLoaded) {
+    // اعرض loading فقط
+    const hwGrid = $('homeworksGrid');
+    if (hwGrid && hwGrid.querySelector('.item-card') === null) {
+      hwGrid.innerHTML = `
+        <div class="loading-state">
+          <i class="fas fa-spinner"></i>
+          <div>جاري تحميل بياناتك...</div>
+        </div>
+      `;
+    }
+    const exGrid = $('examsGrid');
+    if (exGrid && exGrid.querySelector('.item-card') === null) {
+      exGrid.innerHTML = `
+        <div class="loading-state">
+          <i class="fas fa-spinner"></i>
+          <div>جاري تحميل بياناتك...</div>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  applyHWFilters();
+  applyExamFilters();
+  buildCertificates();
+  updateStats();
+  scheduleAutoCertSync();
+}
+
+// ============================================================
+// 🚪 Logout
+// ============================================================
+function clearResultsCache() {
+  Object.values(CACHE_KEYS).forEach(k => {
+    try { localStorage.removeItem(k); } catch (e) {}
+  });
+}
+
+// 🔔 فصل جهاز الإشعارات عن الحساب عند الخروج الصريح فقط (مش عند انتهاء الجلسة أو انقطاع النت)
+// الإشعارات بتتربط تاني أول ما نفس الطالب يسجّل دخول.
+async function mzUnbindPushOnLogout() {
+  try {
+    const t = localStorage.getItem('meezan_fcm_token');
+    if (t) {
+      const mod = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      await Promise.race([
+        mod.deleteDoc(doc(db, 'push_tokens', t)).catch(() => {}),
+        new Promise(r => setTimeout(r, 1200))
+      ]);
+    }
+  } catch (e) {}
+  try { localStorage.removeItem('meezan_fcm_token'); localStorage.removeItem('meezan_push_sig'); } catch (e) {}
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  if (!confirm('هل تريد تسجيل الخروج؟')) return;
+  try { await mzUnbindPushOnLogout(); } catch (e) {}
+  clearResultsCache();
+  sessionStorage.clear();
+  window.location.replace('login.html');
+});
+
+$('drawerLogoutBtn').addEventListener('click', () => {
+  closeDrawer();
+  setTimeout(async () => {
+    if (!confirm('هل تريد تسجيل الخروج؟')) return;
+    try { await mzUnbindPushOnLogout(); } catch (e) {}
+    clearResultsCache();
+    sessionStorage.clear();
+    window.location.replace('login.html');
+  }, 300);
+});
+
+// ============================================================
+// 📱 Drawer
+// ============================================================
+const drawer = $('drawer');
+const drawerOverlay = $('drawerOverlay');
+const menuBtn = $('menuBtn');
+const drawerClose = $('drawerClose');
+
+menuBtn?.addEventListener('click', () => {
+  drawer.classList.add('open');
+  drawerOverlay.classList.add('show');
+  document.body.style.overflow = 'hidden';
+});
+
+function closeDrawer() {
+  drawer.classList.remove('open');
+  drawerOverlay.classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+drawerClose?.addEventListener('click', closeDrawer);
+drawerOverlay?.addEventListener('click', closeDrawer);
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if ($('answersModal').classList.contains('show')) closeAnswersModal();
+    if ($('certModal').classList.contains('show')) closeCertModal();
+    if (drawer.classList.contains('open')) closeDrawer();
+  }
+});
+
+// ============================================================
+// 🚀 Init
+// ============================================================
+applyCertCSS(certSettings);
+applyFromCache();
+
+requestAnimationFrame(() => document.body.classList.add('ready'));
+
+startUserListener();
+startHiddenResultsListener();
+startHomeworksListener();
+startExamsListener();
+startHWSubsListener();
+startExamSubsListener();
+startCertSettingsListener();
+startCertsListener();
+
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted && sessionStorage.getItem('meezan_logged_in') !== 'true') {
+    window.location.replace('login.html');
+  }
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw1.js', { updateViaCache: 'none' }).catch(() => {});
+  });
+}
+</script>
+
+<script>
+(function(){var done={};function pf(h){try{if(!h)return;if(!/\.html(\?|#|$)/.test(h))return;if(/^(https?:)?\/\//i.test(h)&&h.indexOf(location.origin)!==0)return;if(done[h])return;done[h]=1;var l=document.createElement('link');l.rel='prefetch';l.href=h;l.as='document';document.head.appendChild(l);}catch(e){}}
+function onEv(e){var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;var h=a.getAttribute('href');if(!h||h.charAt(0)==='#'||h.indexOf('javascript:')===0)return;pf(h);}
+document.addEventListener('touchstart',onEv,{passive:true,capture:true});document.addEventListener('pointerdown',onEv,{passive:true,capture:true});document.addEventListener('mouseover',onEv,{passive:true,capture:true});})();
+</script>
+</body>
+</html>
+
