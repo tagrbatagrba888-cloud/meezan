@@ -1922,6 +1922,7 @@ addEventListener('pagehide',save);document.addEventListener('visibilitychange',f
 </script>
 <script type="module">
 import { enqueueNotification } from './notifications-client.js';
+import { mirrorUserPublic } from './user_public.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { 
   getFirestore, doc, onSnapshot, setDoc, getDoc, serverTimestamp, deleteDoc, collection, query, where, writeBatch, increment, deleteField, FieldPath
@@ -3106,6 +3107,8 @@ $('saveInfoBtn').addEventListener('click', async () => {
       updatedAt: serverTimestamp()
     });
 
+    mirrorUserPublic(db, items, currentUser.id).catch(() => {});
+
     sessionStorage.setItem('meezan_username', newUsername);
     const userData = JSON.parse(sessionStorage.getItem('meezan_user_data') || '{}');
     userData.fullName = newFullName;
@@ -3332,6 +3335,8 @@ $('avatarSave').addEventListener('click', async () => {
       updatedAt: serverTimestamp()
     });
 
+    mirrorUserPublic(db, items, currentUser.id).catch(() => {});
+
     $('avatarModal').classList.remove('show');
     showToast('تم حفظ الصورة ✓', 'success');
 
@@ -3376,6 +3381,8 @@ $('avatarRemoveBtn').addEventListener('click', async () => {
       items,
       updatedAt: serverTimestamp()
     });
+
+    mirrorUserPublic(db, items, currentUser.id).catch(() => {});
 
     showToast('تم حذف الصورة ✓', 'success');
 
