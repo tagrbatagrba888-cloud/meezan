@@ -3860,6 +3860,35 @@ onSnapshot(doc(db, 'users', 'profiles'), (snap) => {
 setTimeout(() => { if (!profilesReady) { profilesReady = true; if (__lastGateUser) runProfileGate(__lastGateUser, __lastGateRole); } }, 5000);
 
 let userMonitoringStarted = false;
+// ⚡ قراءة سريعة للمرآة الصغيرة user_public/<id>: الفرقة والاسم في ~1 كيلو بدل 1.37 ميجا،
+// وبنكتب لقطة البروفايل بدري عشان صفحة النتائج تفتح بسرعة من أول زيارة.
+(function fastMirrorGrade(){
+  try {
+    const uid = sessionStorage.getItem('meezan_user_id') || '';
+    if (!uid) return;
+    const K = 'AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0';
+    const B = 'https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents/';
+    const get = (p) => fetch(B + p + '?key=' + K, { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null)).catch(() => null);
+    get('settings/users_public_enabled').then(f => {
+      if (!f || !f.fields || !f.fields.enabled || f.fields.enabled.booleanValue !== true) return;
+      return get('user_public/' + encodeURIComponent(uid)).then(j => {
+        if (!j || !j.fields) return;
+        const val = (k) => (j.fields[k] && j.fields[k].stringValue) || '';
+        const grade = val('grade'), fullName = val('fullName'), code = val('code');
+        if (grade) {
+          const el = document.getElementById('gradeText');
+          if (el && el.textContent.trim() === '—') el.textContent = grade;
+          sessionStorage.setItem('meezan_grade', grade);
+        }
+        try {
+          if (grade) localStorage.setItem('meezan_profile', JSON.stringify({ id: uid, grade, fullName, code, at: Date.now() }));
+        } catch (e) {}
+      });
+    }).catch(() => {});
+  } catch (e) {}
+})();
+
 function startUserMonitoring() {
   if (!currentUserId || userMonitoringStarted) return;
   userMonitoringStarted = true;
