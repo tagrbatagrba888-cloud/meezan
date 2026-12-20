@@ -2209,6 +2209,7 @@ function loadCertLibs() {
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { mirrorUserPublic } from "./user_public.js";
 import { 
   getFirestore, doc, onSnapshot, getDoc, setDoc, collection, query, where,
   runTransaction, serverTimestamp
@@ -4183,6 +4184,11 @@ function mzApplyUserDoc(data) {
   sessionStorage.setItem('meezan_code', String(code));
   saveCache(CACHE_KEYS.user, { user, role: userRole });
   console.log('✅ user loaded:', { id: user.id, fullName, grade: myGrade });
+  // المستند مش موجود؟ نصلّحه من البيانات اللي وصلت من users/all
+  if (__mirrorState === 'miss') {
+    mirrorUserPublic(db, items, user.id).catch(() => {});
+    __mirrorState = 'healing';
+  }
   if (currentCertData && $('certModal').classList.contains('show')) {
     renderCertHTML(currentCertData);
     requestAnimationFrame(() => {
@@ -4504,8 +4510,39 @@ function fsRunQuery(collectionId, field, value){
     .then(arr=> (Array.isArray(arr)?arr:[]).filter(x=>x && x.document).map(x=>fsDecFields(x.document.fields||{})))
     .catch(()=>null);
 }
+// ============================================================
+// ⚡ المرآة الصغيرة user_public/<id> — قراءة الفرقة في ~1 كيلو بدل 1.37 ميجا.
+// مقفولة بمفتاح settings/users_public_enabled (افتراضي: مقفول).
+// لو المستند مش موجود: نرجع لـusers/all زي الأول، وبعدها بنصلّح المرآة لوحدنا.
+// ============================================================
+let __mirrorState = 'unknown';   // off | hit | miss | error
+function mzReadUserMirror() {
+  if (!userId) return Promise.resolve();
+  return fsGetDoc('settings/users_public_enabled').then(flag => {
+    if (!flag || flag.enabled !== true) { __mirrorState = 'off'; return; }
+    return fsGetDoc('user_public/' + encodeURIComponent(String(userId))).then(m => {
+      if (!m) { __mirrorState = 'miss'; return; }
+      __mirrorState = 'hit';
+      if (!m.grade || userDataLoaded) return;
+      myGrade = m.grade;
+      userDataLoaded = true;
+      if (m.fullName) sessionStorage.setItem('meezan_fullname', m.fullName);
+      if (m.code) sessionStorage.setItem('meezan_code', String(m.code));
+      sessionStorage.setItem('meezan_grade', m.grade);
+      try {
+        localStorage.setItem('meezan_profile', JSON.stringify({
+          id: userId, grade: m.grade, fullName: m.fullName || '', code: m.code || '', at: Date.now()
+        }));
+      } catch (e) {}
+      console.log('⚡ grade from user_public:', m.grade);
+      scheduleRefresh();
+    });
+  }).catch(() => { __mirrorState = 'error'; });
+}
+
 let __hwAllFromServer = false, __exAllFromServer = false, __userFromServer = false,
     __hiddenFromServer = false, __hwSubsFromServer = false, __exSubsFromServer = false;
+mzReadUserMirror();
 (function fastResultsFirstRead(){
   fsGetDoc('homeworks/all').then(d=>{
     if (__hwAllFromServer) return; __hwAllFromServer = true;
