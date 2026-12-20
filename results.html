@@ -2479,6 +2479,23 @@ function hideRefreshHint() {
 function applyFromCache() {
   let hasAnything = false;
 
+  // 0. لقطة بروفايل صغيرة (كاتبها index.html) — ترسم فوراً من غير تحميل users/all (1.4 ميجا)
+  if (!userDataLoaded) {
+    try {
+      const snap = JSON.parse(localStorage.getItem('meezan_profile') || 'null');
+      const sessGrade = sessionStorage.getItem('meezan_grade') || '';
+      const grade = (snap && String(snap.id) === String(userId) && snap.grade) ? snap.grade : sessGrade;
+      if (grade) {
+        myGrade = grade;
+        userDataLoaded = true;
+        if (snap && snap.fullName) sessionStorage.setItem('meezan_fullname', snap.fullName);
+        if (snap && snap.code) sessionStorage.setItem('meezan_code', String(snap.code));
+        console.log('⚡ grade from snapshot:', grade);
+        hasAnything = true;
+      }
+    } catch (e) {}
+  }
+
   // 1. المستخدم
   const cUser = loadPersonalCache(CACHE_KEYS.user);
   if (cUser && cUser.data && cUser.data.user) {
@@ -4144,126 +4161,134 @@ $('clearSearchCerts').addEventListener('click', () => {
 // 📡 Listeners
 // ============================================================
 
-// ⚡ المستخدم — يجيب grade
+// ⚡ تطبيق بيانات المستخدم (بيستخدمه المستمع والقراءة السريعة عبر REST)
+function mzApplyUserDoc(data) {
+  if (!data) return;
+  const items = data.items || [];
+  let user = null;
+  if (userId) user = items.find(u => String(u.id) === String(userId));
+  if (!user) {
+    const uname = cleanInput(sessionStorage.getItem('meezan_username') || '');
+    if (uname) user = items.find(u => (u.username || '').toLowerCase() === uname.toLowerCase());
+  }
+  if (!user) { console.warn('⚠️ user not found:', userId); return; }
+  myUserData = user;
+  myGrade = user.grade || '';
+  userDataLoaded = true;
+  hideRefreshHint();
+  const fullName = user.fullName || user.name || user.username || 'مستخدم';
+  sessionStorage.setItem('meezan_fullname', fullName);
+  sessionStorage.setItem('meezan_username', fullName);
+  const code = user.code || user.studentCode || user.id || '';
+  sessionStorage.setItem('meezan_code', String(code));
+  saveCache(CACHE_KEYS.user, { user, role: userRole });
+  console.log('✅ user loaded:', { id: user.id, fullName, grade: myGrade });
+  if (currentCertData && $('certModal').classList.contains('show')) {
+    renderCertHTML(currentCertData);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        scaleCertificate();
+        autoFitStudentName();
+      });
+    });
+  }
+  scheduleRefresh();
+}
+
 function startUserListener() {
   if (!userId) return;
   const collectionName = userRole === 'teacher' ? 'teachers' : 'users';
-
   onSnapshot(doc(db, collectionName, 'all'), (snap) => {
     if (!snap.exists()) return;
-    
-    const items = snap.data().items || [];
-    let user = null;
-    if (userId) user = items.find(u => String(u.id) === String(userId));
-    
-    if (!user) {
-      const uname = cleanInput(sessionStorage.getItem('meezan_username') || '');
-      if (uname) {
-        user = items.find(u => (u.username || '').toLowerCase() === uname.toLowerCase());
-      }
-    }
-
-    if (user) {
-      myUserData = user;
-      myGrade = user.grade || ''; // ⚡ مهم جداً
-      userDataLoaded = true;
-      hideRefreshHint();
-
-      const fullName = user.fullName || user.name || user.username || 'مستخدم';
-      sessionStorage.setItem('meezan_fullname', fullName);
-      sessionStorage.setItem('meezan_username', fullName);
-
-      const code = user.code || user.studentCode || user.id || '';
-      sessionStorage.setItem('meezan_code', String(code));
-
-      saveCache(CACHE_KEYS.user, { user, role: userRole });
-
-      console.log('✅ user loaded:', { id: user.id, fullName, grade: myGrade });
-
-      if (currentCertData && $('certModal').classList.contains('show')) {
-        renderCertHTML(currentCertData);
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            scaleCertificate();
-            autoFitStudentName();
-          });
-        });
-      }
-
-      scheduleRefresh();
-    } else {
-      console.warn('⚠️ user not found:', userId);
-    }
+    mzApplyUserDoc(snap.data());
   }, (err) => console.log('❌ user error:', err.message));
+}
+
+function mzApplyHiddenDoc(data) {
+  if (!data) {
+    hiddenHomeworks = new Set();
+    hiddenExams = new Set();
+    hiddenStudentResults = {};
+  } else {
+    hiddenHomeworks = new Set(data.homeworks || []);
+    hiddenExams = new Set(data.exams || []);
+    hiddenStudentResults = {};
+    const hsr = data.hiddenStudentResults || {};
+    Object.keys(hsr).forEach(k => {
+      hiddenStudentResults[k] = new Set(hsr[k] || []);
+    });
+  }
+  hiddenDataLoaded = true;
+  saveCache(CACHE_KEYS.hidden, {
+    homeworks: Array.from(hiddenHomeworks),
+    exams: Array.from(hiddenExams),
+    hiddenStudentResults: Object.fromEntries(
+      Object.entries(hiddenStudentResults).map(([k, v]) => [k, Array.from(v)])
+    )
+  });
+  scheduleRefresh();
 }
 
 function startHiddenResultsListener() {
   onSnapshot(doc(db, 'settings', 'hidden_results'), (snap) => {
-    if (!snap.exists()) {
-      hiddenHomeworks = new Set();
-      hiddenExams = new Set();
-      hiddenStudentResults = {};
-    } else {
-      const data = snap.data();
-      hiddenHomeworks = new Set(data.homeworks || []);
-      hiddenExams = new Set(data.exams || []);
-      hiddenStudentResults = {};
-      const hsr = data.hiddenStudentResults || {};
-      Object.keys(hsr).forEach(k => {
-        hiddenStudentResults[k] = new Set(hsr[k] || []);
-      });
-    }
-
-    hiddenDataLoaded = true;
-
-    saveCache(CACHE_KEYS.hidden, {
-      homeworks: Array.from(hiddenHomeworks),
-      exams: Array.from(hiddenExams),
-      hiddenStudentResults: Object.fromEntries(
-        Object.entries(hiddenStudentResults).map(([k, v]) => [k, Array.from(v)])
-      )
-    });
-
-    scheduleRefresh();
+    mzApplyHiddenDoc(snap.exists() ? snap.data() : null);
   }, (err) => console.log('hidden error:', err.message));
+}
+
+function mzApplyHwAll(items) {
+  // ⚡ خزّن الكل (بدون فلترة) — الفلترة بتحصل في getVisibleHomeworks
+  myHomeworksAll = Array.isArray(items) ? items : [];
+  saveCache(CACHE_KEYS.homeworks, myHomeworksAll);
+  scheduleRefresh();
 }
 
 function startHomeworksListener() {
   onSnapshot(doc(db, 'homeworks', 'all'), (snap) => {
-    const items = snap.exists() ? (snap.data().items || []) : [];
-    // ⚡ خزّن الكل (بدون فلترة) — الفلترة بتحصل في getVisibleHomeworks
-    myHomeworksAll = items;
-    saveCache(CACHE_KEYS.homeworks, myHomeworksAll);
-    scheduleRefresh();
+    __hwAllFromServer = true;
+    mzApplyHwAll(snap.exists() ? (snap.data().items || []) : []);
   }, (err) => console.log('homeworks error:', err.message));
+}
+
+function mzApplyExAll(items) {
+  myExamsAll = Array.isArray(items) ? items : [];
+  saveCache(CACHE_KEYS.exams, myExamsAll);
+  scheduleRefresh();
 }
 
 function startExamsListener() {
   onSnapshot(doc(db, 'exams', 'all'), (snap) => {
-    const items = snap.exists() ? (snap.data().items || []) : [];
-    myExamsAll = items;
-    saveCache(CACHE_KEYS.exams, myExamsAll);
-    scheduleRefresh();
+    __exAllFromServer = true;
+    mzApplyExAll(snap.exists() ? (snap.data().items || []) : []);
   }, (err) => console.log('exams error:', err.message));
+}
+
+function mzApplyHwSubs(subs) {
+  myHWSubs = subs || {};
+  saveCache(CACHE_KEYS.hwSubs, myHWSubs);
+  scheduleRefresh();
 }
 
 function startHWSubsListener() {
   onSnapshot(query(collection(db, 'homework_subs'), where('userId', '==', userId)), (qs) => {
+    __hwSubsFromServer = true;
     const newSubs = {};
     qs.forEach(d => { const sub = d.data(); if (sub && sub.homeworkId) newSubs[sub.homeworkId] = sub; });
-    myHWSubs = newSubs;
-    saveCache(CACHE_KEYS.hwSubs, myHWSubs);
-    scheduleRefresh();
+    mzApplyHwSubs(newSubs);
   }, (err) => console.log('hw subs error:', err.message));
+}
+
+function mzApplyExamSubs(subs) {
+  myExamSubs = subs || {};
+  saveCache(CACHE_KEYS.examSubs, myExamSubs);
+  scheduleRefresh();
 }
 
 function startExamSubsListener() {
   onSnapshot(query(collection(db, 'exam_subs'), where('userId', '==', userId)), (qs) => {
+    __exSubsFromServer = true;
     const newSubs = {};
     qs.forEach(d => { const sub = d.data(); if (sub && sub.examId) newSubs[sub.examId] = sub; });
-    myExamSubs = newSubs;
-    saveCache(CACHE_KEYS.examSubs, myExamSubs);
-    scheduleRefresh();
+    mzApplyExamSubs(newSubs);
   }, (err) => console.log('exam subs error:', err.message));
 }
 
@@ -4459,6 +4484,55 @@ requestAnimationFrame(() => document.body.classList.add('ready'));
 
 startUserListener();
 startHiddenResultsListener();
+// ⚡ قراءة أولى سريعة عبر REST: مستمع Firestore بياخد ~3.6 ثانية لأول لقطة على 4G،
+// والقراءة المباشرة بترجع في ~200ms. نرسم بالأولى، والمستمع يفضل شغال للتحديثات.
+const FS_KEY = 'AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0';
+const FS_BASE = 'https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents/';
+function fsDec(v){ if(!v||typeof v!=='object') return null; if(v.stringValue!==undefined) return v.stringValue; if(v.integerValue!==undefined) return Number(v.integerValue); if(v.doubleValue!==undefined) return v.doubleValue; if(v.booleanValue!==undefined) return v.booleanValue; if(v.nullValue!==undefined) return null; if(v.timestampValue!==undefined) return v.timestampValue; if(v.arrayValue) return (v.arrayValue.values||[]).map(fsDec); if(v.mapValue) return fsDecFields(v.mapValue.fields||{}); return null; }
+function fsDecFields(f){ const o={}; for(const k in f) if(Object.prototype.hasOwnProperty.call(f,k)) o[k]=fsDec(f[k]); return o; }
+function fsGetDoc(path){
+  return fetch(FS_BASE+path+'?key='+FS_KEY,{cache:'no-store'})
+    .then(r=>{ if(r.status===404) return null; if(!r.ok) throw new Error('fs '+r.status); return r.json(); })
+    .then(j=> j ? fsDecFields(j.fields||{}) : null)
+    .catch(()=>null);
+}
+function fsRunQuery(collectionId, field, value){
+  return fetch(FS_BASE+':runQuery?key='+FS_KEY,{
+    method:'POST', cache:'no-store', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({structuredQuery:{from:[{collectionId:collectionId}],where:{fieldFilter:{field:{fieldPath:field},op:'EQUAL',value:{stringValue:String(value)}}}}})
+  }).then(r=>{ if(!r.ok) throw new Error('fsq '+r.status); return r.json(); })
+    .then(arr=> (Array.isArray(arr)?arr:[]).filter(x=>x && x.document).map(x=>fsDecFields(x.document.fields||{})))
+    .catch(()=>null);
+}
+let __hwAllFromServer = false, __exAllFromServer = false, __userFromServer = false,
+    __hiddenFromServer = false, __hwSubsFromServer = false, __exSubsFromServer = false;
+(function fastResultsFirstRead(){
+  fsGetDoc('homeworks/all').then(d=>{
+    if (__hwAllFromServer) return; __hwAllFromServer = true;
+    mzApplyHwAll(d && Array.isArray(d.items) ? d.items : []);
+  });
+  fsGetDoc('exams/all').then(d=>{
+    if (__exAllFromServer) return; __exAllFromServer = true;
+    mzApplyExAll(d && Array.isArray(d.items) ? d.items : []);
+  });
+  fsGetDoc('settings/hidden_results').then(d=>{
+    if (__hiddenFromServer) return; __hiddenFromServer = true;
+    mzApplyHiddenDoc(d);
+  });
+  if (userId) {
+    fsRunQuery('homework_subs','userId',userId).then(rows=>{
+      if (__hwSubsFromServer || !rows) return; __hwSubsFromServer = true;
+      const m = {}; rows.forEach(sub=>{ if(sub && sub.homeworkId) m[sub.homeworkId] = sub; });
+      mzApplyHwSubs(m);
+    });
+    fsRunQuery('exam_subs','userId',userId).then(rows=>{
+      if (__exSubsFromServer || !rows) return; __exSubsFromServer = true;
+      const m = {}; rows.forEach(sub=>{ if(sub && sub.examId) m[sub.examId] = sub; });
+      mzApplyExamSubs(m);
+    });
+  }
+})();
+
 startHomeworksListener();
 startExamsListener();
 startHWSubsListener();
