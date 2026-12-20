@@ -2293,8 +2293,16 @@ function loadCache(key) {
 
 function saveCache(key, data) {
   try {
-    localStorage.setItem(key, JSON.stringify({ data, _cachedAt: Date.now() }));
+    // 🔒 نحفظ صاحب الكاش مع البيانات: بيانات الطالب ما تتقريش على جهاز طالب تاني
+    localStorage.setItem(key, JSON.stringify({ data, uid: (typeof userId !== 'undefined' ? String(userId || '') : ''), _cachedAt: Date.now() }));
   } catch (e) {}
+}
+// كاش شخصي: يرجع البيانات بس لو محفوظة لنفس الطالب الحالي
+function loadPersonalCache(key) {
+  const box = loadCache(key);
+  if (!box) return null;
+  if (!userId || String(box.uid || '') !== String(userId)) return null;
+  return box;
 }
 
 function clearExamCache() {
@@ -2376,14 +2384,14 @@ function applyFromCache() {
     hasAnything = true;
   }
 
-  const cSubs = loadCache(CACHE_KEYS.examSubs);
+  const cSubs = loadPersonalCache(CACHE_KEYS.examSubs);
   if (cSubs && cSubs.data) {
     mySubs = cSubs.data;
     console.log(`⚡ ${Object.keys(mySubs).length} subs from cache`);
     hasAnything = true;
   }
 
-  const cUser = loadCache(CACHE_KEYS.user);
+  const cUser = loadPersonalCache(CACHE_KEYS.user);
   if (cUser && cUser.data) {
     if (cUser.data.user) {
       myUserData = cUser.data.user;
@@ -2396,7 +2404,7 @@ function applyFromCache() {
     hasAnything = true;
   }
 
-  const cHidden = loadCache(CACHE_KEYS.hidden);
+  const cHidden = loadPersonalCache(CACHE_KEYS.hidden);
   if (cHidden && cHidden.data) {
     hiddenExams = new Set(cHidden.data.exams || []);
     hiddenStudentResults = {};
@@ -4496,7 +4504,7 @@ function startUserAccessListener() {
       myUserAccess = null;
     }
 
-    const cUser = loadCache(CACHE_KEYS.user) || { data: {} };
+    const cUser = loadPersonalCache(CACHE_KEYS.user) || { data: {} };
     saveCache(CACHE_KEYS.user, {
       user: cUser.data?.user || myUserData,
       access: myUserAccess
@@ -4546,7 +4554,7 @@ function startUserGradeListener() {
       const previousUser = myUserData;
       myUserData = user;
       myGrade = user.grade || '';
-      const cUser = loadCache(CACHE_KEYS.user) || { data: {} };
+      const cUser = loadPersonalCache(CACHE_KEYS.user) || { data: {} };
       saveCache(CACHE_KEYS.user, {
         user,
         access: cUser.data?.access || myUserAccess

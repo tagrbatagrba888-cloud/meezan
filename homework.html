@@ -811,7 +811,8 @@
 
   .empty-state p { font-size: 13.5px; font-weight: 500; line-height: 1.6; }
 
-  .loading-state {
+  .mz-refresh-hint{ font-size:11px; color:var(--text-sub); text-align:center; padding:0 0 8px; opacity:.75; }
+.loading-state {
     padding: 60px 20px;
     text-align: center;
     color: var(--text-sub);
@@ -2178,8 +2179,16 @@ function loadCache(key) {
 
 function saveCache(key, data) {
   try {
-    localStorage.setItem(key, JSON.stringify({ data, _cachedAt: Date.now() }));
+    // 🔒 نحفظ صاحب الكاش مع البيانات: بيانات الطالب ما تتقريش على جهاز طالب تاني
+    localStorage.setItem(key, JSON.stringify({ data, uid: (typeof userId !== 'undefined' ? String(userId || '') : ''), _cachedAt: Date.now() }));
   } catch (e) {}
+}
+// كاش شخصي: يرجع البيانات بس لو محفوظة لنفس الطالب الحالي
+function loadPersonalCache(key) {
+  const box = loadCache(key);
+  if (!box) return null;
+  if (!userId || String(box.uid || '') !== String(userId)) return null;
+  return box;
 }
 
 function clearHomeworkCache() {
@@ -2237,10 +2246,28 @@ let hasLoadedOnce = false;
 let loadedTimer = null;
 // أول ما توصل أول لقطة بيانات (حتى لو فاضية) نطفي السبينر بدل ما نستنى 5 ثواني
 function markFirstSnapshot() {
+  hideRefreshHint();
   if (hasLoadedOnce) return;
   hasLoadedOnce = true;
   if (loadedTimer) { clearInterval(loadedTimer); loadedTimer = null; }
   scheduleRender(true);
+}
+// شريط صغير "بيتحدّث…" يظهر بس لما نعرض نسخة محفوظة قبل ما البيانات توصل
+function showRefreshHint() {
+  let el = document.getElementById('mzRefreshHint');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'mzRefreshHint';
+    el.className = 'mz-refresh-hint';
+    el.textContent = 'بيتحدّث…';
+    const g = document.getElementById('homeworksGrid') || document.querySelector('.hw-grid, .container');
+    if (g && g.parentNode) g.parentNode.insertBefore(el, g); else return;
+  }
+  el.style.display = '';
+}
+function hideRefreshHint() {
+  const el = document.getElementById('mzRefreshHint');
+  if (el) el.style.display = 'none';
 }
 
 // ============================================================
@@ -2249,6 +2276,11 @@ function markFirstSnapshot() {
 function applyFromCache() {
   let hasAnything = false;
 
+  // 🔒 كاش التسليمات شخصي: نستخدمه بس لو الكاش محفوظ لنفس الطالب الحالي
+  const _cU = loadPersonalCache(CACHE_KEYS.user);
+  const _cacheOwner = _cU && _cU.data && _cU.data.user ? String(_cU.data.user.id || '') : '';
+  const _sameStudent = !!userId && _cacheOwner === String(userId);
+
   const cHw = loadCache(CACHE_KEYS.homeworks);
   if (cHw && Array.isArray(cHw.data)) {
     allHomeworks = cHw.data;
@@ -2256,14 +2288,14 @@ function applyFromCache() {
     hasAnything = true;
   }
 
-  const cSubs = loadCache(CACHE_KEYS.hwSubs);
-  if (cSubs && cSubs.data) {
+  const cSubs = loadPersonalCache(CACHE_KEYS.hwSubs);
+  if (_sameStudent && cSubs && cSubs.data) {
     mySubs = cSubs.data;
     console.log(`⚡ ${Object.keys(mySubs).length} subs from cache`);
     hasAnything = true;
   }
 
-  const cUser = loadCache(CACHE_KEYS.user);
+  const cUser = loadPersonalCache(CACHE_KEYS.user);
   if (cUser && cUser.data) {
     if (cUser.data.user) {
       myUserData = cUser.data.user;
@@ -2276,7 +2308,7 @@ function applyFromCache() {
     hasAnything = true;
   }
 
-  const cHidden = loadCache(CACHE_KEYS.hidden);
+  const cHidden = loadPersonalCache(CACHE_KEYS.hidden);
   if (cHidden && cHidden.data) {
     hiddenHomeworks = new Set(cHidden.data.homeworks || []);
     hiddenStudentResults = {};
@@ -2289,6 +2321,7 @@ function applyFromCache() {
 
   if (hasAnything) {
     hasLoadedOnce = true;
+    showRefreshHint();
     applyFilters(true);
     console.log('⚡ applyFromCache → render done');
   }
@@ -3733,7 +3766,7 @@ function startUserAccessListener() {
       myUserAccess = null;
     }
 
-    const cUser = loadCache(CACHE_KEYS.user) || { data: {} };
+    const cUser = loadPersonalCache(CACHE_KEYS.user) || { data: {} };
     saveCache(CACHE_KEYS.user, {
       user: cUser.data?.user || myUserData,
       access: myUserAccess
@@ -3783,7 +3816,7 @@ function startUserGradeListener() {
       const previousUser = myUserData;
       myUserData = user;
       myGrade = user.grade || '';
-      const cUser = loadCache(CACHE_KEYS.user) || { data: {} };
+      const cUser = loadPersonalCache(CACHE_KEYS.user) || { data: {} };
       saveCache(CACHE_KEYS.user, {
         user,
         access: cUser.data?.access || myUserAccess

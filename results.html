@@ -2257,8 +2257,16 @@ function loadCache(key) {
 
 function saveCache(key, data) {
   try {
-    localStorage.setItem(key, JSON.stringify({ data, _cachedAt: Date.now() }));
+    // 🔒 نحفظ صاحب الكاش مع البيانات: بيانات الطالب ما تتقريش على جهاز طالب تاني
+    localStorage.setItem(key, JSON.stringify({ data, uid: (typeof userId !== 'undefined' ? String(userId || '') : ''), _cachedAt: Date.now() }));
   } catch (e) {}
+}
+// كاش شخصي: يرجع البيانات بس لو محفوظة لنفس الطالب الحالي
+function loadPersonalCache(key) {
+  const box = loadCache(key);
+  if (!box) return null;
+  if (!userId || String(box.uid || '') !== String(userId)) return null;
+  return box;
 }
 
 // ============================================================
@@ -2441,7 +2449,7 @@ function applyFromCache() {
   let hasAnything = false;
 
   // 1. المستخدم
-  const cUser = loadCache(CACHE_KEYS.user);
+  const cUser = loadPersonalCache(CACHE_KEYS.user);
   if (cUser && cUser.data && cUser.data.user) {
     const u = cUser.data.user;
     if (String(u.id) === String(userId)) {
@@ -2476,21 +2484,21 @@ function applyFromCache() {
   }
 
   // 4. تسليمات الواجبات
-  const cHwSubs = loadCache(CACHE_KEYS.hwSubs);
+  const cHwSubs = loadPersonalCache(CACHE_KEYS.hwSubs);
   if (cHwSubs && cHwSubs.data) {
     myHWSubs = cHwSubs.data;
     hasAnything = true;
   }
 
   // 5. تسليمات الامتحانات
-  const cExSubs = loadCache(CACHE_KEYS.examSubs);
+  const cExSubs = loadPersonalCache(CACHE_KEYS.examSubs);
   if (cExSubs && cExSubs.data) {
     myExamSubs = cExSubs.data;
     hasAnything = true;
   }
 
   // 6. المخفي
-  const cHidden = loadCache(CACHE_KEYS.hidden);
+  const cHidden = loadPersonalCache(CACHE_KEYS.hidden);
   if (cHidden && cHidden.data) {
     hiddenHomeworks = new Set(cHidden.data.homeworks || []);
     hiddenExams = new Set(cHidden.data.exams || []);
@@ -2512,7 +2520,7 @@ function applyFromCache() {
   }
 
   // 8. الشهادات (من الكاش — تظهر فوراً قبل وصول Firestore)
-  const cCerts = loadCache(CACHE_KEYS.certs);
+  const cCerts = loadPersonalCache(CACHE_KEYS.certs);
   if (cCerts && Array.isArray(cCerts.data)) {
     myCertDocs = cCerts.data.filter(c => String(c.userId) === String(userId));
     hasAnything = true;
