@@ -2179,8 +2179,19 @@ function loadCache(key) {
 
 function saveCache(key, data) {
   try {
-    localStorage.setItem(key, JSON.stringify({ data, _cachedAt: Date.now() }));
+    // 🔒 نحفظ صاحب الكاش مع البيانات: بيانات الطالب ما تتقريش على جهاز طالب تاني
+    localStorage.setItem(key, JSON.stringify({ data, uid: (typeof userId !== 'undefined' ? String(userId || '') : ''), _cachedAt: Date.now() }));
   } catch (e) {}
+}
+// مسودة إجابات الواجب مربوطة بالطالب صاحبها: طالب تاني على نفس الجهاز ما يشوفهاش
+function draftKeyFor(hwId) { return 'hw_draft_' + (userId || 'anon') + '_' + hwId; }
+
+// كاش شخصي: يرجع البيانات بس لو محفوظة لنفس الطالب الحالي
+function loadPersonalCache(key) {
+  const box = loadCache(key);
+  if (!box) return null;
+  if (!userId || String(box.uid || '') !== String(userId)) return null;
+  return box;
 }
 
 function clearHomeworkCache() {
@@ -2269,7 +2280,7 @@ function applyFromCache() {
   let hasAnything = false;
 
   // 🔒 كاش التسليمات شخصي: نستخدمه بس لو الكاش محفوظ لنفس الطالب الحالي
-  const _cU = loadCache(CACHE_KEYS.user);
+  const _cU = loadPersonalCache(CACHE_KEYS.user);
   const _cacheOwner = _cU && _cU.data && _cU.data.user ? String(_cU.data.user.id || '') : '';
   const _sameStudent = !!userId && _cacheOwner === String(userId);
 
@@ -2280,14 +2291,14 @@ function applyFromCache() {
     hasAnything = true;
   }
 
-  const cSubs = loadCache(CACHE_KEYS.hwSubs);
+  const cSubs = loadPersonalCache(CACHE_KEYS.hwSubs);
   if (_sameStudent && cSubs && cSubs.data) {
     mySubs = cSubs.data;
     console.log(`⚡ ${Object.keys(mySubs).length} subs from cache`);
     hasAnything = true;
   }
 
-  const cUser = loadCache(CACHE_KEYS.user);
+  const cUser = loadPersonalCache(CACHE_KEYS.user);
   if (cUser && cUser.data) {
     if (cUser.data.user) {
       myUserData = cUser.data.user;
@@ -2300,7 +2311,7 @@ function applyFromCache() {
     hasAnything = true;
   }
 
-  const cHidden = loadCache(CACHE_KEYS.hidden);
+  const cHidden = loadPersonalCache(CACHE_KEYS.hidden);
   if (cHidden && cHidden.data) {
     hiddenHomeworks = new Set(cHidden.data.homeworks || []);
     hiddenStudentResults = {};
@@ -2500,7 +2511,7 @@ async function resetHomeworkForUser(hwId) {
   console.log(`🧹 resetting homework ${hwId}`);
 
   // 1) امسح المسودة المحلية
-  try { localStorage.removeItem('hw_draft_' + hwId); } catch (e) {}
+  try { localStorage.removeItem(draftKeyFor(hwId)); } catch (e) {}
 
   // 2) امسح من mySubs المحلي
   if (mySubs && mySubs[hwId]) {
@@ -2608,7 +2619,7 @@ function getHomeworkStatus(hw) {
   if (access.closedItems[key] && !isStaleEntry(access.closedItems[key], hw)) return 'closed';
 
   // 5) مسودة
-  const draftKey = 'hw_draft_' + hw.id;
+  const draftKey = draftKeyFor(hw.id);
   if (localStorage.getItem(draftKey)) {
     return 'draft';
   }
@@ -2651,7 +2662,7 @@ function computeDataHash() {
     closed: Object.keys(access.closedItems).sort(),
     filter: currentFilter,
     q: searchQuery,
-    drafts: allHomeworks.map(h => localStorage.getItem('hw_draft_' + h.id) ? h.id : 0).filter(Boolean),
+    drafts: allHomeworks.map(h => localStorage.getItem(draftKeyFor(h.id)) ? h.id : 0).filter(Boolean),
     loaded: hasLoadedOnce
   });
 }
@@ -2829,7 +2840,7 @@ function createHomeworkCard(hw) {
     `;
   }
 
-  const hasDraft = !!localStorage.getItem('hw_draft_' + hw.id);
+  const hasDraft = !!localStorage.getItem(draftKeyFor(hw.id));
 
   let actionsHTML = '';
 
@@ -3137,7 +3148,7 @@ $('accessInfoModal').addEventListener('click', (e) => {
 
 async function actuallyStartSolve(hw) {
   const status = getHomeworkStatus(hw);
-  const draftKey = 'hw_draft_' + hw.id;
+  const draftKey = draftKeyFor(hw.id);
   const hasDraft = !!localStorage.getItem(draftKey);
 
   currentHomework = hw;
@@ -3328,7 +3339,7 @@ function updateAnsweredCount() {
 // ============================================================
 function saveDraft() {
   if (!currentHomework) return;
-  const draftKey = 'hw_draft_' + currentHomework.id;
+  const draftKey = draftKeyFor(currentHomework.id);
   try {
     localStorage.setItem(draftKey, JSON.stringify(currentAnswers));
   } catch (e) {}
@@ -3532,7 +3543,7 @@ async function doSubmit() {
     mySubs[hw.id] = subData;
     saveCache(CACHE_KEYS.hwSubs, mySubs);
 
-    localStorage.removeItem('hw_draft_' + hw.id);
+    localStorage.removeItem(draftKeyFor(hw.id));
     shownAccessFor.delete(hw.id);
 
     exitSolveMode();
@@ -3758,7 +3769,7 @@ function startUserAccessListener() {
       myUserAccess = null;
     }
 
-    const cUser = loadCache(CACHE_KEYS.user) || { data: {} };
+    const cUser = loadPersonalCache(CACHE_KEYS.user) || { data: {} };
     saveCache(CACHE_KEYS.user, {
       user: cUser.data?.user || myUserData,
       access: myUserAccess
@@ -3808,7 +3819,7 @@ function startUserGradeListener() {
       const previousUser = myUserData;
       myUserData = user;
       myGrade = user.grade || '';
-      const cUser = loadCache(CACHE_KEYS.user) || { data: {} };
+      const cUser = loadPersonalCache(CACHE_KEYS.user) || { data: {} };
       saveCache(CACHE_KEYS.user, {
         user,
         access: cUser.data?.access || myUserAccess
@@ -3976,7 +3987,7 @@ async function forceKickCurrent(type) {
     mySubs[hw.id] = subData;
     saveCache(CACHE_KEYS.hwSubs, mySubs);
 
-    localStorage.removeItem('hw_draft_' + hw.id);
+    localStorage.removeItem(draftKeyFor(hw.id));
 
   } catch (e) {
     console.error('force submit error:', e);

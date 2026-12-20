@@ -1971,7 +1971,9 @@ function bootstrapFromCache() {
 
   // 2) المستخدم
   const cachedUser = loadCache(CACHE_USER);
-  if (cachedUser) {
+  const _sessId = String(sessionStorage.getItem('meezan_user_id') || '');
+  const _cacheOwner = cachedUser ? String(cachedUser.userId || '') : '';
+  if (cachedUser && (!_sessId || _cacheOwner === _sessId)) {
     currentUser = cachedUser.user || null;
     currentGrade = currentUser?.grade || '';
     currentUserId = cachedUser.userId || sessionStorage.getItem('meezan_user_id');
