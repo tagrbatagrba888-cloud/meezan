@@ -738,7 +738,7 @@ function tMe(){const f=mine.filter(g=>g.status==='ended');let w=0,l=0,d=0;
  const rk=RB.filter(x=>x.r).sort((a,b)=>b.r-a.r),pos=rk.findIndex(x=>x.id===uid)+1,ttl=RT>=1800?'أسطورة 👑':RT>=1500?'متقدم 🔥':RT>=1200?'متوسط ⚔':'مبتدئ 🌱';
  $('v').innerHTML=`<div class="card" style="text-align:center"><small style="color:var(--text-sub);font-weight:700">تقييمك</small><div style="font-size:44px;font-weight:900;color:var(--accent);line-height:1.2">${RT}</div><div style="font-weight:800">${ttl}${pos?` · الترتيب ${pos} من ${rk.length}`:''}</div><small style="color:var(--text-sub);font-weight:700">الفوز بيرفع تقييمك والخسارة بتنزّله</small></div>
  <div class="stats"><div style="color:#27ae60">${w}<small>فوز</small></div><div style="color:var(--error)">${l}<small>خسارة</small></div><div>${d}<small>تعادل</small></div></div>
- <div class="card"><h3>📂 مبارياتي (راجعها والعب من جديد)</h3>${f.slice(0,30).map(g=>{const m=g.w.id===uid?'w':'b',r=g.res==='d'?'🤝':g.res===m?'🏆':'❌',dl=g['rd'+m],dt=g.ts?new Date(g.ts).toLocaleDateString('ar-EG'):'';return`<div class="row"><b>${r} ${esc(g.w.name)} ⚔ ${esc(g.b.name)}<small>${esc(g.why||'')} · ${dt}${dl!==undefined?` · <span class="${dl>=0?'up':'dn'}" dir="ltr">${dl>=0?'+':''}${dl}</span>`:''}</small></b>${g.moves&&g.moves.length?`<button class="sm" data-a="mrv" data-id="${g.id}">مراجعة</button>`:''}</div>`}).join('')||'<div class="empty">لسه ماليش مباريات</div>'}</div>
+ <div class="card"><h3>📂 مبارياتي (راجعها والعب من جديد)</h3>${f.slice(0,30).map(g=>{const m=g.w.id===uid?'w':'b',r=g.res==='d'?'🤝':g.res===m?'🏆':'❌',dl=g['rd'+m],dt=g.ts?new Date(g.ts).toLocaleDateString('ar-EG-u-nu-latn'):'';return`<div class="row"><b>${r} ${esc(g.w.name)} ⚔ ${esc(g.b.name)}<small>${esc(g.why||'')} · ${dt}${dl!==undefined?` · <span class="${dl>=0?'up':'dn'}" dir="ltr">${dl>=0?'+':''}${dl}</span>`:''}</small></b>${g.moves&&g.moves.length?`<button class="sm" data-a="mrv" data-id="${g.id}">مراجعة</button>`:''}</div>`}).join('')||'<div class="empty">لسه ماليش مباريات</div>'}</div>
  <div class="card"><h3>🏅 أفضل اللاعبين</h3>${rk.slice(0,10).map((x,i)=>`<div class="row lbr ${x.id===uid?'me':''}"><b>${['🥇','🥈','🥉'][i]||(i+1)+'.'} ${esc(x.name||'لاعب')}</b><span style="font-weight:900">${x.r}</span></div>`).join('')||'<div class="empty">مفيش ترتيب لسه</div>'}</div>`}
 function openRvw(g){const me=g.w.id===uid?'w':'b',c={k:'rvw',me,over:1,mv:g.moves||[],flip:me==='b',names:{w:g.w.name,b:g.b.name}};
  S=CH.replay(c.mv)||CH.fromFEN(g.fen);
@@ -822,3 +822,4 @@ document.addEventListener('touchstart',onEv,{passive:true,capture:true});documen
 </script>
 </body>
 </html>
+
