@@ -1573,34 +1573,13 @@ html[data-theme="dark"]{
 </div>
 
 <script>
-/* 🔐 استرجاع الدخول: sessionStorage خاص بكل تبويب، فالإشعار (تبويب جديد) كان بيفتح كضيف.
-   بنحتفظ بنسخة احتياطية في localStorage ونرجّعها لو التبويب فاضي. */
+/* 🔐 ملكية البيانات: استرجاع الجلسة مسؤولية الحارس الرسمي فوق (meezan_persist_v1 + علامة الخروج).
+   الكتلة القديمة كانت بتحفظ نسخة كاملة من الجلسة في localStorage لمدة 30 يوم وترجّعها بلا أي فحص،
+   فطالب تاني على نفس الموبايل كان بيدخل بحساب الأول. شيلناها وبنمسح النسخة القديمة من أي جهاز. */
 (function () {
-  var K = 'meezan_session_bk', TTL = 30 * 24 * 3600 * 1000;
-  var KEYS = ['meezan_logged_in', 'meezan_username', 'meezan_role', 'meezan_user_id', 'meezan_user_data'];
-  function save() {
-    try {
-      if (sessionStorage.getItem('meezan_logged_in') === 'true' && sessionStorage.getItem('meezan_username')) {
-        var o = { t: Date.now(), d: {} };
-        KEYS.forEach(function (k) { var v = sessionStorage.getItem(k); if (v !== null) o.d[k] = v; });
-        localStorage.setItem(K, JSON.stringify(o));
-      }
-    } catch (e) {}
-  }
-  function restore() {
-    try {
-      if (sessionStorage.getItem('meezan_logged_in') === 'true' && sessionStorage.getItem('meezan_username')) return;
-      var o = JSON.parse(localStorage.getItem(K) || 'null');
-      if (!o || !o.d || Date.now() - (o.t || 0) > TTL) return;
-      if (o.d.meezan_logged_in !== 'true' || !o.d.meezan_username) return;
-      Object.keys(o.d).forEach(function (k) { sessionStorage.setItem(k, o.d[k]); });
-      sessionStorage.removeItem('meezan_guest_mode');
-    } catch (e) {}
-  }
-  window.mzSaveSessionBk = save;
-  window.mzClearSessionBk = function () { try { localStorage.removeItem(K); } catch (e) {} };
-  restore();
-  save();
+  try { localStorage.removeItem('meezan_session_bk'); } catch (e) {}
+  window.mzSaveSessionBk = function () {};
+  window.mzClearSessionBk = function () { try { localStorage.removeItem('meezan_session_bk'); } catch (e) {} };
 })();
 </script>
 <script type="module">
