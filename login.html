@@ -2703,7 +2703,7 @@ function formatDateTime(iso) {
   if (!iso) return '—';
   try {
     const d = new Date(iso);
-    return d.toLocaleString('ar-EG', {
+    return d.toLocaleString('ar-EG-u-nu-latn', {
       year: 'numeric', month: 'long', day: 'numeric',
       hour: '2-digit', minute: '2-digit'
     });
@@ -4012,7 +4012,7 @@ setTimeout(() => {
   function openPanel() { overlay.classList.add('open'); overlay.setAttribute('aria-hidden', 'false'); }
   function closePanel() { overlay.classList.remove('open'); overlay.setAttribute('aria-hidden', 'true'); if (cur.unsub) { cur.unsub(); cur.unsub = null; } }
   function fmt(ms) {
-    try { return new Date(ms).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+    try { return new Date(ms).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
     catch (e) { return ''; }
   }
 
@@ -4581,3 +4581,4 @@ if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams
 </script>
 </body>
     </html>
+
