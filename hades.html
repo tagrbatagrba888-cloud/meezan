@@ -258,7 +258,7 @@ import { getFirestore, doc, onSnapshot, collection, getDocs, getDoc, query, wher
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const ar=n=>String(n);
 let tt;const toast=m=>{const e=$('toast');e.textContent=m;e.className='toast show';clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2600)};
 const nrm=s=>String(s).replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 
@@ -312,7 +312,7 @@ cfgWatch(db, 'settings/hadith',s=>{
 
 // ===== الصفحة الرئيسية =====
 const cairoH=()=>+new Intl.DateTimeFormat('en-GB',{hour:'numeric',hour12:false,timeZone:'Africa/Cairo'}).format(new Date())%24;
-try{$('dt').textContent=new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}).format(new Date())}catch(e){}
+try{$('dt').textContent=new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}).format(new Date())}catch(e){}
 let TAB='b',VIEW=null;const F={n:'',c:''};
 const NR=()=>CFG.narrators&&CFG.narrators.length?CFG.narrators:NARR_DEF;
 async function renderHome(){
@@ -453,4 +453,5 @@ document.addEventListener('touchstart',onEv,{passive:true,capture:true});documen
 </script>
 </body>
 </html>
+
 
