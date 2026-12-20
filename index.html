@@ -3882,6 +3882,18 @@ function startUserMonitoring() {
     }
     deletedCheckRunning = false;
 
+    // ⚡ لقطة بروفايل صغيرة: صفحات تانية (النتائج) ترسم فوراً من غير ما تحمّل users/all الكبير (1.4 ميجا)
+    try {
+      localStorage.setItem('meezan_profile', JSON.stringify({
+        id: user.id,
+        grade: user.grade || '',
+        fullName: user.fullName || user.name || user.username || '',
+        code: user.code || user.studentCode || user.id || '',
+        at: Date.now()
+      }));
+      if (user.grade) sessionStorage.setItem('meezan_grade', user.grade);
+    } catch (e) {}
+
     // 🚫 تعطيل بأمر الأدمن فقط (ولو كان له مدة وانتهت فلا خروج)
     if (!fromCache && user.isDisabled === true) {
       const until = user.disableUntil ? new Date(user.disableUntil).getTime() : 0;
