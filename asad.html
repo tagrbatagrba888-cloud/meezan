@@ -230,12 +230,12 @@ async function end(kind){G.wait=false;G.phase='end';stopAll();stopT();clr();cons
  const ttl=kind==='win'?'🎉 مبروك! كسبت الجائزة الكبرى':kind==='quit'?'انسحبت بذكاء':kind==='lose'?'للأسف… إجابة خاطئة':'';
  show(`<div class="c hero"><h1 class="big" style="font-size:clamp(24px,6vw,40px)">${ttl}</h1><p class="sub">${won>0?'أنا كسبان لحد:':'لم تصل إلى جائزة هذه المرة.'}</p>
  ${pz?`<div class="prz">${real?(pz.g?gIco(pz.g):'🎁'):'🦁'}</div><h2 style="font-size:26px">${esc(pz.name)}</h2><p class="sub">أجبت على ${reached} من 15 سؤالًا${kind==='lose'&&won<reached?` — ونزلت إلى نقطة الأمان (السؤال ${won})`:''}.</p>
- <div class="note">${real?`🎁 تم إرسال الهدية إليك، وأُضيف <b>${wallet} ج.م</b> إلى محفظتك (٥٠٪ من قيمة الهدية).`:sym?'🦁 شكرًا لك! هذه هدية رمزية غير حقيقية.':''}</div>`:`<div class="prz">🦁</div><p class="sub">أجبت على ${reached} من 15 سؤالًا. جرّب مرة أخرى!</p>`}
+ <div class="note">${real?`🎁 تم إرسال الهدية إليك، وأُضيف <b>${wallet} ج.م</b> إلى محفظتك (50٪ من قيمة الهدية).`:sym?'🦁 شكرًا لك! هذه هدية رمزية غير حقيقية.':''}</div>`:`<div class="prz">🦁</div><p class="sub">أجبت على ${reached} من 15 سؤالًا. جرّب مرة أخرى!</p>`}
  ${info?`<p class="sub" style="color:#ffb3b8">${info}</p>`:''}<button class="btn p" data-a="home"><i class="fas fa-rotate-right"></i> العب مرة أخرى</button><a class="btn" href="index.html"><i class="fas fa-house"></i> الرئيسية</a></div>`)}
 async function award(pz,n){const half=r2(pz.value/2),id=Date.now()+'_'+Math.random().toString(36).slice(2,7),wR=doc(db,'wallets',uid),tR=doc(db,'wallet_transactions','tx_'+id+'_g'),aD=doc(db,'wwtbam_awards',G.sid);
  await runTransaction(db,async tx=>{const ex=await tx.get(aD);if(ex.exists())throw 'dup';const b=await tx.get(wR),rb=r2((b.exists()?Number(b.data().balance||0):0)+half),now=new Date().toISOString(),rl=b.exists()&&b.data().role||role;
   tx.set(wR,{userId:uid,userName:uname,role:rl,balance:rb,updatedAt:now},{merge:true});
-  tx.set(tR,{userId:uid,userName:uname,role:rl,type:'credit',amount:half,balanceAfter:rb,label:`هدية مستلمة: ${pz.name}`,note:`جائزة ${NAME} — ٥٠٪ من ${pz.value} ج.م`,source:'game_gift_received',by:NAME,createdAt:now,giftId:pz.g?.id||'',qty:1});
+  tx.set(tR,{userId:uid,userName:uname,role:rl,type:'credit',amount:half,balanceAfter:rb,label:`هدية مستلمة: ${pz.name}`,note:`جائزة ${NAME} — 50٪ من ${pz.value} ج.م`,source:'game_gift_received',by:NAME,createdAt:now,giftId:pz.g?.id||'',qty:1});
   tx.set(aD,{uid,userName:uname,mode:G.m,question:n,prize:pz.name,giftId:pz.g?.id||'',total:pz.value,received:half,createdAt:serverTimestamp()})});
  try{const nid='notif_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),now=new Date().toISOString();await setDoc(doc(db,'notifications',nid),{id:nid,title:'هدية جديدة 🎁',body:`ربحت ${pz.name} في ${NAME} — أُضيف ${half} ج.م لمحفظتك`,type:'none',url:'',kind:'game',mediaType:'none',senderId:'meezan',senderName:NAME,createdAt:now,target:'custom',targetLabel:NAME,recipients:[uid]});
   await enqueueNotification(db, uid, nid)}catch(e){}
@@ -252,3 +252,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b
 document.addEventListener('visibilitychange',()=>{if(document.hidden){bg&&bg.pause();think&&think.pause()}else{bg&&bg.play().catch(()=>{});syncThink()}});
 boot();
 </script></body></html>
+
