@@ -313,7 +313,7 @@ const SI=new Uint8Array(TOTAL+1),AI=new Uint16Array(TOTAL+1);for(let s=1;s<=114;
 const loc=(A,i)=>{let l=0,h=A.length;while(l<h){const m=(l+h)>>1;A[m]<=i?l=m+1:h=m}return l};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const ar=n=>String(n);
 let tt;const toast=m=>{const e=$('toast');e.textContent=m;e.className='toast show';clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2600)};
 
 // ===== دخول + ثيم =====
@@ -449,7 +449,7 @@ $('shb').addEventListener('click',async e=>{const mj=e.target.closest('[data-mj]
   if(act==='ccancel'){CB=null;$('sh').classList.remove('on');return}
   if(act==='dlall'){$('sh').classList.remove('on');dl();return}
   if(act==='dlpg'){dlPage(pnum());return}
-  if(act==='dlgo'){const p=pnum();if(!(p>=1&&p<=604&&PGs))return toast('اكتب رقم صفحة من ١ إلى ٦٠٤');$('sh').classList.remove('on');open(PGs[p-1]);return}
+  if(act==='dlgo'){const p=pnum();if(!(p>=1&&p<=604&&PGs))return toast('اكتب رقم صفحة من 1 إلى 604');$('sh').classList.remove('on');open(PGs[p-1]);return}
   if(act==='khclose'){$('sh').classList.remove('on');return}
   if(act==='khnew'){tab='k';document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t==='k'));$('sh').classList.remove('on');if($('rd').classList.contains('on'))history.back();else home();return}
   if(act==='ftw'){showX(i,'f');return}
@@ -601,7 +601,7 @@ function mutMore(){MT.shown+=30;mtRender()}
 // ===== تحميل التلاوة صوتاً (سورة واحدة أو كل السور) — بتتجمّع الآيات في ملف mp3 واحد لكل سورة =====
 var ADL={run:false,stop:false};
 function audioDlHtml(){if(!AU().enabled||!RECS)return'';const cur=apRec();
-  return`<h5>🎧 تحميل التلاوة صوتاً</h5><select id="adr">${Object.keys(RECS).map(k=>`<option value="${k}"${k===cur?' selected':''}>${esc(RECS[k].n)}</option>`).join('')}</select><select id="ads"><option value="0">كل السور (١١٤ سورة)</option>${Array.from({length:114},(_,k)=>`<option value="${k+1}">${ar(k+1)} - ${SN[k+1]}</option>`).join('')}</select><p class="nf">اختر الشيخ ثم السورة، أو «كل السور» لتحميلها كلها ملفاً لكل سورة. تحميل كل السور حجمه كبير، فتأكد من النت والمساحة، والمتصفح ممكن يسألك السماح بتحميل ملفات متعددة.</p><div class="act" style="grid-template-columns:1fr"><button class="pri" data-act="adl">⬇️ ابدأ تحميل الصوت</button></div><div id="adp" style="display:none"><p id="adt"></p><div class="act" style="grid-template-columns:1fr"><button class="dgb" data-act="adc">⏹ إيقاف</button></div></div>`}
+  return`<h5>🎧 تحميل التلاوة صوتاً</h5><select id="adr">${Object.keys(RECS).map(k=>`<option value="${k}"${k===cur?' selected':''}>${esc(RECS[k].n)}</option>`).join('')}</select><select id="ads"><option value="0">كل السور (114 سورة)</option>${Array.from({length:114},(_,k)=>`<option value="${k+1}">${ar(k+1)} - ${SN[k+1]}</option>`).join('')}</select><p class="nf">اختر الشيخ ثم السورة، أو «كل السور» لتحميلها كلها ملفاً لكل سورة. تحميل كل السور حجمه كبير، فتأكد من النت والمساحة، والمتصفح ممكن يسألك السماح بتحميل ملفات متعددة.</p><div class="act" style="grid-template-columns:1fr"><button class="pri" data-act="adl">⬇️ ابدأ تحميل الصوت</button></div><div id="adp" style="display:none"><p id="adt"></p><div class="act" style="grid-template-columns:1fr"><button class="dgb" data-act="adc">⏹ إيقاف</button></div></div>`}
 async function fetchAyahMp3(rec,s,a){for(const b of RECS[rec].b){try{const r=await fetch(b+p3(s)+p3(a)+'.mp3');if(r.ok)return await r.blob()}catch(e){}}throw new Error('net')}
 async function surahMp3(rec,s,onp){const n=AC[s],parts=new Array(n);let nx=0,done=0,fail=false;
   const w=async()=>{while(!ADL.stop&&!fail){const k=nx++;if(k>=n)return;try{parts[k]=await fetchAyahMp3(rec,s,k+1)}catch(e){fail=true;throw e}done++;onp(done,n)}};
@@ -682,7 +682,7 @@ function khHtml(){const c=KH.cur;let h='';
   if(KH.done.length)h+=`<div class="kc"><h3>🏅 الختمات المكتملة: ${ar(KH.done.length)}</h3>${KH.done.map((x,k)=>`<div class="kr"><span>الختمة ${ordn(x.n)}: في ${ar(x.days)} يوم (انتهت ${x.end})</span><button class="kb dg" data-kh="del" data-n="${k}" title="حذف الختمة"><i class="fas fa-trash"></i></button></div>`).join('')}</div>`;
   if(!PGs)return h+'<div class="empty">الختمة تحتاج بيانات الصفحات داخل quran.json. من الأدمن حمّل quran-data.js ثم أعد تصدير quran.json</div>';
   if(!c){h+=`<div class="kc"><h3>ابدأ الختمة ${ordn(KH.done.length+1)}</h3><p>اختر عدد الأيام وسيحسب الموقع وردك كل يوم، ثم تسجّل بنفسك كل صفحة تقرؤها.</p>
-<label>عدد الأيام (من ١ إلى ٣٦٥٠)</label><input id="khd" type="number" min="1" max="3650" value="30" inputmode="numeric">
+<label>عدد الأيام (من 1 إلى 3650)</label><input id="khd" type="number" min="1" max="3650" value="30" inputmode="numeric">
 <div class="chips">${[1,3,7,10,15,30,60,90,180,365,730,1095].map(x=>`<button data-kd="${x}">${ar(x)}</button>`).join('')}</div>
 <label>طريقة التوزيع</label><div class="chips" id="khm" data-v="after"><button data-km="after" class="on">بعد كل صلاة</button><button data-km="before">قبل كل صلاة</button><button data-km="daily">ورد واحد في اليوم</button></div>
 <div class="chips"><button id="khdu" data-kt="1">🌅 إضافة وقت الضحى</button></div>
@@ -696,7 +696,7 @@ function khHtml(){const c=KH.cur;let h='';
   const fu=c.read.indexOf('0')+1;if(fu&&fu<=pl.to)h+=`<button class="kb pri" data-kp="${fu}" data-kto="${Math.max(fu,pl.to||fu)}">تابع من أول صفحة غير مقروءة (ص ${ar(fu)})</button>`;
   return h+'<button class="kb dg" data-kh="cancel" style="margin-top:8px">إلغاء هذه الختمة</button></div>'}
 function khAct(a,n){
-  if(a==='start'){const d=Math.round(+$('khd').value);if(!(d>=1&&d<=3650))return toast('اختر عدداً من ١ إلى ٣٦٥٠');KH.cur={start:today(),days:d,mode:$('khm').dataset.v,duha:$('khdu').classList.contains('on'),read:'0'.repeat(604)};khSave();toast('بدأت الختمة، بارك الله لك ✓');home()}
+  if(a==='start'){const d=Math.round(+$('khd').value);if(!(d>=1&&d<=3650))return toast('اختر عدداً من 1 إلى 3650');KH.cur={start:today(),days:d,mode:$('khm').dataset.v,duha:$('khdu').classList.contains('on'),read:'0'.repeat(604)};khSave();toast('بدأت الختمة، بارك الله لك ✓');home()}
   else if(a==='cancel')askC('إلغاء الختمة الحالية؟','سيتم إلغاء الختمة وفقدان كل تقدمك فيها. لا يمكن التراجع عن ذلك.','نعم، ألغِ الختمة',()=>{KH.cur=null;khSave();home()});
   else if(a==='del'&&KH.done[n])askC('حذف الختمة '+ordn(KH.done[n].n)+'؟','سيتم حذف هذه الختمة من سجل ختماتك. لا يمكن التراجع عن ذلك.','نعم، احذفها',()=>{KH.done.splice(n,1);KH.done.forEach((x,k)=>x.n=k+1);khSave();home()})}
 
@@ -751,7 +751,7 @@ async function pageCanvas(p){
   x.fillStyle='#C9A961';x.font="800 36px Cairo,sans-serif";const pn=ar(p);x.fillText(pn,(W-x.measureText(pn).width)/2,H-85);
   x.fillStyle='#5A6B66';x.font="600 22px Cairo,sans-serif";const mz='منصة ميزان';x.fillText(mz,(W-x.measureText(mz).width)/2,H-52);
   return cv}
-async function dlPage(p){if(!PGs||!Q)return toast('بيانات الصفحات غير متاحة');if(!(p>=1&&p<=604))return toast('اكتب رقم صفحة من ١ إلى ٦٠٤');
+async function dlPage(p){if(!PGs||!Q)return toast('بيانات الصفحات غير متاحة');if(!(p>=1&&p<=604))return toast('اكتب رقم صفحة من 1 إلى 604');
   toast('جاري تجهيز صفحة '+ar(p)+'…');
   try{const cv=await pageCanvas(p);cv.toBlob(bl=>{if(!bl)return toast('تعذّر تجهيز الصورة');const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='quran-page-'+p+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('تم تجهيز صفحة '+ar(p)+' ✓')},'image/png')}
   catch(e){console.error(e);toast('تعذّر تجهيز الصورة')}}
@@ -762,7 +762,7 @@ function dpSearch(v){const q=nd2(v.trim()),o=$('dpr');if(!q||!PGs){o.innerHTML='
   for(let s=1;s<=114&&n<8;s++)if(nd2(SN[s]).includes(q)){h+=`<button data-sp="${loc(PGs,g(s,1))}">سورة ${SN[s]} • ص ${ar(loc(PGs,g(s,1)))}</button>`;n++}
   if(q.length>=3){if(!NQ){NQ=new Array(TOTAL+1);for(let i=1;i<=TOTAL;i++)NQ[i]=nd2(Q[i])}let m=0;for(let i=1;i<=TOTAL&&m<8;i++)if(NQ[i].includes(q)){h+=`<button data-sp="${loc(PGs,i)}">${SN[SI[i]]}:${ar(AI[i])} • ص ${ar(loc(PGs,i))}</button>`;m++}}
   o.innerHTML=h||'<small style="color:var(--text-sub)">لا نتائج</small>'}
-function dlMenu(){if(!Q)return;show(`<h4>⬇️ تحميل المصحف والتلاوة</h4><div class="act" style="grid-template-columns:1fr"><button class="pri" data-act="dlall">📄 تحميل المصحف كاملاً (PDF)</button></div>${PGs?`<h5>أو حمّل صفحة واحدة كصورة</h5><input id="dpn" type="text" inputmode="numeric" placeholder="رقم الصفحة (من ١ إلى ٦٠٤)"><input id="dps" placeholder="أو ابحث باسم سورة أو بكلمات من آية…"><div class="chips" id="dpr"></div><div class="act"><button class="pri" data-act="dlpg">🖼 حمّل الصفحة صورة</button><button data-act="dlgo">📖 افتحها في المصحف</button></div>`:'<p class="nf">بيانات الصفحات غير متاحة حالياً.</p>'}${audioDlHtml()}`)}
+function dlMenu(){if(!Q)return;show(`<h4>⬇️ تحميل المصحف والتلاوة</h4><div class="act" style="grid-template-columns:1fr"><button class="pri" data-act="dlall">📄 تحميل المصحف كاملاً (PDF)</button></div>${PGs?`<h5>أو حمّل صفحة واحدة كصورة</h5><input id="dpn" type="text" inputmode="numeric" placeholder="رقم الصفحة (من 1 إلى 604)"><input id="dps" placeholder="أو ابحث باسم سورة أو بكلمات من آية…"><div class="chips" id="dpr"></div><div class="act"><button class="pri" data-act="dlpg">🖼 حمّل الصفحة صورة</button><button data-act="dlgo">📖 افتحها في المصحف</button></div>`:'<p class="nf">بيانات الصفحات غير متاحة حالياً.</p>'}${audioDlHtml()}`)}
 $('shb').addEventListener('input',e=>{if(e.target.id==='dps')dpSearch(e.target.value)});
 $('pdl').onclick=()=>{if(!PGs)return toast('بيانات الصفحات غير متاحة');dlPage(loc(PGs,cur))};
 
@@ -876,12 +876,12 @@ $('apq').onclick=()=>show(legH());tjUI();
 
 /* ===== تحديد مدى الآيات ===== */
 let RG=null;
-const rgH=()=>{const s=SI[cur]||1;return `<h4>🎯 تحديد الآيات</h4><p style="font-size:12px;color:var(--text-sub)">اختر السورة والآيات، وهيقرأ لك المقطع ده بس ويكرره.</p><label>السورة</label><select id="rgS">${Array.from({length:114},(_,k)=>`<option value="${k+1}"${k+1===s?' selected':''}>${ar(k+1)} - ${SN[k+1]}</option>`).join('')}</select><div style="display:flex;gap:8px;margin-top:8px"><div style="flex:1"><label>من آية</label><input id="rgA" type="number" min="1" value="1" style="width:100%"></div><div style="flex:1"><label>إلى آية</label><input id="rgB" type="number" min="1" value="${Math.min(10,AC[s])}" style="width:100%"></div></div><label style="display:block;margin-top:8px">تكرار المقطع كله</label><select id="rgK"><option value="0">بلا توقف ∞</option><option value="2">مرتين</option><option value="3" selected>٣ مرات</option><option value="5">٥ مرات</option><option value="10">١٠ مرات</option><option value="20">٢٠ مرة</option></select><label style="display:block;margin:10px 0"><input type="checkbox" id="rgE" checked> وقفة بعد كل آية لأردد ورا الشيخ</label><div class="act" style="grid-template-columns:1fr"><button class="pri" id="rgGo">▶ ابدأ</button></div>`};
+const rgH=()=>{const s=SI[cur]||1;return `<h4>🎯 تحديد الآيات</h4><p style="font-size:12px;color:var(--text-sub)">اختر السورة والآيات، وهيقرأ لك المقطع ده بس ويكرره.</p><label>السورة</label><select id="rgS">${Array.from({length:114},(_,k)=>`<option value="${k+1}"${k+1===s?' selected':''}>${ar(k+1)} - ${SN[k+1]}</option>`).join('')}</select><div style="display:flex;gap:8px;margin-top:8px"><div style="flex:1"><label>من آية</label><input id="rgA" type="number" min="1" value="1" style="width:100%"></div><div style="flex:1"><label>إلى آية</label><input id="rgB" type="number" min="1" value="${Math.min(10,AC[s])}" style="width:100%"></div></div><label style="display:block;margin-top:8px">تكرار المقطع كله</label><select id="rgK"><option value="0">بلا توقف ∞</option><option value="2">مرتين</option><option value="3" selected>3 مرات</option><option value="5">5 مرات</option><option value="10">10 مرات</option><option value="20">20 مرة</option></select><label style="display:block;margin:10px 0"><input type="checkbox" id="rgE" checked> وقفة بعد كل آية لأردد ورا الشيخ</label><div class="act" style="grid-template-columns:1fr"><button class="pri" id="rgGo">▶ ابدأ</button></div>`};
 document.addEventListener('change',e=>{if(e.target.id==='rgS'){const s=+e.target.value;$('rgA').value=1;$('rgB').value=Math.min(10,AC[s])}});
 document.addEventListener('click',e=>{
   if(e.target.closest('#aprg,[data-rng]')){if(!AU().enabled)return toast('الاستماع غير متاح حالياً');show(rgH());return}
   if(e.target.closest('#rgGo')){const s=+$('rgS').value,a=+$('rgA').value,b=+$('rgB').value,k=+$('rgK').value;
-    if(!(a>=1&&b>=a&&b<=AC[s]))return toast('الآيات لازم تكون من ١ إلى '+ar(AC[s])+'، و«من» أصغر من «إلى»');
+    if(!(a>=1&&b>=a&&b<=AC[s]))return toast('الآيات لازم تكون من 1 إلى '+ar(AC[s])+'، و«من» أصغر من «إلى»');
     $('sh').classList.remove('on');if(!navigator.onLine)toast('الصوت يحتاج اتصالاً بالإنترنت');
     P.echo=$('rgE').checked;P.rep=1;P.cont=false;P.all=false;asSet(false);RG={a:g(s,a),b:g(s,b),k,n:1};
     toast(`سورة ${SN[s]} • من آية ${ar(a)} إلى ${ar(b)}`);apPlay(RG.a)}});
@@ -967,3 +967,4 @@ const lsf=d=>{LF=Math.max(14,Math.min(40,LF+d));localStorage.setItem('q_lf',LF);
 </script>
 </body>
 </html>
+
