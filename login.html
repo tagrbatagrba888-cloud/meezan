@@ -1736,6 +1736,7 @@ html[data-theme="dark"]{
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { mirrorUserShard, fetchLoginUser } from './users-shards.js';
+import { mirrorUserPublic, mirrorUserPublicByName } from './user_public.js';
 import { 
   getFirestore, doc, onSnapshot, setDoc, getDoc, updateDoc, arrayUnion, serverTimestamp,
   collection, getDocs, query, where, writeBatch, connectFirestoreEmulator
@@ -3428,6 +3429,7 @@ $('registerForm').addEventListener('submit', async (e) => {
     }
     // staged split: keep this user's shard in step with the array (nothing reads it yet)
     mirrorUserShard(db, collectionName, items, username).catch(() => {});
+    mirrorUserPublicByName(db, items, username).catch(() => {});
 
     // ✅ حفظ الجلسة
     saveSession(newUser, currentRegRole, username);
@@ -3561,6 +3563,7 @@ async function handleGoogleAuth(mode) {
             updatedAt: serverTimestamp()
           }).catch(() => {});
           mirrorUserShard(db, collectionName, items, existing.username).catch(() => {});
+          mirrorUserPublic(db, items, existing.id).catch(() => {});
         }
       }
 
@@ -3797,6 +3800,7 @@ $('googleDataSave').addEventListener('click', async () => {
     }
     // staged split: keep this user's shard in step with the array (nothing reads it yet)
     mirrorUserShard(db, collectionName, items, username).catch(() => {});
+    mirrorUserPublicByName(db, items, username).catch(() => {});
 
     $('googleDataModal').classList.remove('show');
 
@@ -4171,6 +4175,7 @@ setTimeout(() => {
         });
         return setDoc(doc(db, coll, 'all'), { items: items, updatedAt: serverTimestamp() })
           .then(function () { return mirrorUserShard(db, coll, items, uname).catch(function () {}); })
+          .then(function () { return mirrorUserPublicByName(db, items, uname).catch(function () {}); })
           .then(function () { return setDoc(doc(db, 'user_lookup', String(uname).toLowerCase()), items[idx]).catch(function () {}); });
       }).then(function () {
         return updateDoc(doc(db, RS_COL, cur.docId), { status: 'used', usedAt: serverTimestamp() });
