@@ -3446,36 +3446,55 @@ function mzShuffleIndexes(n, seedStr) {
 }
 
 // وقت البداية: السيرفر هو المرجع لو عنده وقت مسجل، عشان مسح بيانات المتصفح ما يرجّعش الساعة
+// وقت البداية: مستند المحاولة exam_subs/<id>__<uid> هو المرجع، والكتابة مرة واحدة عند البداية
+function mzStartIso(exam) {
+  if (mzStartAt) { try { return mzStartAt.toISOString(); } catch (e) {} }
+  try { return localStorage.getItem(mzStartKey(exam.id)) || null; } catch (e) { return null; }
+}
+
 async function mzResolveStart(exam) {
   const key = mzStartKey(exam.id);
+  const subRef = doc(db, 'exam_subs', `${exam.id}__${userId}`);
+
+  let subData = null;
+  try {
+    const snap = await getDoc(subRef);
+    if (snap.exists()) subData = snap.data();
+  } catch (e) {}
+
+  // علامة بداية محفوظة على السيرفر → هي المرجع، حتى لو المستخدم مسح بيانات المتصفح
+  if (subData && subData.startedAt && !isNaN(new Date(subData.startedAt).getTime())) {
+    try { localStorage.setItem(key, subData.startedAt); } catch (e) {}
+    return new Date(subData.startedAt);
+  }
+  // تسليم قديم بدون وقت بداية: نحترم وقت التسليم
+  if (subData && subData.submitted && subData.submittedAt && !isNaN(new Date(subData.submittedAt).getTime())) {
+    try { localStorage.setItem(key, subData.submittedAt); } catch (e) {}
+    return new Date(subData.submittedAt);
+  }
+
   let localIso = null;
   try { localIso = localStorage.getItem(key); } catch (e) {}
   if (localIso && isNaN(new Date(localIso).getTime())) localIso = null;
 
-  let serverIso = null;
-  try {
-    const ref = doc(db, 'exam_subs', 'all');
-    const snap = await getDoc(ref);
-    if (snap.exists()) {
-      const items = snap.data().items || [];
-      const i = items.findIndex(s => s.examId === exam.id && s.userId === userId);
-      if (i !== -1) {
-        if (items[i].startedAt && !isNaN(new Date(items[i].startedAt).getTime())) {
-          serverIso = items[i].startedAt;
-        } else {
-          // أول مرة: نختم الوقت على السيرفر مرة واحدة، ونستخدم المحلي لو موجود
-          const stamp = localIso || new Date().toISOString();
-          items[i].startedAt = stamp;
-          items[i].started = true;
-          try { await setDoc(ref, { items, updatedAt: serverTimestamp() }); } catch (e) {}
-          serverIso = stamp;
-        }
-      }
-    }
-  } catch (e) {}
-
-  const chosen = serverIso || localIso || new Date().toISOString();
+  const chosen = localIso || new Date().toISOString();
   try { localStorage.setItem(key, chosen); } catch (e) {}
+
+  // كتابة واحدة لكل محاولة: علامة بداية صريحة، ما تنفعش تبان كتسليم
+  try {
+    await setDoc(subRef, {
+      examId: exam.id,
+      userId: userId,
+      examName: exam.name || '',
+      userGrade: exam.grade || '',
+      startedAt: chosen,
+      started: true,
+      submitted: false,
+      isStartMarker: true,
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+  } catch (e) { console.warn('start marker write skipped:', e && e.message); }
+
   return new Date(chosen);
 }
 
@@ -3636,6 +3655,13 @@ async function startExamMode(exam) {
   currentExam = exam;
   currentAnswers = mzLoadAnswers(exam.id);
   isSubmitting = false;
+  try {
+    const sb = $('solveSubmitBtn');
+    if (sb) {
+      sb.disabled = false;
+      sb.innerHTML = '<i class="fas fa-paper-plane"></i> <span>تسليم الامتحان</span>';
+    }
+  } catch (e) {}
   hasWarned1Min = false;
 
   const durationMs = getDurationMs(exam.durationValue, exam.durationUnit);
@@ -4102,6 +4128,8 @@ async function doSubmit(reason = 'manual') {
       userGrade: exam.grade,
       password,
       violations: mzViolations,
+      startedAt: mzStartIso(exam),
+      isStartMarker: false,
       answers: currentAnswers,
       submitted: true,
       submittedAt: new Date().toISOString(),
