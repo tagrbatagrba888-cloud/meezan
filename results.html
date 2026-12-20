@@ -96,7 +96,13 @@
     if (isLogin && ss.getItem('meezan_logged_in') === 'true' && !sessionDead()) { location.replace('index.html'); }
   } catch (e) {}
 })();
-</script><style>@view-transition{navigation:auto}@media (prefers-reduced-motion: reduce){@view-transition{navigation:none}}</style>
+</script><style>@view-transition{navigation:auto}@media (prefers-reduced-motion: reduce){@view-transition{navigation:none}}  /* شريط الحالة (ناجح/لم يُسلّم) كان بيركب على عنوان الواجب/الامتحان —
+     بنحجز له شريط علوي فاضي فالعنوان يبدأ تحته */
+  .item-card .item-header { padding-top: 40px; }
+  @media (max-width: 480px) {
+    .item-card .item-header { padding: 16px; padding-top: 40px; }
+  }
+</style>
 
 <script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
 
@@ -810,7 +816,8 @@
   .empty-state h3 { font-size: 17px; font-weight: 800; color: var(--text-main); margin-bottom: 8px; }
   .empty-state p { font-size: 13px; font-weight: 500; line-height: 1.6; }
 
-  .loading-state {
+  .mz-refresh-hint{ font-size:11px; color:var(--text-sub); text-align:center; padding:0 0 8px; opacity:.75; }
+.loading-state {
     padding: 60px 20px;
     text-align: center;
     color: var(--text-sub);
@@ -2445,6 +2452,27 @@ function filterByMyGrade(items) {
 // ============================================================
 // ⚡ تطبيق البيانات من الكاش فوراً
 // ============================================================
+// شريط صغير "بيتحدّث…" يظهر بس لما نعرض نسخة محفوظة قبل ما بيانات السيرفر توصل
+function showRefreshHint() {
+  let el = document.getElementById('mzRefreshHint');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'mzRefreshHint';
+    el.className = 'mz-refresh-hint';
+    el.textContent = 'بيتحدّث…';
+    const c = document.querySelector('.container') || document.body;
+    c.insertBefore(el, c.firstChild);
+  }
+  el.style.display = '';
+  clearTimeout(window.__mzHintTimer);
+  window.__mzHintTimer = setTimeout(hideRefreshHint, 12000);
+}
+function hideRefreshHint() {
+  clearTimeout(window.__mzHintTimer);
+  const el = document.getElementById('mzRefreshHint');
+  if (el) el.style.display = 'none';
+}
+
 function applyFromCache() {
   let hasAnything = false;
 
@@ -2527,6 +2555,7 @@ function applyFromCache() {
   }
 
   if (hasAnything && userDataLoaded) {
+    showRefreshHint();
     scheduleRefresh();
     console.log('⚡ applyFromCache → render done');
   } else {
@@ -4135,6 +4164,7 @@ function startUserListener() {
       myUserData = user;
       myGrade = user.grade || ''; // ⚡ مهم جداً
       userDataLoaded = true;
+      hideRefreshHint();
 
       const fullName = user.fullName || user.name || user.username || 'مستخدم';
       sessionStorage.setItem('meezan_fullname', fullName);
@@ -4350,8 +4380,25 @@ function clearResultsCache() {
   });
 }
 
-$('logoutBtn').addEventListener('click', () => {
+// 🔔 فصل جهاز الإشعارات عن الحساب عند الخروج الصريح فقط (مش عند انتهاء الجلسة أو انقطاع النت)
+// الإشعارات بتتربط تاني أول ما نفس الطالب يسجّل دخول.
+async function mzUnbindPushOnLogout() {
+  try {
+    const t = localStorage.getItem('meezan_fcm_token');
+    if (t) {
+      const mod = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+      await Promise.race([
+        mod.deleteDoc(doc(db, 'push_tokens', t)).catch(() => {}),
+        new Promise(r => setTimeout(r, 1200))
+      ]);
+    }
+  } catch (e) {}
+  try { localStorage.removeItem('meezan_fcm_token'); localStorage.removeItem('meezan_push_sig'); } catch (e) {}
+}
+
+$('logoutBtn').addEventListener('click', async () => {
   if (!confirm('هل تريد تسجيل الخروج؟')) return;
+  try { await mzUnbindPushOnLogout(); } catch (e) {}
   clearResultsCache();
   sessionStorage.clear();
   window.location.replace('login.html');
@@ -4359,8 +4406,9 @@ $('logoutBtn').addEventListener('click', () => {
 
 $('drawerLogoutBtn').addEventListener('click', () => {
   closeDrawer();
-  setTimeout(() => {
+  setTimeout(async () => {
     if (!confirm('هل تريد تسجيل الخروج؟')) return;
+    try { await mzUnbindPushOnLogout(); } catch (e) {}
     clearResultsCache();
     sessionStorage.clear();
     window.location.replace('login.html');
