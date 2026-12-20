@@ -49,6 +49,23 @@ export async function mirrorUserPublic(db, items, userId) {
   }
 }
 
+// نفس الفكرة لكن بالـusername (المسارات اللي مش معاها الـid).
+export async function mirrorUserPublicByName(db, items, username) {
+  try {
+    const key = String(username || '').trim().toLowerCase();
+    if (!key) return false;
+    const user = (Array.isArray(items) ? items : []).find(
+      (u) => String((u && u.username) || '').trim().toLowerCase() === key
+    );
+    if (!user || !user.id) return false;
+    await setDoc(doc(db, USER_PUBLIC, String(user.id)), publicUserFrom(user), { merge: true });
+    return true;
+  } catch (e) {
+    console.log('user_public mirror error:', e && e.message);
+    return false;
+  }
+}
+
 // بيكتب نسخ كل الطلبة في مصفوفة محفوظة (للمسارات اللي بتحفظ المصفوفة كلها).
 export async function mirrorAllUserPublic(db, items) {
   const list = Array.isArray(items) ? items : [];
