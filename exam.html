@@ -4473,6 +4473,7 @@ document.querySelectorAll('[data-filter]').forEach(btn => {
 // ============================================================
 function startExamsListener() {
   onSnapshot(doc(db, 'exams', 'all'), (snap) => {
+    __examsFromServer = true;
     if (snap.exists()) {
       allExams = snap.data().items || [];
     } else {
@@ -4817,6 +4818,30 @@ if (!hasLoadedOnce) {
 }
 
 requestAnimationFrame(() => document.body.classList.add('ready'));
+
+// ⚡ قراءة أولى سريعة عبر REST: مستمع Firestore بياخد ~3.6 ثانية لأول لقطة على 4G،
+// والقراءة المباشرة بترجع في ~200ms. نرسم بالأولى، والمستمع يفضل شغال للتحديثات.
+const FS_KEY = 'AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0';
+const FS_BASE = 'https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents/';
+function fsDec(v){ if(!v||typeof v!=='object') return null; if(v.stringValue!==undefined) return v.stringValue; if(v.integerValue!==undefined) return Number(v.integerValue); if(v.doubleValue!==undefined) return v.doubleValue; if(v.booleanValue!==undefined) return v.booleanValue; if(v.nullValue!==undefined) return null; if(v.timestampValue!==undefined) return v.timestampValue; if(v.arrayValue) return (v.arrayValue.values||[]).map(fsDec); if(v.mapValue) return fsDecFields(v.mapValue.fields||{}); return null; }
+function fsDecFields(f){ const o={}; for(const k in f) if(Object.prototype.hasOwnProperty.call(f,k)) o[k]=fsDec(f[k]); return o; }
+function fsGetDoc(path){
+  return fetch(FS_BASE+path+'?key='+FS_KEY,{cache:'no-store'})
+    .then(r=>{ if(r.status===404) return null; if(!r.ok) throw new Error('fs '+r.status); return r.json(); })
+    .then(j=> j ? fsDecFields(j.fields||{}) : null)
+    .catch(()=>null);
+}
+
+let __examsFromServer = false;
+(function fastExamsFirstRead(){
+  fsGetDoc('exams/all').then(d=>{
+    if (__examsFromServer) return;
+    allExams = d && Array.isArray(d.items) ? d.items : [];
+    saveCache(CACHE_KEYS.exams, allExams);
+    markFirstSnapshot();
+    scheduleRender(true);
+  });
+})();
 
 startExamsListener();
 startSubsListener();
