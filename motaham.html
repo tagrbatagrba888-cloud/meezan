@@ -174,7 +174,7 @@ async function mkPlan(c){const f=fbPlan(c);try{if(!aiOn())return f;const k=c.cha
 /* ===== مستجدّات سرّية تُولَّد في منتصف كل مرحلة ===== */
 const humRoles=r=>[...new Set(Object.values(r.players||{}).map(p=>p.roleKey).filter(Boolean))];
 const rlName=k=>S.roles.find(x=>x.key===k)?.name||k;
-const cleanDoc=(x,vt)=>({id:uid(),type:DT[x.type]?x.type:'other',number:'م/'+(100+Math.random()*899|0),date:new Date().toLocaleDateString('ar-EG'),title:String(x.title||'').slice(0,80),content:String(x.content||'').slice(0,1200),stamp:String(x.stamp||'مستجد').slice(0,24),blood:'none',coffee:false,aged:false,hand:x.type==='letter',phase:'all',visibleTo:vt});
+const cleanDoc=(x,vt)=>({id:uid(),type:DT[x.type]?x.type:'other',number:'م/'+(100+Math.random()*899|0),date:new Date().toLocaleDateString('ar-EG-u-nu-latn'),title:String(x.title||'').slice(0,80),content:String(x.content||'').slice(0,1200),stamp:String(x.stamp||'مستجد').slice(0,24),blood:'none',coffee:false,aged:false,hand:x.type==='letter',phase:'all',visibleTo:vt});
 function fbLive(r,hum){const c=cs(),g=c.accusedId===c.killerId,k=ch(c.killerId)||{},a=ch(c.accusedId)||{},v=c.victim?.name||'المجني عليه';
  const D={
  judge:g?{type:'forensic',title:'تقرير فني مكمّل — قرائن إدانة',content:`خلص الفحص الفني المكمّل إلى وجود آثار تخص ${a.name} في موضع الواقعة، وتبيّن تناقض أقواله بشأن مكان وجوده وقت الحادث مع سجلات الاتصالات. وترجّح هذه القرائن مجتمعةً ارتكابه الواقعة.`}:{type:'forensic',title:'تقرير فني مكمّل — شبهة في الاتهام',content:`لم يسفر الفحص الفني المكمّل عن أي أثر يربط ${a.name} بموضع الواقعة، وظهرت آثار تخص شخصًا آخر من محيط ${v} (${k.name}) لم يُستجوب بعد. ويثير ذلك شكًّا جديًّا في الاتهام.`},
@@ -370,3 +370,4 @@ onSnapshot(collection(db,'crime_servers'),s=>{S.servers=s.docs.map(d=>({id:d.id,
 getDoc(doc(db,'crime_settings','roles')).then(r=>{if(r.exists()&&Array.isArray(r.data().items)){const m=new Map(r.data().items.map(x=>[x.key,x]));S.roles=ROLES.map(x=>({...x,...(m.get(x.key)||{})}));render()}}).catch(()=>{});
 const old=ss.getItem('crime_rid');if(old)enter(old);render();
 </script></body></html>
+
