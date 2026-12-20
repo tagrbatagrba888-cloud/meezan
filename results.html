@@ -2170,8 +2170,28 @@ html[data-theme="dark"]{
   </div>
 </aside>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+/* مكتبات الشهادة (html2canvas + jsPDF) تُحمَّل عند الضغط على "تحميل" فقط،
+   مش مع كل فتحة للصفحة: كانت بتضيف ~130 كيلو ووقت تحليل في كل تنقل. */
+window.__mzCertLibs = null;
+function loadCertLibs() {
+  if (window.__mzCertLibs) return window.__mzCertLibs;
+  window.__mzCertLibs = new Promise(function (resolve, reject) {
+    var a = document.createElement('script');
+    a.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    a.onload = function () {
+      var b = document.createElement('script');
+      b.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+      b.onload = function () { resolve(); };
+      b.onerror = reject;
+      document.head.appendChild(b);
+    };
+    a.onerror = reject;
+    document.head.appendChild(a);
+  });
+  return window.__mzCertLibs;
+}
+</script>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -3896,6 +3916,7 @@ async function renderCertToCanvas() {
 
   let canvas;
   try {
+    await loadCertLibs();
     canvas = await html2canvas(element, {
       scale: 2,
       useCORS: true,
@@ -3993,6 +4014,7 @@ $('certDownloadPdf').addEventListener('click', async () => {
     const canvas = await renderCertToCanvas();
     const imgData = canvas.toDataURL('image/png', 1.0);
 
+    await loadCertLibs();
     const { jsPDF } = window.jspdf;
 
     const pdfWidth = 297;
@@ -4401,3 +4423,4 @@ document.addEventListener('touchstart',onEv,{passive:true,capture:true});documen
 </script>
 </body>
 </html>
+

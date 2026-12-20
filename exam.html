@@ -2350,6 +2350,14 @@ let shownAccessFor = new Set();
 let renderTimer = null;
 let lastDataHash = '';
 let hasLoadedOnce = false;
+let loadedTimer = null;
+// أول ما توصل أول لقطة بيانات (حتى لو فاضية) نطفي السبينر بدل ما نستنى 5 ثواني
+function markFirstSnapshot() {
+  if (hasLoadedOnce) return;
+  hasLoadedOnce = true;
+  if (loadedTimer) { clearInterval(loadedTimer); loadedTimer = null; }
+  scheduleRender(true);
+}
 
 // ============================================================
 // ⚡ تطبيق البيانات من الكاش فوراً
@@ -4438,6 +4446,7 @@ function startExamsListener() {
       allExams = [];
     }
     saveCache(CACHE_KEYS.exams, allExams);
+    markFirstSnapshot();
     scheduleRender();
   }, (err) => console.log('exams error:', err.message));
 }
@@ -4463,6 +4472,7 @@ function startSubsListener() {
     qs.forEach((d) => { const sub = d.data(); if (sub && sub.examId) liveSubs[sub.examId] = sub; });
     mySubs = { ...legacySubs, ...liveSubs };
     saveCache(CACHE_KEYS.examSubs, mySubs);
+    markFirstSnapshot();
     scheduleRender();
   }, (err) => console.log('subs error:', err.message));
 }
@@ -4781,7 +4791,7 @@ startUserAccessListener();
 startUserGradeListener();
 startHiddenResultsListener();
 
-let loadedTimer = setInterval(() => {
+loadedTimer = setInterval(() => {
   if (allExams.length > 0 || Object.keys(mySubs).length > 0 || myUserAccess) {
     if (!hasLoadedOnce) {
       hasLoadedOnce = true;

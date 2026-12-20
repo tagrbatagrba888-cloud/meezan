@@ -2230,6 +2230,14 @@ let openCountdownInterval = null;
 let renderTimer = null;
 let lastDataHash = '';
 let hasLoadedOnce = false;
+let loadedTimer = null;
+// أول ما توصل أول لقطة بيانات (حتى لو فاضية) نطفي السبينر بدل ما نستنى 5 ثواني
+function markFirstSnapshot() {
+  if (hasLoadedOnce) return;
+  hasLoadedOnce = true;
+  if (loadedTimer) { clearInterval(loadedTimer); loadedTimer = null; }
+  scheduleRender(true);
+}
 
 // ============================================================
 // ⚡ تطبيق البيانات من الكاش فوراً
@@ -3676,6 +3684,7 @@ function startHomeworksListener() {
       allHomeworks = [];
     }
     saveCache(CACHE_KEYS.homeworks, allHomeworks);
+    markFirstSnapshot();
     scheduleRender();
   }, (err) => console.log('homeworks error:', err.message));
 }
@@ -3700,6 +3709,7 @@ function startSubsListener() {
     qs.forEach((d) => { const sub = d.data(); if (sub && sub.homeworkId) liveSubs[sub.homeworkId] = sub; });
     mySubs = { ...legacySubs, ...liveSubs };
     saveCache(CACHE_KEYS.hwSubs, mySubs);
+    markFirstSnapshot();
     scheduleRender();
   }, (err) => console.log('subs error:', err.message));
 }
@@ -4010,7 +4020,7 @@ startUserAccessListener();
 startUserGradeListener();
 startHiddenResultsListener();
 
-let loadedTimer = setInterval(() => {
+loadedTimer = setInterval(() => {
   if (allHomeworks.length > 0 || Object.keys(mySubs).length > 0 || myUserAccess) {
     if (!hasLoadedOnce) {
       hasLoadedOnce = true;
@@ -4064,3 +4074,4 @@ document.addEventListener('touchstart',onEv,{passive:true,capture:true});documen
 </script>
 </body>
 </html>
+
