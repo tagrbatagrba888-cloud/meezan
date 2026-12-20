@@ -174,7 +174,7 @@ const norm = g => String(g || '').replace(/[\u064B-\u065F\u0640]/g,'').replace(/
 const t12 = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s||'').trim()); if (!m) return String(s||''); const h = +m[1], mi = m[2]; if (h>23) return String(s); const h12 = h%12===0?12:h%12; const per = h<12?'صباحًا':'مساءً'; return h12+':'+mi+' '+per; };
 const cairoParts = d => { const p = new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).reduce((a,x)=>(a[x.type]=x.value,a),{}); return {date:`${p.year}-${p.month}-${p.day}`,time:`${p.hour}:${p.minute}`}; };
 let myGrade = '', manual = [], exams = [], filter = 'weekly', loaded = {u:false,t:false};
-try { var __g = localStorage.getItem('meezan_grade') || ''; if (__g) { myGrade = __g; loaded.u = true; } } catch (e) {}
+try { var __u = sessionStorage.getItem('meezan_user_id') || ''; var __g = (__u && localStorage.getItem('meezan_grade_' + __u)) || ''; if (__g) { myGrade = __g; loaded.u = true; } } catch (e) {}
 function all() {
   const mine = e => myGrade && norm(e.grade) === norm(myGrade);
   const a = manual.filter(e => e.status === 'published' && e.date && mine(e)).map(e => ({...e, auto:false}));
@@ -242,7 +242,7 @@ function render() {
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); render(); });
 render();
-onSnapshot(doc(db,'users','all'), s => { const u = (s.exists() ? s.data().items || [] : []).find(x => x.id === userId); myGrade = (u && u.grade) || ''; try { if (myGrade) localStorage.setItem('meezan_grade', myGrade); } catch (e) {} loaded.u = true; render(); }, () => { loaded.u = true; render(); });
+onSnapshot(doc(db,'users','all'), s => { const u = (s.exists() ? s.data().items || [] : []).find(x => x.id === userId); myGrade = (u && u.grade) || ''; try { if (myGrade) { var __uk = sessionStorage.getItem('meezan_user_id') || userId || ''; if (__uk) { localStorage.setItem('meezan_grade_' + __uk, myGrade); localStorage.removeItem('meezan_grade'); } } } catch (e) {} loaded.u = true; render(); }, () => { loaded.u = true; render(); });
 cfgWatch(db, 'settings/timetable', s => { manual = s.exists() ? (s.data().items || []) : []; loaded.t = true; render(); }, () => { loaded.t = true; render(); });
 onSnapshot(doc(db,'exams','all'), s => { exams = s.exists() ? (s.data().items || []) : []; render(); }, () => {});
 </script>
