@@ -2286,7 +2286,7 @@ function formatDate(iso) {
     if (diff < 3600) return `قبل ${Math.floor(diff / 60)} دقيقة`;
     if (diff < 86400) return `قبل ${Math.floor(diff / 3600)} ساعة`;
     if (diff < 604800) return `قبل ${Math.floor(diff / 86400)} يوم`;
-    return d.toLocaleDateString('ar-EG', {
+    return d.toLocaleDateString('ar-EG-u-nu-latn', {
       year: 'numeric', month: 'long', day: 'numeric'
     });
   } catch (e) { return '—'; }
@@ -2295,7 +2295,7 @@ function formatDate(iso) {
 function formatDateShort(iso) {
   if (!iso) return '—';
   try {
-    return new Date(iso).toLocaleDateString('ar-EG', {
+    return new Date(iso).toLocaleDateString('ar-EG-u-nu-latn', {
       year: 'numeric', month: 'short', day: 'numeric'
     });
   } catch (e) { return '—'; }
@@ -2304,7 +2304,7 @@ function formatDateShort(iso) {
 function formatDateFull(iso) {
   if (!iso) return '—';
   try {
-    return new Date(iso).toLocaleDateString('ar-EG', {
+    return new Date(iso).toLocaleDateString('ar-EG-u-nu-latn', {
       year: 'numeric', month: 'long', day: 'numeric'
     });
   } catch (e) { return '—'; }

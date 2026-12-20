@@ -3551,7 +3551,7 @@ function applyButtons(items) {
   renderDrawerButtons();
   try { window.__cHomeButtons && window.__cHomeButtons(allCurrentButtons); } catch (e) {}
 }
-/* صلاحية المراسلة تُقرأ من السيرفر مع كل فتح — كاش الإعدادات العام (١٠ دقايق) مش صالح لصلاحية */
+/* صلاحية المراسلة تُقرأ من السيرفر مع كل فتح — كاش الإعدادات العام (10 دقايق) مش صالح لصلاحية */
 const __MSG_DOC = 'https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents/settings/messaging?key=' + firebaseConfig.apiKey;
 const __msgDec = (v) => {
   if (!v || typeof v !== 'object') return null;
@@ -3644,7 +3644,7 @@ function formatDateTime(iso) {
   if (!iso) return '—';
   try {
     const d = new Date(iso);
-    return d.toLocaleString('ar-EG', {
+    return d.toLocaleString('ar-EG-u-nu-latn', {
       year: 'numeric', month: 'long', day: 'numeric',
       hour: '2-digit', minute: '2-digit'
     });
@@ -4895,7 +4895,7 @@ if ('serviceWorker' in navigator) {
    ============================================================ */
 (function () {
   const $c = (id) => document.getElementById(id);
-  /* الأرقام باللاتينية: الصفر العربي «٠» نقطة في هذا الخط وتبدو كشاشة مكسورة */
+  /* الأرقام باللاتينية: الصفر العربي «0» نقطة في هذا الخط وتبدو كشاشة مكسورة */
   const AR = (v) => String(v);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pagesWord = (n) => n === 1 ? 'صفحة واحدة' : n === 2 ? 'صفحتان' : (n >= 3 && n <= 10) ? AR(n) + ' صفحات' : AR(n) + ' صفحة';

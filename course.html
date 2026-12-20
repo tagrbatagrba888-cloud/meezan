@@ -1338,6 +1338,14 @@ html[data-theme="dark"]{
 .course-card.done::before{ border-color:var(--success); }
 [data-theme="dark"] .course-card::before{ border-color:var(--accent); }
 
+/* نقطة الحالة على كارت الكورس: لون الحالة بدل دايرة فاضية */
+.course-card::before{ background:var(--info); border-color:var(--bg-card); box-shadow:0 0 0 3px var(--bg-page); }
+.course-card.enrolled::before{ background:var(--primary); }
+.course-card.done::before{ background:var(--success); }
+[data-theme="dark"] .course-card::before{ background:var(--info); border-color:var(--bg-card); }
+[data-theme="dark"] .course-card.enrolled::before{ background:var(--primary-light); }
+[data-theme="dark"] .course-card.done::before{ background:var(--primary-light); }
+
 .course-image{ height:150px; border-radius:15px 15px 0 0; }
 .course-image i{ font-size:40px; }
 .course-status{ position:static; align-self:flex-start; margin:12px 14px 0; padding:3px 9px; border-radius:999px; font-size:10.5px; font-weight:900; box-shadow:none; backdrop-filter:none; }
@@ -1677,6 +1685,9 @@ let searchQuery = '';
 // ============================================================
 // 📈 تقدم الطالب في الكورسات — محفوظ على الجهاز (صفر كتابة في قاعدة البيانات)
 // ============================================================
+// مقصود: تقدّم الدروس محفوظ على جهاز الطالب مش في Firestore.
+// كتابة لكل درس × آلاف الطلاب هي بالظبط سبب سقوط قاعدة البيانات اللي اتصلّح.
+// لو الطالب غيّر الجهاز يخسر تقدمه - خسارة صغيرة مقابل إن القاعدة تفضل شغالة. متحوّلهاش لـFirestore.
 const PROG_KEY = 'mz_course_prog_' + (userId || 'guest');
 let myProgress = {};
 try { myProgress = JSON.parse(localStorage.getItem(PROG_KEY) || '{}') || {}; } catch (e) { myProgress = {}; }
@@ -2668,3 +2679,4 @@ document.addEventListener('touchstart',onEv,{passive:true,capture:true});documen
 </script>
 </body>
 </html>
+
