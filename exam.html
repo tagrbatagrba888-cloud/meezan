@@ -2246,6 +2246,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/fireba
 import { 
   getFirestore, doc, onSnapshot, setDoc, getDoc, serverTimestamp, updateDoc, deleteField, collection, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { mirrorUserPublic } from "./user_public.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",
@@ -4576,6 +4577,11 @@ function startUserGradeListener() {
       const previousUser = myUserData;
       myUserData = user;
       myGrade = user.grade || '';
+      // المرآة مش موجودة؟ نصلّحها من بيانات users/all اللي وصلت
+      if (__exMirrorState === 'miss') {
+        mirrorUserPublic(db, items, user.id).catch(() => {});
+        __exMirrorState = 'healing';
+      }
       const cUser = loadPersonalCache(CACHE_KEYS.user) || { data: {} };
       saveCache(CACHE_KEYS.user, {
         user,
@@ -4841,6 +4847,24 @@ let __examsFromServer = false;
     markFirstSnapshot();
     scheduleRender(true);
   });
+})();
+
+// ⚡ المرآة الصغيرة user_public/<id>: الفرقة في ~1 كيلو بدل 1.37 ميجا (خلف مفتاح settings/users_public_enabled)
+let __exMirrorState = 'unknown';
+(function fastUserMirrorRead(){
+  if (!userId) return;
+  fsGetDoc('settings/users_public_enabled').then(flag=>{
+    if (!flag || flag.enabled !== true) { __exMirrorState = 'off'; return; }
+    return fsGetDoc('user_public/' + encodeURIComponent(String(userId))).then(m=>{
+      if (!m) { __exMirrorState = 'miss'; return; }
+      __exMirrorState = 'hit';
+      if (!m.grade || myGrade) return;
+      myGrade = m.grade;
+      if (m.fullName) sessionStorage.setItem('meezan_fullname', m.fullName);
+      console.log('⚡ grade from user_public:', m.grade);
+      scheduleRender(true);
+    });
+  }).catch(()=>{ __exMirrorState = 'error'; });
 })();
 
 startExamsListener();
