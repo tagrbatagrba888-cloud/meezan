@@ -164,7 +164,7 @@
 
   .chips { display:flex; gap:8px; overflow-x:auto; padding:2px 0 10px; scrollbar-width:none; } .chips::-webkit-scrollbar { display:none; }
   .chip { flex:0 0 auto; padding:8px 15px; border-radius:12px; background:var(--bg-card); border:2px solid var(--border); color:var(--text-sub); font-weight:800; font-size:12.5px; }
-  .chip.on { background:var(--primary); color:#fff; border-color:var(--primary); } [data-theme="dark"] .chip.on { color:#0F1B16; }
+  .chip.on { background:var(--primary); color:#fff; border-color:var(--primary); } [data-theme="dark"] .chip.on { color:#EAF3EE; }
   .search { width:100%; padding:12px 14px; border-radius:14px; border:2px solid var(--border); background:var(--bg-card); color:var(--text-main); font-size:14px; font-weight:600; outline:none; margin-bottom:10px; }
   .search:focus,.inp:focus { border-color:var(--accent); box-shadow:0 0 0 4px rgba(201,169,97,.18); }
 
@@ -188,12 +188,23 @@
     overflow: hidden;
     word-break: break-word;
 }  .pp { font-size:17px; font-weight:900; color:var(--success); margin-top:auto; padding-top:4px; }
+  .pshort { font-size:11px; font-weight:800; color:var(--warning); margin-top:-2px; }
+  .shopbal { display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--c-strong); color:var(--c-onstrong); border-radius:16px; padding:12px 14px; margin:0 0 12px; }
+  .shopbal-k { font-size:11px; font-weight:800; color:var(--c-onstrong-soft2,rgba(255,255,255,.72)); }
+  .shopbal-v { font-size:19px; font-weight:900; color:var(--c-onstrong); margin-top:2px; }
+  .shopbal-btn { flex:none; border:none; border-radius:11px; padding:9px 13px; font-family:inherit; font-size:12.5px; font-weight:900; background:#F5F1E8; color:#0E3B2E; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+  [data-theme="dark"] .shopbal-btn { background:#EAF3EE; color:#0B1310; }
+  .pendbar { display:flex; align-items:center; gap:9px; background:var(--bg-card); border:2px solid var(--border); border-inline-start:4px solid var(--warning); border-radius:14px; padding:11px 13px; margin:0 0 12px; font-size:12.5px; font-weight:800; color:var(--text-main); }
+  .pendbar i { color:var(--warning); }
+  .monthsum { display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--bg-card); border:2px solid var(--border); border-radius:14px; padding:11px 13px; margin:0 0 12px; font-size:12px; font-weight:800; color:var(--text-sub); }
+  .monthsum b { color:var(--text-main); font-size:13.5px; }
+  .monthsum .g { color:var(--success); }
   .tag { font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:20px; background:var(--bg-card); border:1px solid var(--border); color:var(--text-sub); display:inline-flex; align-items:center; gap:4px; }
   .tag.ok { background:rgba(30,122,90,.14); color:var(--success); border-color:rgba(30,122,90,.4); } .tag.bad { background:rgba(192,57,43,.12); color:var(--error); border-color:rgba(192,57,43,.35); } .tag.wait { background:rgba(230,126,34,.13); color:var(--warning); border-color:rgba(230,126,34,.4); }
 
   .btn { padding:12px 16px; border-radius:14px; font-weight:900; font-size:13.5px; display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:.2s; border:2px solid transparent; }
   .btn:disabled { opacity:.55; cursor:not-allowed; } .btn:active:not(:disabled) { transform:scale(.97); }
-  .btn-p { background:var(--grad); color:#fff; } [data-theme="dark"] .btn-p { color:var(--text-main); }
+  .btn-p { background:var(--grad); color:#fff; } [data-theme="dark"] .btn-p { background:#EAF3EE; color:#0B1310; }
   .btn-g { background:var(--grad-gold); color:var(--c-onstrong); } .btn-o { background:transparent; color:var(--text-main); border-color:var(--border); }
   .btn-b { width:100%; } .btn-s { padding:9px 12px; font-size:12px; border-radius:11px; }
 
@@ -285,12 +296,15 @@ html[data-theme="dark"]{
       <div class="stat"><i class="fas fa-bag-shopping"></i><b id="stSpent">0</b><small>مشترياتك</small></div>
       <div class="stat"><i class="fas fa-hourglass-half"></i><b id="stPend">0</b><small>طلبات معلّقة</small></div>
     </div>
+    <div id="walletPend"></div>
+    <div id="monthSum"></div>
     <div class="sec-h"><h3><i class="fas fa-clock-rotate-left"></i> آخر المعاملات</h3><button class="link" data-go="tx">عرض الكل <i class="fas fa-chevron-left"></i></button></div>
     <div class="panel" id="lastTx"><div class="sk"></div></div>
   </section>
 
   <!-- المتجر -->
   <section class="tab" id="tab-shop">
+    <div class="shopbal" id="shopBal" hidden></div>
     <input class="search" id="shopQ" placeholder="🔍 ابحث عن منتج...">
     <div class="chips" id="catChips"></div>
     <div class="grid" id="prodGrid"><div class="sk"></div><div class="sk"></div></div>
@@ -430,7 +444,34 @@ function renderWallet() {
   $('stSpent').textContent = fmt(txs.filter(isBuy).reduce((a, t) => a + num(t.amount), 0));
   const p = reqs.filter(r => r.status === 'pending').length;
   $('stPend').textContent = p; $('reqDot').textContent = p; $('reqDot').style.display = p ? 'flex' : 'none';
+
+  // شريط الرصيد في تبويب المتجر
+  const sb = $('shopBal');
+  if (sb) {
+    sb.hidden = false;
+    sb.innerHTML = `<div><div class="shopbal-k">رصيدك في المتجر</div><div class="shopbal-v">${esc(money(bal()))}</div></div><button class="shopbal-btn" type="button" id="shopDep"><i class="fas fa-plus"></i> اشحن</button>`;
+  }
+
+  // ملخص الشهر الحالي
+  const ms = $('monthSum');
+  if (ms) {
+    const d0 = new Date(), ym = d0.getFullYear() + '-' + (d0.getMonth() + 1);
+    const inM = (t) => { try { const d = new Date(t.createdAt); return (d.getFullYear() + '-' + (d.getMonth() + 1)) === ym; } catch (e) { return false; } };
+    const spent = txs.filter(t => isBuy(t) && inM(t)).reduce((a, t) => a + num(t.amount), 0);
+    const gift = txs.filter(t => isReward(t) && inM(t)).reduce((a, t) => a + num(t.amount), 0);
+    ms.innerHTML = (spent || gift) ? `<div class="monthsum"><span>الشهر ده صرفت <b>${esc(money(spent))}</b></span><span class="g">هدايا <b>${esc(money(gift))}</b></span></div>` : '';
+  }
+
+  // تنبيه آخر طلب قيد المراجعة
+  const wp = $('walletPend');
+  if (wp) {
+    const pend = reqs.filter(r => r.status === 'pending');
+    wp.innerHTML = pend.length ? `<div class="pendbar"><i class="fas fa-hourglass-half"></i><span>طلب ${pend[0].type === 'deposit' ? 'إيداع' : 'سحب'} ${esc(money(pend[0].amount))} قيد المراجعة</span></div>` : '';
+  }
+
+  renderShop();
 }
+$('shopBal').onclick = (e) => { if (e.target.closest('#shopDep')) openReq('deposit'); };
 let tF = 'all', tShown = 30;
 function renderTx() {
   let l = txs; if (tF === 'credit' || tF === 'debit') l = l.filter(t => t.type === tF); else if (tF === 'reward') l = l.filter(isReward); else if (tF === 'purchase') l = l.filter(isBuy);
@@ -495,15 +536,21 @@ $('rqOk').onclick = async () => {
 let cat = 'all';
 function renderShop() {
   const cats = [...new Set(products.map(p => p.category).filter(Boolean))];
-  $('catChips').innerHTML = cats.length ? ['all', ...cats].map(c => `<button class="chip ${c === cat ? 'on' : ''}" data-c="${esc(c)}">${c === 'all' ? 'الكل' : esc(c)}</button>`).join('') : '';
+  const balNow = bal();
+  const chipList = balNow > 0 ? ['all', '__afford', ...cats] : ['all', ...cats];
+  const chipLabel = (c) => c === 'all' ? 'الكل' : c === '__afford' ? 'في مقدوري' : esc(c);
+  $('catChips').innerHTML = products.length ? chipList.map(c => `<button class="chip ${c === cat ? 'on' : ''}" data-c="${esc(c)}">${chipLabel(c)}</button>`).join('') : '';
   const q = norm($('shopQ').value);
-  const l = products.filter(p => (cat === 'all' || p.category === cat) && (!q || norm(p.name + ' ' + (p.description || '')).includes(q)));
+  let l = products.filter(p => (cat === 'all' || cat === '__afford' || p.category === cat) && (!q || norm(p.name + ' ' + (p.description || '')).includes(q)));
+  if (cat === '__afford') l = l.filter(p => num(p.price) <= balNow && (p.stock == null || num(p.stock) > 0));
   $('prodGrid').innerHTML = l.length ? l.map(p => {
     const out = p.stock != null && num(p.stock) <= 0, low = p.stock != null && num(p.stock) > 0 && num(p.stock) <= 3;
+    const short = !out && balNow > 0 && num(p.price) > balNow;
     return `<div class="pc"><div class="pimg">${isImg(p.image) ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : '<i class="fas fa-image"></i>'}${out ? '<span class="tag bad tg">نفد</span>' : low ? `<span class="tag wait tg">متبقي ${fmt(p.stock)}</span>` : ''}</div>
       <div class="pb"><div class="pn">${esc(p.name)}</div>${p.description ? `<div class="pd">${esc(p.description)}</div>` : ''}<div class="pp">${esc(money(p.price))}</div>
+      ${short ? `<div class="pshort">ناقصك ${esc(money(r2(num(p.price) - balNow)))}</div>` : ''}
       <button class="btn btn-p btn-s" data-buy="${esc(p.id)}" ${out ? 'disabled' : ''}><i class="fas fa-bag-shopping"></i> ${out ? 'غير متاح' : 'شراء'}</button></div></div>`;
-  }).join('') : `<div style="grid-column:1/-1">${EMPTY('box-open', 'لا توجد منتجات')}</div>`;
+  }).join('') : `<div style="grid-column:1/-1">${EMPTY(cat === '__afford' ? 'wallet' : 'box-open', cat === '__afford' ? 'مفيش منتج في حدود رصيدك دلوقتي' : 'لا توجد منتجات')}</div>`;
 }
 $('shopQ').oninput = renderShop;
 $('catChips').onclick = (e) => { const b = e.target.closest('.chip'); if (b) { cat = b.dataset.c; renderShop(); } };
