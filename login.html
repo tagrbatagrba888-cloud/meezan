@@ -1733,6 +1733,7 @@ html[data-theme="dark"]{
   <span id="toastText"></span>
 </div>
 
+<script src="mz-auth-boot.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { mirrorUserShard, fetchLoginUser, appendUserShard, writeUserIndexes, indexesReady, checkSignupIndexes, findUsernameByPhone } from './users-shards.js';
@@ -1761,6 +1762,7 @@ const firebaseConfig = IS_LOCAL ? {
 };
 
 const app = initializeApp(firebaseConfig);
+await window.__mzAuthReady;
 const db = getFirestore(app);
 const auth = getAuth(app);
 if (IS_LOCAL) {
@@ -4591,18 +4593,6 @@ if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams
   }, true);
 })();
 
-</script>
-<script type="module">
-import { getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-(function mzAnon(n){
-  const app = getApps().find(a => a.name === '[DEFAULT]');
-  if (!app) { if (n < 40) setTimeout(() => mzAnon(n + 1), 250); return; }
-  try {
-    const auth = getAuth(app);
-    onAuthStateChanged(auth, u => { if (!u) signInAnonymously(auth).catch(() => {}); });
-  } catch (e) {}
-})(0);
 </script>
 </body>
     </html>
