@@ -2655,7 +2655,7 @@ function getHomeworkStatus(hw) {
 function getHomeworkStatusLabel(status) {
   const map = {
     'not-started': { label: 'لم يبدأ', icon: 'fa-circle', class: 'not-started' },
-    'draft': { label: 'مسودة محفوظة', icon: 'fa-save', class: 'pending' },
+    'draft': { label: 'مسودة — كمّل', icon: 'fa-save', class: 'pending' },
     'opened': { label: '🔓 مفتوح لك', icon: 'fa-unlock', class: 'opened' },
     'pending': { label: 'قيد التصحيح', icon: 'fa-hourglass-half', class: 'pending' },
     'passed': { label: 'ناجح', icon: 'fa-check-circle', class: 'passed' },
@@ -2933,10 +2933,8 @@ function createHomeworkCard(hw) {
   }
 
   const hasDraft = !!localStorage.getItem(draftKeyFor(hw.id));
-  const showDraftChip = hasDraft && (status === 'not-started' || status === 'draft' || status === 'opened');
-  const draftChipHTML = showDraftChip
-    ? `<div class="hw-draft-chip"><i class="fas fa-bookmark"></i> عندك مسودة — كمّل من حيث وقفت</div>`
-    : '';
+  // المسودة بتظهر في شارة الحالة نفسها (مسودة — كمّل) عشان مايبقاش فيه عنصرين بيقولوا نفس الحاجة
+  const draftChipHTML = '';
 
   let actionsHTML = '';
 
