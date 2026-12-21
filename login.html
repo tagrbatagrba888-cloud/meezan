@@ -1735,7 +1735,7 @@ html[data-theme="dark"]{
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { mirrorUserShard, fetchLoginUser } from './users-shards.js';
+import { mirrorUserShard, fetchLoginUser, appendUserShard, writeUserIndexes, indexesReady, checkSignupIndexes, findUsernameByPhone } from './users-shards.js';
 import { mirrorUserPublic, mirrorUserPublicByName } from './user_public.js';
 import { 
   getFirestore, doc, onSnapshot, setDoc, getDoc, updateDoc, arrayUnion, serverTimestamp,
@@ -2415,7 +2415,7 @@ async function fetchUsersFast(collectionName, useCache = true) {
 
   const snap = await withTimeout(
     getDoc(doc(db, collectionName, 'all')),
-    8000,
+    20000,
     'تعذّر تحميل البيانات — تحقق من الإنترنت'
   );
 
@@ -3202,6 +3202,11 @@ $('loginForm').addEventListener('submit', async (e) => {
     // ⚡ قراءة سريعة (getDoc + memory cache)
     // 📱 الدخول برقم الموبايل: نحوّل الرقم لاسم المستخدم
     if (/^01\d{9}$/.test(username) && currentLoginRole !== 'parent') {
+      const __fast = await findUsernameByPhone(db, collectionName, username);
+      if (__fast) {
+        username = __fast;
+        $('loginUsername').value = username;
+      } else {
       const __all = await fetchUsersFast(collectionName, true);
       const __norm = (v) => { let d = String(v || '').replace(/\D/g, ''); if (d.length === 12 && d.startsWith('20')) d = '0' + d.slice(2); return d; };
       const __hits = (__all || []).filter(u => __norm(u.phone) === __norm(username));
@@ -3209,6 +3214,7 @@ $('loginForm').addEventListener('submit', async (e) => {
       if (__hits.length > 1) throw new Error('الرقم ده مسجل لأكتر من حساب — ادخل باسم المستخدم');
       username = __hits[0].username;
       $('loginUsername').value = username;
+      }
     }
 
     const items = await fetchLoginUser(db, collectionName, username, encryptPassword(password));
@@ -3351,20 +3357,32 @@ $('registerForm').addEventListener('submit', async (e) => {
   try {
     const collectionName = currentRegRole === 'teacher' ? 'teachers' : 'users';
 
-    // ⚡ قراءة سريعة
-    let items = await fetchUsersFast(collectionName, true);
-
-    if (items.find(u => (u.username || '').toLowerCase() === username.toLowerCase())) {
-      throw new Error('اسم المستخدم موجود بالفعل');
-    }
-    if (items.find(u => (u.phone || '') === phone)) {
-      throw new Error('رقم الهاتف مسجّل بالفعل');
-    }
-    if (items.find(u => (u.email || '').toLowerCase() === email.toLowerCase())) {
-      throw new Error('البريد الإلكتروني مسجّل بالفعل');
-    }
-    if (nationalId && items.find(u => (u.nationalId || '') === nationalId)) {
-      throw new Error('الرقم القومي مسجّل بالفعل');
+    // ⚡ فحص التكرار من الفهرس الصغير، والرجوع للقراءة الكبيرة عند أي شك
+    let items = null;
+    let indexed = false;
+    try { indexed = await indexesReady(db); } catch (e) { indexed = false; }
+    if (indexed) {
+      const takenMsg = await checkSignupIndexes(db, { phone, email, nationalId });
+      if (takenMsg) throw new Error(takenMsg);
+      let uTaken = false;
+      try {
+        uTaken = (await withTimeout(getDoc(doc(db, 'user_lookup', String(username || '').trim().toLowerCase())), 8000)).exists();
+      } catch (e) { uTaken = false; }
+      if (uTaken) throw new Error('اسم المستخدم موجود بالفعل');
+    } else {
+      items = await fetchUsersFast(collectionName, true);
+      if (items.find(u => (u.username || '').toLowerCase() === username.toLowerCase())) {
+        throw new Error('اسم المستخدم موجود بالفعل');
+      }
+      if (items.find(u => (u.phone || '') === phone)) {
+        throw new Error('رقم الهاتف مسجّل بالفعل');
+      }
+      if (items.find(u => (u.email || '').toLowerCase() === email.toLowerCase())) {
+        throw new Error('البريد الإلكتروني مسجّل بالفعل');
+      }
+      if (nationalId && items.find(u => (u.nationalId || '') === nationalId)) {
+        throw new Error('الرقم القومي مسجّل بالفعل');
+      }
     }
 
     const approvalOn = await isApprovalOn();
@@ -3408,28 +3426,17 @@ $('registerForm').addEventListener('submit', async (e) => {
       return;
     }
 
-    // ✅ تحديث الذاكرة فوراً (حتى لا نقرأ من السيرفر مرة أخرى)
-    items.push(newUser);
-    setUsersToMemory(collectionName, items);
-
-    // ⚡ كتابة أنحف عبر arrayUnion إذا المستند موجود
+    // ✅ كتابة بدون تحميل المستند الكبير: arrayUnion يضيف بدون قراءة
     const allRef = doc(db, collectionName, 'all');
-    const snapCheck = await withTimeout(getDoc(allRef), 8000);
-
-    if (snapCheck.exists()) {
-      await withTimeout(updateDoc(allRef, {
-        items: arrayUnion(newUser),
-        updatedAt: serverTimestamp()
-      }), 10000, 'تأخّر الاتصال أثناء حفظ الحساب');
-    } else {
-      await withTimeout(setDoc(allRef, {
-        items: [newUser],
-        updatedAt: serverTimestamp()
-      }), 10000, 'تأخّر الاتصال أثناء حفظ الحساب');
-    }
+    await withTimeout(setDoc(allRef, {
+      items: arrayUnion(newUser),
+      updatedAt: serverTimestamp()
+    }, { merge: true }), 20000, 'تأخّر الاتصال أثناء حفظ الحساب');
     // staged split: keep this user's shard in step with the array (nothing reads it yet)
-    mirrorUserShard(db, collectionName, items, username).catch(() => {});
-    mirrorUserPublicByName(db, items, username).catch(() => {});
+    appendUserShard(db, collectionName, newUser).catch(() => {});
+    writeUserIndexes(db, newUser).catch(() => {});
+    try { await setDoc(doc(db, 'user_lookup', String(username || '').trim().toLowerCase()), newUser); } catch (e) {}
+    try { if (items) { items.push(newUser); setUsersToMemory(collectionName, items); } } catch (e) {}
 
     // ✅ حفظ الجلسة
     saveSession(newUser, currentRegRole, username);
