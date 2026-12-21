@@ -51,10 +51,12 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 <main class="wrap"><div class="hero"><h2>شروط وأحكام منصة ميزان</h2><p>اقرأ الشروط التي تحفظ حقوق المنصة والطالب والمعلم. اضغط على أي شرط لعرض تفاصيله.</p></div>
 <div class="search"><i class="fas fa-search"></i><input id="q" placeholder="ابحث في الشروط..."></div><div id="list"></div><p class="foot">MEEZAN © جميع الحقوق محفوظة</p></main>
 <script src="cfg-cache.js"></script>
+<script src="mz-auth-boot.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, doc, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const db = getFirestore(initializeApp({apiKey:"AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",authDomain:"qanon-c716d.firebaseapp.com",projectId:"qanon-c716d",storageBucket:"qanon-c716d.firebasestorage.app",messagingSenderId:"757756130875",appId:"1:757756130875:web:63c53534c6843e2a29ce1e"}));
+await window.__mzAuthReady;
 const DEFAULTS = [["platform", "استخدام المنصة", "المنصة مخصصة للأغراض التعليمية فقط. يلتزم كل مستخدم بالبيانات الصحيحة عند التسجيل، وبالحفاظ على سرية بيانات دخوله، ويتحمل مسؤولية أي نشاط يتم من حسابه."], ["platform", "حقوق الملكية الفكرية", "جميع المحتويات والتصميمات والشعارات والبرمجيات الخاصة بالمنصة محمية. يمنع نسخها أو إعادة نشرها أو بيعها أو تصويرها دون إذن كتابي من إدارة المنصة."], ["platform", "منع الغش والاستخدام المسيء", "يمنع الغش في الامتحانات والواجبات أو مشاركة كلمات السر أو استخدام حسابات الآخرين أو محاولة اختراق المنصة. تحتفظ المنصة بحق إلغاء النتيجة وإيقاف الحساب عند المخالفة."], ["platform", "الخصوصية وحماية البيانات", "تجمع المنصة البيانات اللازمة لتقديم الخدمة فقط، ولا تشاركها مع أي طرف خارجي إلا بما يقتضيه القانون أو تشغيل الخدمة، وتتخذ الإجراءات المعقولة لحمايتها."], ["platform", "حق المنصة في الإيقاف والتعديل", "يحق للمنصة تعديل خدماتها أو إيقافها مؤقتاً للصيانة، وإيقاف أي حساب يخالف الشروط، مع إخطار المستخدم قدر الإمكان."], ["student", "حق الوصول إلى المحتوى", "للطالب الحق في الوصول إلى الامتحانات والواجبات المتاحة له وفق الصلاحيات المحددة، والحصول على نتيجته وتقييمه بشكل واضح وعادل."], ["student", "نزاهة الامتحانات والواجبات", "يلتزم الطالب بحل الامتحان والواجب بنفسه ودون مساعدة غير مسموحة، وبعدم تسريب الأسئلة أو الإجابات. الأسئلة ملك للمنصة والمعلم."], ["student", "حق الاعتراض على النتيجة", "للطالب أن يتقدم بطلب مراجعة تصحيح أي سؤال عبر صفحة الدعم، وتلتزم الإدارة بالرد عليه ومراجعته بجدية."], ["student", "المحفظة والمشتريات", "الرصيد والهدايا خاصة بحساب الطالب ولا تُنقل لغيره. عمليات الشراء من المتجر تتم بعد موافقة الطالب، وتخضع طلبات الشحن والسحب لمراجعة الإدارة."], ["teacher", "حقوق المحتوى المنشور", "يحتفظ المعلم بحقوقه في المحتوى الذي ينشئه، ويمنح المنصة حق عرضه للطلاب المصرح لهم داخل المنصة فقط."], ["teacher", "جودة ودقة المحتوى", "يلتزم المعلم بدقة المادة العلمية، وعدم نشر محتوى مخالف للقانون أو الآداب العامة أو منتهك لحقوق الآخرين، ويتحمل مسؤولية ما ينشره."], ["teacher", "العدالة في التصحيح", "يلتزم المعلم بتصحيح الامتحانات والواجبات بعدالة وفي وقت مناسب، وبالنظر في اعتراضات الطلاب بموضوعية."], ["teacher", "احترام الطلاب وسرية بياناتهم", "يلتزم المعلم بحسن التعامل مع الطلاب، وبعدم استخدام بياناتهم أو نتائجهم خارج الغرض التعليمي أو الإفصاح عنها لأي طرف."], ["general", "حذف الحساب", "يحق للمستخدم حذف حسابه في أي وقت من صفحة الملف الشخصي. الحذف نهائي ولا يمكن التراجع عنه."], ["general", "تعديل الشروط", "يحق للمنصة تحديث هذه الشروط من وقت لآخر، ويُعد استمرار استخدامك للمنصة بعد التحديث موافقة عليها."], ["general", "التواصل والدعم", "لأي استفسار أو شكوى تواصل مع فريق الدعم عبر صفحة الدعم داخل المنصة."]];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -85,16 +87,4 @@ $('q').oninput = render;
 $('bk').onclick = () => { location.href = 'index.html'; };
 cfgWatch(db, 'settings/terms', (s) => { if (s.exists()) items = s.data().items || []; render(); }, () => render());
 render();
-</script><script type="module">
-import { getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-(function mzAnon(n){
-  const app = getApps().find(a => a.name === '[DEFAULT]');
-  if (!app) { if (n < 40) setTimeout(() => mzAnon(n + 1), 250); return; }
-  try {
-    const auth = getAuth(app);
-    onAuthStateChanged(auth, u => { if (!u) signInAnonymously(auth).catch(() => {}); });
-  } catch (e) {}
-})(0);
-</script>
-</body></html>
+</script></body></html>
