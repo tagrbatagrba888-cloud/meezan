@@ -251,5 +251,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b
  else if(b.id==='lb'&&G){pop(`<h3>سلم الجوائز</h3><div class="lad" style="position:static;border:0;text-align:right">${lad()}</div><button class="btn" data-a="close">إغلاق</button>`)}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){bg&&bg.pause();think&&think.pause()}else{bg&&bg.play().catch(()=>{});syncThink()}});
 boot();
-</script></body></html>
+</script><script type="module">
+import { getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+(function mzAnon(n){
+  const app = getApps().find(a => a.name === '[DEFAULT]');
+  if (!app) { if (n < 40) setTimeout(() => mzAnon(n + 1), 250); return; }
+  try {
+    const auth = getAuth(app);
+    onAuthStateChanged(auth, u => { if (!u) signInAnonymously(auth).catch(() => {}); });
+  } catch (e) {}
+})(0);
+</script>
+</body></html>
 
