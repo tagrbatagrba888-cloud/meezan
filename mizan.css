@@ -249,3 +249,9 @@ html[data-theme="dark"]{
   --c-ok-ink:#CFEBDC;    --c-warn-ink:#F3D9B4;
   --c-info-ink:#CFE9DB;  --c-danger-ink:#FFC9BF;
 }
+
+/* ===== مساحة أسفل المحتوى عشان الشريط السفلي الثابت ما يغطيش آخر عنصر =====
+   الشريط .c-tabbar ارتفاعه ~69px (9px فوق + 51px محتوى + 9px تحت + safe-area).
+   بنحط المساحة على body نفسه عشان تشتغل على أي صفحة فيها الشريط، من غير رقم في كل صفحة. */
+:root{ --mz-tabbar-h: 69px; }
+body:has(.c-tabbar){ padding-bottom: calc(var(--mz-tabbar-h) + 18px + env(safe-area-inset-bottom, 0px)); }
