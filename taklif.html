@@ -173,7 +173,9 @@
   .empty-state h3 { color:var(--text-main); font-weight:800; margin-bottom:6px; }
 
   /* ===== Modals ===== */
-  .overlay { position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .ed-meta{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:6px;font-size:12px;color:var(--text-sub)}
+.ed-meta #mCount{font-variant-numeric:tabular-nums}
+.overlay { position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
   .modal { background:var(--bg-card); border:2px solid var(--border); border-radius:20px; padding:22px; width:100%; max-width:420px; box-shadow:0 20px 60px rgba(0,0,0,.4); }
   .modal h3 { font-size:17px; font-weight:900; margin-bottom:4px; display:flex; align-items:center; gap:8px; }
   .modal p.sub { font-size:12.5px; color:var(--text-sub); font-weight:600; margin-bottom:14px; }
@@ -426,7 +428,7 @@ html[data-theme="dark"]{
       <label><input type="checkbox" id="mShowDate" checked> إظهار التاريخ</label>
     </div>
     <label for="mContent">محتوى التكليف</label>
-    <textarea class="field" id="mContent" placeholder="اكتب أو الصق محتوى التكليف هنا..."></textarea>
+    <textarea class="field" id="mContent" placeholder="اكتب أو الصق محتوى التكليف هنا..."></textarea>       <div class="ed-meta"><span id="mCount">0 حرف · 0 كلمة</span><span id="mDraftState"></span></div>
     <div class="modal-actions" style="flex-wrap:wrap">
       <button class="btn btn-primary" id="mSave"><i class="fas fa-floppy-disk"></i> حفظ</button>
       <button class="btn btn-ghost" id="mPreview"><i class="fas fa-eye"></i> معاينة</button>
@@ -1221,6 +1223,12 @@ function renderEdInks(){
     g.appendChild(b);
   });
 }
+const DRAFT_KEY='taklif_draft_v1',DFIELDS=['mName','mCode','mTitle','mSubject','mContent'];
+function saveDraft(){try{const d={};DFIELDS.forEach(k=>{const el=$(k);if(el)d[k]=el.value});localStorage.setItem(DRAFT_KEY,JSON.stringify({...d,at:Date.now()}))}catch(e){}}
+function loadDraft(){try{return JSON.parse(localStorage.getItem(DRAFT_KEY)||'null')}catch(e){return null}}
+function clearDraft(){try{localStorage.removeItem(DRAFT_KEY)}catch(e){}}
+function countContent(){const el=$('mContent'),out=$('mCount');if(!el||!out)return;const v=el.value;const w=v.trim()?v.trim().split(/\s+/).length:0;out.textContent=v.length+' حرف · '+w+' كلمة'}
+function showDraftState(dr){const out=$('mDraftState');if(!out)return;if(!dr){out.innerHTML='';return}out.innerHTML='<span style="color:var(--primary);font-weight:700">مسودة محفوظة '+new Date(dr.at).toLocaleString('ar-EG-u-nu-latn',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span> <button type="button" class="btn btn-ghost" id="mDraftClear" style="padding:2px 8px;font-size:12px">مسح</button>';const c=$('mDraftClear');if(c)c.onclick=()=>{clearDraft();showDraftState(null)}}
 function openMine(a){
   ed = a
     ? { id: a.id, font: a.font, paper: a.paper || 'lined', ink: a.ink || { n: MY_INKS[0][0], c: MY_INKS[0][1], fx: MY_INKS[0][2] }, date: a.date || localISO(), seed: a.seed || Math.floor(Math.random() * 1e9) }
@@ -1235,6 +1243,8 @@ function openMine(a){
   $('mTitle').value = a ? (a.title || '') : '';
   $('mSubject').value = a ? (a.subject || '') : '';
   $('mContent').value = a ? (a.content || '') : '';
+  if(!a){const dr=loadDraft();if(dr){DFIELDS.forEach(k=>{if(dr[k]){const el=$(k);if(el)el.value=dr[k]}});showDraftState(dr)}}else{showDraftState(null)}
+  countContent();
   $('mShowTitle').checked = a ? a.showTitle !== false : true;
   $('mShowDate').checked = a ? a.showDate !== false : true;
   $('mEdHead').textContent = a ? 'تعديل التكليف' : 'إنشاء تكليف جديد';
@@ -1258,6 +1268,7 @@ function checkMine(d, needAll){
   return true;
 }
 $('myNewBtn').onclick = () => { const m = LIM.maxAssignments | 0; if (m > 0 && myAssignments.length >= m) return toast(`وصلت للحد الأقصى لعدد التكليفات (${m})`, 'error'); openMine(null); };
+['mName','mCode','mTitle','mSubject','mContent'].forEach(k=>{const el=$(k);if(el)el.addEventListener('input',()=>{saveDraft();countContent()})});
 $('mCancel').onclick = () => $('mOverlay').classList.add('hidden');
 $('mOverlay').addEventListener('click', (e) => { if (e.target === $('mOverlay')) $('mOverlay').classList.add('hidden'); });
 $('mPreview').onclick = () => {
@@ -1281,7 +1292,7 @@ $('mSave').onclick = async () => {
       await addDoc(collection(db, 'userAssignments'), { ...p, createdAt: Date.now() });
     }
     try { localStorage.setItem('meezan_my_name', d.ownerName); localStorage.setItem('meezan_my_code', d.ownerCode); } catch (e) {}
-    $('mOverlay').classList.add('hidden'); toast(d.id ? 'تم حفظ التعديلات' : 'تم إنشاء التكليف');
+    clearDraft();showDraftState(null);$('mOverlay').classList.add('hidden'); toast(d.id ? 'تم حفظ التعديلات' : 'تم إنشاء التكليف');
   } catch (err) { toast('تعذر الحفظ: ' + err.message, 'error'); }
   btn.disabled = false;
 };

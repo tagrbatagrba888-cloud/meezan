@@ -106,7 +106,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d1520;color:#fff;fon
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:#fff;background:#2b5d8a;border:0;border-radius:10px;padding:10px 18px;cursor:pointer}
 button:active{transform:scale(.97)}
-button.alt{background:#3a4658}button.sel{background:#c0504d}button.ok{background:#3f8f5f}
+button.alt{background:#3a4658}button.sel{background:#3f8f5f}
+#squit{background:#c0504d}
+input[type=checkbox]{accent-color:#3f8f5f;width:18px;height:18px;flex:0 0 auto}
+input[type=range]{accent-color:#3f8f5f;height:22px}button.ok{background:#3f8f5f}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
 input,select{font:inherit;color:#fff;background:#1d2938;border:1px solid #3a4658;border-radius:10px;padding:10px 14px;min-width:200px;max-width:100%}
 .scr{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(10,16,26,.9);text-align:center;padding:16px;overflow:auto;touch-action:pan-y}
@@ -114,6 +117,8 @@ input,select{font:inherit;color:#fff;background:#1d2938;border:1px solid #3a4658
 #menu{z-index:20;background:linear-gradient(rgba(10,16,26,.25),rgba(10,16,26,.8))}#set{z-index:22}#dlg{z-index:24}#ban{z-index:40}
 .card{background:rgba(20,30,46,.94);border:1px solid #2f3d52;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px;align-items:center;width:min(94vw,460px);max-height:96%;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.45)}
 .card h1{font-size:28px}.sub{color:#9fb0c8;font-size:13px;font-weight:400}
+.gchips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.gchip{font-size:11px;padding:4px 9px;border-radius:9px;background:#1f3048;color:#cfdcec;border:1px solid #2f3d52;white-space:nowrap;font-weight:700;line-height:1.5}
 .sv{background:#18283b;border-radius:12px;padding:12px;width:100%;display:flex;flex-direction:column;gap:8px}
 .sl{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%}.sl input[type=range]{min-width:140px}
 .sg{display:flex;flex-direction:column;gap:6px;width:100%}
@@ -154,7 +159,7 @@ h1,h3{margin:0}p{margin:0;line-height:1.7}
 <div id="bars"><i></i><i></i><h1 id="ct"></h1><button id="skip" class="alt">تخطي</button></div>
 <div class="scr on" id="menu"><div class="card">
  <h1>🎓 حياة جامعية</h1><p class="sub">من أول سنة لحد التخرج، كل قرار بتاخده يرسم مستقبلك</p>
- <div class="sv" id="saved" style="display:none"><p id="svt"></p><button id="cont" class="ok">▶ أكمل رحلتي</button></div>
+ <div class="sv" id="saved" style="display:none"><p id="svt"></p><div class="gchips" id="svx"></div><button id="cont" class="ok">▶ أكمل رحلتي</button></div>
  <button id="nbtn" class="alt" style="display:none">🆕 ابدأ من جديد</button>
  <div id="newbox" style="width:100%;display:flex;flex-direction:column;gap:10px;align-items:center">
   <input id="nm" placeholder="اسمك" maxlength="20" autocomplete="off">
@@ -171,7 +176,7 @@ h1,h3{margin:0}p{margin:0;line-height:1.7}
 <label class="sl"><span>🎵 الموسيقى</span><input type="checkbox" id="mus" style="min-width:0"></label>
 <label class="sl"><span>مستوى الصوت</span><input type="range" id="vol" min="0" max="100"></label>
 <label class="sl"><span>حساسية الكاميرا</span><input type="range" id="sen" min="10" max="100"></label>
-<p class="sub">كود اللاعب (للتكملة من جهاز آخر): <b id="pcode" style="-webkit-user-select:text;user-select:text"></b></p>
+<p class="sub">كود اللاعب (للتكملة من جهاز آخر): <b id="pcode" style="-webkit-user-select:text;user-select:text"></b><button id="cpcode" class="alt" type="button" style="margin-inline-start:8px;padding:6px 12px;font-size:12px">نسخ الكود</button></p>
 <div class="row"><button id="sapply" class="ok">💾 تطبيق وحفظ</button><button id="sclose" class="alt">إغلاق</button></div>
 <div class="row" id="ingame"><button id="sfs" class="alt">🖥 ملء الشاشة</button><button id="sexit" class="alt">🏠 القائمة الرئيسية</button><button id="squit" class="sel">⏻ خروج من اللعبة</button></div>
 </div></div>
@@ -204,7 +209,7 @@ const pid=localStorage.uniPid||(localStorage.uniPid='p'+Date.now().toString(36)+
 try{firebase.initializeApp(FBC);db=firebase.firestore()}catch(e){db=null}
 const me=()=>db.collection('gameUsers').doc(pid);
 const pack=()=>({name:G.name,gender:G.gender,college:G.college,career:G.career||'',year:G.year,gpa:+(+G.gpa).toFixed(2),effort:Math.round(G.effort),energy:Math.round(G.energy),money:Math.round(G.money),state:JSON.stringify({day:G.day,clock:G.clock,ph:G.ph,know:G.know,failed:G.failed,res:G.res,yd:G.yd,rep:G.rep,done:G.done}),settings:ST,seenAt:Date.now()});
-function saveNow(){if(!G)return;try{localStorage.uniG=JSON.stringify(G)}catch(e){}if(!db){dirty=false;return}LW=pack();me().set(LW,{merge:true}).then(()=>dirty=false,()=>dirty=false)}
+function saveNow(){if(!G)return;try{localStorage.uniG=JSON.stringify(G);localStorage.uniT=String(Date.now())}catch(e){}if(!db){dirty=false;return}LW=pack();me().set(LW,{merge:true}).then(()=>dirty=false,()=>dirty=false)}
 function save(){dirty=true;lc=Date.now();clearTimeout(svT);svT=setTimeout(saveNow,1500)}
 function banShow(r){$('ban').innerHTML='<div class="card"><h1>تم حظرك من اللعبة</h1><p>'+esc(r||'')+'</p></div>';$('ban').classList.add('on')}
 const KEYS=['name','gender','college','career','year','gpa','effort','energy','money'];
@@ -562,8 +567,11 @@ function exitGame(){closeChat();if(G&&!G.done)saveNow();goOffline();unsubMe&&uns
  refreshMenu();$('menu').classList.add('on')}
 function mdBtns(){document.querySelectorAll('#mdr button').forEach(b=>b.className=(b.dataset.m==='on')===!!ST.online?'sel':'alt');$('mdt').textContent=ST.online?(db?'هتنزل في الجامعة في مكان عشوائي وتشوف اللاعبين الأونلاين وتتكلم معاهم.':'مفيش اتصال بالسيرفر حاليا.'):'لعب فردي بدون لاعبين آخرين (الطلاب بالذكاء الاصطناعي البسيط بيفضلوا موجودين).'}
 document.querySelectorAll('#mdr button').forEach(b=>b.onclick=()=>{ST.online=b.dataset.m==='on';localStorage.uniSet=JSON.stringify(ST);mdBtns()});
+function plAgo(n,one,two,many){return n===1?one:n===2?two:(n>=3&&n<=10?n+' '+many:n+' '+one)}
+function ago(t){if(!t)return '';const d=Date.now()-t;if(d<0)return '';const m=Math.floor(d/60000);if(m<1)return 'الآن';if(m<60)return 'منذ '+plAgo(m,'دقيقة','دقيقتين','دقائق');const h=Math.floor(m/60);if(h<24)return 'منذ '+plAgo(h,'ساعة','ساعتين','ساعات');const dd=Math.floor(h/24);return 'منذ '+plAgo(dd,'يوم','يومين','أيام')}
+function copyCode(){const t=($('pcode').textContent||'').trim();if(!t)return;const done=()=>{$('cpcode').textContent='تم النسخ';setTimeout(()=>{$('cpcode').textContent='نسخ الكود'},1600)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,()=>{try{const r=document.createRange();r.selectNodeContents($('pcode'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.execCommand('copy');done()}catch(e){}})}else{try{const r=document.createRange();r.selectNodeContents($('pcode'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.execCommand('copy');done()}catch(e){}}}
 function refreshMenu(){const g=jp('uniG',null),ok=g&&!g.done;$('saved').style.display=ok?'':'none';$('nbtn').style.display=ok?'':'none';$('newbox').style.display=ok?'none':'flex';
- if(ok)$('svt').textContent=g.name+' · '+g.college+' · السنة '+g.year+' · '+(g.ph==='term'?'يوم '+g.day:'فترة امتحانات')+' · معدل '+(+g.gpa).toFixed(2);mdBtns()}
+ if(ok){$('svt').textContent=g.name+' · '+g.college+' · السنة '+g.year+' · '+(g.ph==='term'?'يوم '+g.day:'فترة امتحانات')+' · معدل '+(+g.gpa).toFixed(2);const sx=$('svx');if(sx)sx.innerHTML='<span class="gchip">الفلوس: '+Math.round(g.money||0).toLocaleString('en-US')+'</span><span class="gchip">الطاقة: '+Math.round(g.energy||0)+'</span>'+(ago(+localStorage.uniT)?'<span class="gchip">آخر لعب: '+ago(+localStorage.uniT)+'</span>':'')+((typeof dirty!=='undefined'&&dirty)?'<span class="gchip">بانتظار المزامنة</span>':'')}mdBtns()}
 $('nbtn').onclick=()=>{const b=$('newbox');b.style.display=b.style.display==='none'?'flex':'none'};
 $('gm').onclick=()=>{gen='رجل';$('gm').className='sel';$('gf').className='alt'};$('gf').onclick=()=>{gen='فتاة';$('gf').className='sel';$('gm').className='alt'};
 function startNew(){const n=$('nm').value.trim();begin(newG(n,gen,$('co').value),true)}
@@ -573,6 +581,7 @@ function toast2(t){dlg('<p>'+t+'</p>',[['حسنا']])}
 $('cont').onclick=()=>{const g=jp('uniG',null);if(g)begin(g,false)};
 $('mkey').onclick=()=>{const c=(prompt('اكتب كود اللاعب (من الإعدادات في جهازك القديم):')||'').trim();if(!c||!db)return;db.collection('gameUsers').doc(c).get().then(s=>{const d=s.exists&&s.data();if(!d||!d.state)return toast2('الكود مش صحيح أو مفيش تقدم محفوظ عليه.');localStorage.uniPid=c;localStorage.uniG=JSON.stringify(fromCloud(d));location.reload()},()=>toast2('تعذر الاتصال بالسيرفر.'))};
 function quitApp(){exitGame();try{window.close()}catch(e){}setTimeout(()=>toast2('تم حفظ تقدمك ✅ تقدر تقفل الصفحة أو التطبيق دلوقتي.'),300)}
+$('cpcode').onclick=()=>copyCode();
 $('mexit').onclick=quitApp;$('squit').onclick=quitApp;$('sexit').onclick=exitGame;$('sfs').onclick=()=>{goLand();toast('تم')};
 function openSet(){$('mus').checked=ST.mus;$('vol').value=ST.vol;$('sen').value=ST.sen;$('pcode').textContent=pid;$('ingame').style.display=G&&mode==='play'?'flex':'none';qb();paused=true;$('set').classList.add('on')}
 $('gear').onclick=openSet;$('mset').onclick=openSet;
