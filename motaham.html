@@ -70,10 +70,12 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 </style></head><body>
 <header class="tb"><a class="ib" href="index.html" title="الرئيسية"><i class="fas fa-house"></i></a><img src="meezan-logo.v1.webp" alt="" decoding="async" width="640" height="640"><div class="tt">مين القاتل</div><button class="ib" id="sn"></button><button class="ib" id="th"><i class="fas fa-moon"></i></button></header>
 <main id="v"></main><div id="toast"></div>
+<script src="mz-auth-boot.js"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {getFirestore,collection,doc,setDoc,getDoc,getDocs,updateDoc,deleteDoc,deleteField,onSnapshot,query,where,arrayUnion} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const db=getFirestore(initializeApp({apiKey:"AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",authDomain:"qanon-c716d.firebaseapp.com",projectId:"qanon-c716d",storageBucket:"qanon-c716d.firebasestorage.app",messagingSenderId:"757756130875",appId:"1:757756130875:web:63c53534c6843e2a29ce1e"}));
+await window.__mzAuthReady;
 const ss=sessionStorage;if(ss.getItem('meezan_logged_in')!=='true')location.replace('login.html');
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),sh=a=>[...a].sort(()=>Math.random()-.5),fmt=s=>(s/60|0)+':'+String(s%60).padStart(2,'0');
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3200)};
@@ -377,17 +379,5 @@ onSnapshot(collection(db,'crime_cases'),s=>{S.cases=s.docs.map(d=>({id:d.id,...d
 onSnapshot(collection(db,'crime_servers'),s=>{S.servers=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
 getDoc(doc(db,'crime_settings','roles')).then(r=>{if(r.exists()&&Array.isArray(r.data().items)){const m=new Map(r.data().items.map(x=>[x.key,x]));S.roles=ROLES.map(x=>({...x,...(m.get(x.key)||{})}));render()}}).catch(()=>{});
 const old=ss.getItem('crime_rid');if(old)enter(old);render();loadMyCode();
-</script><script type="module">
-import { getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-(function mzAnon(n){
-  const app = getApps().find(a => a.name === '[DEFAULT]');
-  if (!app) { if (n < 40) setTimeout(() => mzAnon(n + 1), 250); return; }
-  try {
-    const auth = getAuth(app);
-    onAuthStateChanged(auth, u => { if (!u) signInAnonymously(auth).catch(() => {}); });
-  } catch (e) {}
-})(0);
-</script>
-</body></html>
+</script></body></html>
 
