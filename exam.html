@@ -665,7 +665,30 @@
 
   .exam-result-box i { font-size: 22px; }
 
+  /* ⚡ ملخص الامتحانات + كارت الامتحان الجاي + شريحة الموعد + شريط النسبة */
+  .ex-summary{ background:var(--bg-card); border:1px solid var(--border); border-radius:16px; padding:14px 16px; margin-bottom:12px; }
+  .ex-summary-top{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  .ex-summary-title{ font-size:12px; font-weight:800; color:var(--text-sub); }
+  .ex-summary-sub{ font-size:12.5px; font-weight:900; color:var(--text-main); }
+  .ex-summary-row{ display:flex; gap:20px; flex-wrap:wrap; margin-top:10px; }
+  .ex-summary-item{ display:flex; flex-direction:column; gap:2px; }
+  .ex-summary-num{ font-size:15px; font-weight:900; color:var(--text-main); }
+  .ex-summary-lbl{ font-size:11px; font-weight:700; color:var(--text-sub); }
+  .ex-next{ background:var(--primary); color:#F5F1E8; border-radius:18px; padding:16px; margin-bottom:12px; }
+  .ex-next-label{ font-size:11.5px; font-weight:800; color:var(--accent-light); letter-spacing:.2px; }
+  .ex-next-name{ font-size:17px; font-weight:900; margin:6px 0 4px; }
+  .ex-next-meta{ font-size:12.5px; font-weight:700; opacity:.85; display:flex; gap:12px; flex-wrap:wrap; }
+  .ex-next-btn{ margin-top:12px; width:100%; border:0; border-radius:12px; padding:12px; background:var(--accent); color:#0B3D2E; font-size:14px; font-weight:900; font-family:inherit; }
+  .ex-when{ display:inline-flex; align-items:center; gap:6px; margin-bottom:10px; padding:6px 10px; border-radius:999px; background:rgba(41,128,185,.10); border:1px solid rgba(41,128,185,.35); color:var(--info); font-size:11.5px; font-weight:800; }
+  .ex-score-bar{ margin-top:10px; height:6px; border-radius:999px; background:var(--bg-input); overflow:hidden; }
+  .ex-score-bar span{ display:block; height:100%; border-radius:999px; }
+  .ex-score-bar span.pass{ background:var(--success); }
+  .ex-score-bar span.fail{ background:var(--error); }
+  .ex-score-cap{ display:flex; justify-content:space-between; margin-top:6px; font-size:11px; font-weight:700; color:var(--text-sub); }
   .exam-result-score {
+    direction: ltr;
+    unicode-bidi: isolate;
+    display: inline-block;
     font-size: 16px;
     font-weight: 900;
     margin-right: auto;
@@ -1973,6 +1996,8 @@ html[data-theme="dark"]{
     </button>
   </div>
 
+  <div class="ex-summary" id="exSummary" hidden></div>
+  <div class="ex-next" id="exNext" hidden></div>
   <div class="exams-grid" id="examsGrid"></div>
 
 </div>
@@ -2887,8 +2912,121 @@ function updateFilterCounts() {
   $('filterBlocked').textContent = filtered.filter(e => getExamStatus(e) === 'blocked').length;
 }
 
+
+// ============================================================
+// ⚡ ملخص «حالتي في الامتحانات» + كارت «امتحانك الجاي»
+// كله من البيانات المحمّلة نفسها — صفر قراءات زيادة
+// ============================================================
+function exVisibleExams() {
+  return allExams.filter(e =>
+    e.status === 'published' &&
+    (!e.grade || e.grade === myGrade) &&
+    !hiddenExams.has(e.id)
+  );
+}
+
+function exWhenLabel(startAt) {
+  const ms = new Date(startAt) - new Date();
+  if (!(ms > 0)) return '';
+  const m = Math.round(ms / 60000);
+  if (m < 60) return `بيفتح بعد ${m} دقيقة`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `بيفتح بعد ${h} ساعة`;
+  return `بيفتح بعد ${Math.round(h / 24)} يوم`;
+}
+
+function exDateTime(startAt) {
+  try {
+    return new Date(startAt).toLocaleString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  } catch (e) { return ''; }
+}
+
+function renderExamSummary() {
+  const box = $('exSummary');
+  if (!box) return;
+  if (!hasLoadedOnce) { box.hidden = true; return; }
+  const visible = exVisibleExams();
+  if (!visible.length) { box.hidden = true; return; }
+
+  let activeCount = 0, graded = 0, sumPct = 0, nextUp = null;
+  visible.forEach(e => {
+    const st = getExamTimeStatus(e);
+    if (st === 'active') activeCount++;
+    if (st === 'upcoming' && e.startAt) {
+      const t = new Date(e.startAt).getTime();
+      if (!nextUp || t < nextUp.t) nextUp = { t, at: e.startAt };
+    }
+    const sub = mySubs[e.id];
+    if (sub && sub.submitted && sub.corrected) {
+      const total = sub.totalScore || (e.questions || []).reduce((a, q) => a + (q.score || 1), 0);
+      if (total > 0) { sumPct += Math.min(100, Math.round(((sub.score || 0) / total) * 100)); graded++; }
+    }
+  });
+
+  const avg = graded ? Math.round(sumPct / graded) + '%' : '—';
+  const nextTxt = nextUp ? exDateTime(nextUp.at) : 'مفيش';
+
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="ex-summary-top">
+      <span class="ex-summary-title">حالتي في الامتحانات</span>
+      <span class="ex-summary-sub">${activeCount ? activeCount + ' متاح الآن' : 'مفيش متاح دلوقتي'}</span>
+    </div>
+    <div class="ex-summary-row">
+      <div class="ex-summary-item"><span class="ex-summary-num">${activeCount}</span><span class="ex-summary-lbl">متاح الآن</span></div>
+      <div class="ex-summary-item"><span class="ex-summary-num" style="font-size:12.5px">${nextTxt}</span><span class="ex-summary-lbl">الامتحان الجاي</span></div>
+      <div class="ex-summary-item"><span class="ex-summary-num">${avg}</span><span class="ex-summary-lbl">متوسط النسبة</span></div>
+    </div>
+  `;
+}
+
+function renderNextExam() {
+  const box = $('exNext');
+  if (!box) return;
+  if (!hasLoadedOnce) { box.hidden = true; return; }
+  const visible = exVisibleExams();
+  let pick = null;
+  visible.forEach(e => {
+    const st = getExamTimeStatus(e);
+    if (st === 'active') { if (!pick || pick.st !== 'active') pick = { e, st }; return; }
+    if (st === 'upcoming' && e.startAt) {
+      const t = new Date(e.startAt).getTime();
+      if (!pick || (pick.st === 'upcoming' && t < pick.t)) pick = { e, st, t };
+    }
+  });
+  if (!pick) { box.hidden = true; return; }
+
+  const e = pick.e;
+  const isActive = pick.st === 'active';
+  const dur = (e.durationValue > 0 && e.durationUnit !== 'none') ? formatDuration(e.durationValue, e.durationUnit) : '';
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="ex-next-label">${isActive ? 'متاح الآن' : 'امتحانك الجاي'}</div>
+    <div class="ex-next-name">${escapeHtml(e.name || 'امتحان')}</div>
+    <div class="ex-next-meta">
+      <span><i class="fas fa-clock"></i> ${isActive ? 'مفتوح دلوقتي' : exDateTime(e.startAt)}</span>
+      ${dur ? `<span><i class="fas fa-hourglass-half"></i> ${dur}</span>` : ''}
+    </div>
+    <button class="ex-next-btn" data-next-open="${e.id}">${isActive ? 'ابدأ الامتحان' : 'افتح الامتحان'}</button>
+  `;
+  const btn = box.querySelector('[data-next-open]');
+  if (btn) btn.addEventListener('click', () => {
+    const card = document.querySelector(`.exam-card[data-exam-id="${e.id}"]`);
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const startBtn = card.querySelector('[data-action="start"]');
+      if (startBtn) startBtn.click();
+    } else {
+      handleStartExam(e);
+    }
+  });
+}
+
 function renderExams() {
   const grid = $('examsGrid');
+
+  renderExamSummary();
+  renderNextExam();
 
   if (!hasLoadedOnce) {
     grid.innerHTML = `
@@ -2995,6 +3133,26 @@ function createExamCard(exam) {
         <span>النتيجة مخفية من الإدارة</span>
       </div>
     `;
+  }
+
+  const whenChipHTML = (status === 'upcoming' && exam.startAt)
+    ? `<div class="ex-when"><i class="far fa-clock"></i> ${exWhenLabel(exam.startAt)} · ${exDateTime(exam.startAt)}</div>`
+    : '';
+
+  const exTotal = (sub && sub.totalScore) || totalScore || 0;
+  const exPercent = (sub && sub.corrected && exTotal > 0)
+    ? Math.min(100, Math.round(((sub.score || 0) / exTotal) * 100))
+    : null;
+  let scoreBarHTML = '';
+  if (status !== 'opened' && sub && sub.submitted) {
+    if (exPercent !== null && !isResultHidden) {
+      scoreBarHTML = `
+        <div class="ex-score-bar"><span class="${exPercent >= 50 ? 'pass' : 'fail'}" style="width:${exPercent}%"></span></div>
+        <div class="ex-score-cap"><span>${exPercent}%</span><span>${sub.score} من ${sub.totalScore}</span></div>
+      `;
+    } else if (!sub.corrected) {
+      scoreBarHTML = `<div class="ex-score-cap"><span>مستني التصحيح</span><span>تم التسليم</span></div>`;
+    }
   }
 
   let openBoxHTML = '';
@@ -3120,9 +3278,11 @@ function createExamCard(exam) {
         </div>
       </div>
 
+      ${whenChipHTML}
       ${openBoxHTML}
       ${countdownBoxHTML}
       ${resultBoxHTML}
+      ${scoreBarHTML}
 
       <div class="exam-info-row" style="gap: 6px; flex-wrap: wrap;">
         ${gradeBadge}
