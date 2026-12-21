@@ -2164,6 +2164,12 @@ html[data-theme="dark"] .c-lvl-bar i{background:var(--c-accent)}
 <style id="mz-lvl-merge">
 .c-lvl{margin-top:11px;padding-top:11px;border-top:1px solid var(--c-line)}
 </style>
+<style id="mz-search-css">
+.c-rg-h{font-size:11px;font-weight:800;color:var(--c-mut);padding:10px 8px 2px}
+.c-results{background:var(--c-card);border-radius:16px;padding:2px 8px 8px}
+.c-nores{font-size:13.5px;font-weight:700;color:var(--c-mut);padding:18px 8px;text-align:center}
+.c-note{font-size:11.5px;font-weight:700;color:var(--c-ink2);background:var(--c-bg);border-radius:12px;padding:9px 11px;margin-top:8px;line-height:1.6}
+</style>
 </head>
 <body>
 <main class="c-home" id="cHome">
@@ -5302,6 +5308,12 @@ if ('serviceWorker' in navigator) {
     .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
     .replace(/\s+/g, ' ').trim().toLowerCase();
 
+  const MZ_PAGES = [{"t": "المكتبة", "u": "Kotop.html", "k": "مكتبة كتب"}, {"t": "المسابقة | ميزان", "u": "asad.html", "k": "مسابقة"}, {"t": "الإشعارات | ميزان", "u": "asharat.html", "k": "إشعارات تنبيهات"}, {"t": "ميزان | الأذكار والأدعية", "u": "azkar.html", "k": "أذكار أدعية"}, {"t": "المسابقات", "u": "contest.html", "k": "مسابقات"}, {"t": "الكورسات", "u": "course.html", "k": "كورسات دروس"}, {"t": "الدعم الفني", "u": "daam.html", "k": "دعم فني مساعدة"}, {"t": "ميزان | القسم الديني", "u": "din.html", "k": "ديني"}, {"t": "الامتحانات", "u": "exam.html", "k": "امتحانات اختبارات"}, {"t": "ميزان | الأحاديث النبوية", "u": "hades.html", "k": "أحاديث سنة"}, {"t": "الواجبات", "u": "homework.html", "k": "واجبات تكليفات"}, {"t": "ميزان | مصنع خط اليد", "u": "khat.html", "k": "خط يدوي"}, {"t": "حياة جامعية", "u": "mohaky.html", "k": "حياة جامعية"}, {"t": "مين القاتل | ميزان", "u": "motaham.html", "k": "مين القاتل لعبة"}, {"t": "ميزان | المنشورات", "u": "post.html", "k": "منشورات فيد"}, {"t": "ميزان | القرآن الكريم", "u": "qraan.html", "k": "قرآن مصحف"}, {"t": "الرسائل", "u": "rasael.html", "k": "رسائل شات"}, {"t": "نتائجي", "u": "results.html", "k": "نتائج درجات شهادات"}, {"t": "الجدول", "u": "schedule.html", "k": "جدول حصص"}, {"t": "ميزان | الشطرنج", "u": "shatarang.html", "k": "شطرنج"}, {"t": "الشروط والأحكام", "u": "shorot.html", "k": "شروط أحكام"}, {"t": "ملفي الشخصي", "u": "sora.html", "k": "حسابي بروفايل"}, {"t": "المتجر والمحفظة", "u": "stor.html", "k": "متجر محفظة فلوس"}, {"t": "ميزان  - التكليفات", "u": "taklif.html", "k": "تكليفات"}, {"t": "ميزان | الترفيه", "u": "tarfeeh.html", "k": "ترفيه"}, {"t": "التواصل", "u": "tawaswl.html", "k": "تواصل"}];
+  const mzTitle=(t)=>String(t==null?'':t)
+    .replace(/^\s*ميزان\s*[-|–]\s*/,'').replace(/\s*[-|–]\s*ميزان\s*$/,'')
+    .replace(/^\s*MEEZAN\s*[-|–]\s*/i,'').replace(/\s*[-|–]\s*MEEZAN\s*$/i,'')
+    .replace(/^\s*ميزان\s*[-–]\s*/,'').trim();
+
   function runSearch(q) {
     const box = $c('cResults'), groups = $c('cGroups'), sec = document.querySelector('.c-sec');
     if (!box || !groups) return;
@@ -5312,12 +5324,21 @@ if ('serviceWorker' in navigator) {
       return;
     }
     const hits = FLAT.filter((p) => normAr(p.label).indexOf(query) > -1 || normAr(p.group).indexOf(query) > -1);
+    const sectionUrls = hits.map((p) => p.url);
+    const pageHits = MZ_PAGES.filter((p) => sectionUrls.indexOf(p.u) === -1 && (normAr(p.t).indexOf(query) > -1 || normAr(p.k).indexOf(query) > -1));
     groups.style.display = 'none'; if (sec) sec.style.display = 'none';
     box.hidden = false;
-    box.innerHTML = hits.length
-      ? hits.map((p) => '<a class="c-plink" href="' + esc(p.url) + '"><i class="fas ' + p.icon + ' pic"></i><span>' +
-          esc(p.label) + '<span class="c-rg">' + esc(p.group) + '</span></span><i class="fas fa-chevron-left"></i></a>').join('')
-      : '<div class="c-nores">لا يوجد قسم بالاسم ده</div>';
+    let html = '';
+    if (hits.length) html += '<div class="c-rg-h">أقسام</div>' + hits.map((p) =>
+      '<a class="c-plink" href="' + esc(p.url) + '"><i class="fas ' + p.icon + ' pic"></i><span>' +
+      esc(p.label) + '</span><i class="fas fa-chevron-left"></i></a>').join('');
+    if (pageHits.length) html += '<div class="c-rg-h">صفحات</div>' + pageHits.map((p) =>
+      '<a class="c-plink" href="' + esc(p.u) + '"><i class="fas fa-file-lines pic"></i><span>' + esc(mzTitle(p.t)) + '</span><i class="fas fa-chevron-left"></i></a>').join('');
+    if (!html) html = '<div class="c-nores">مفيش حاجة بالاسم ده</div>';
+    if (/امتحان|واجب|تكليف|نتيجة|درجة/.test(query)) {
+      html += '<div class="c-note">الامتحانات والواجبات نفسها مش هنا — شوفها في «المطلوب مني» فوق.</div>';
+    }
+    box.innerHTML = html;
   }
 
   function wireSearch() {
