@@ -2041,6 +2041,72 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="mizan.css">
+<style id="mz-due-css">
+/* ============================================================
+   «المطلوب مني» + تقويم المواعيد — 22 ديسمبر 2026
+   كل الألوان من متغيّرات mizan.css نفسها. مفيش لون جديد.
+   مفيش أي قراءة إضافية من Firestore: البطاقة بتقرأ من S اللي متحمّل أصلاً.
+   ============================================================ */
+.c-due{background:var(--c-card);border:1px solid var(--c-line);border-radius:24px;padding:13px 13px 9px;margin-top:14px}
+.c-due-head{display:flex;align-items:center;gap:10px;margin-bottom:9px;padding:0 2px}
+.c-due-h{flex:1;min-width:0;margin:0;font-size:15px;font-weight:900;color:var(--c-ink)}
+.c-calbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--c-cream);color:var(--c-gi-ink);
+  font-family:inherit;font-size:12.5px;font-weight:800;padding:0 12px;height:34px;border-radius:999px;cursor:pointer}
+.c-calbtn i{font-size:12px}
+.c-calbtn:active{transform:scale(.96)}
+.c-due-list{display:flex;flex-direction:column;gap:7px}
+.c-di{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--c-ink);
+  background:var(--c-bg);border-radius:16px;padding:10px 11px;min-height:62px}
+.c-di:active{transform:scale(.99)}
+.c-di-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:14px;flex:none}
+.c-di.x .c-di-ic{background:var(--c-green);color:var(--c-ok-ink)}
+.c-di.h .c-di-ic{background:var(--c-orange);color:var(--c-warn-ink)}
+.c-di-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.c-di-n{font-size:13.5px;font-weight:800;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden;white-space:normal;word-break:break-word}
+.c-di-s{font-size:11.5px;font-weight:700;color:var(--c-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
+.c-di-tag{flex:none;font-size:10.5px;font-weight:800;padding:4px 7px;border-radius:999px;
+  background:var(--c-cream);color:var(--c-gi-ink);white-space:nowrap}
+.c-di.late .c-di-tag{background:var(--c-danger);color:var(--c-on-danger)}
+.c-di.soon .c-di-tag{background:var(--c-orange);color:var(--c-warn-ink)}
+.c-due-more{width:100%;border:0;background:none;font-family:inherit;font-size:12.5px;font-weight:800;
+  color:var(--c-ink2);padding:11px 0 6px;cursor:pointer}
+.c-due-empty{text-align:center;padding:16px 8px 18px;color:var(--c-mut);font-size:12.5px;font-weight:700;line-height:1.7}
+
+/* الورقة السفلية للتقويم */
+.c-sheet{position:fixed;inset:0;z-index:99990;display:none}
+.c-sheet[hidden]{display:none}
+.c-sheet.on{display:block}
+.c-sheet-bg{position:absolute;inset:0;background:rgba(5,12,9,.55)}
+.c-sheet-card{position:absolute;inset-inline:0;bottom:0;max-width:480px;margin:0 auto;background:var(--c-card);
+  color:var(--c-ink);border-radius:26px 26px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));
+  box-shadow:0 -12px 40px rgba(5,12,9,.22);max-height:88vh;overflow:auto;animation:mzDueUp .26s ease}
+@keyframes mzDueUp{from{transform:translateY(26px);opacity:.6}}
+@media(prefers-reduced-motion:reduce){.c-sheet-card{animation:none}}
+.c-sheet-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.c-sheet-head strong{flex:1;text-align:center;font-size:14.5px;font-weight:900}
+.c-nav{width:36px;height:36px;flex:none;border-radius:50%;border:1px solid var(--c-line);background:var(--c-card);
+  color:var(--c-ink);display:grid;place-items:center;font-size:13px;cursor:pointer;padding:0}
+.c-nav:active{transform:scale(.94)}
+.c-cal-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:5px}
+.c-cal-wd span{text-align:center;font-size:10.5px;font-weight:800;color:var(--c-mut)}
+.c-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.c-cal-d{position:relative;aspect-ratio:1/1;border:0;background:var(--c-bg);border-radius:12px;color:var(--c-ink);
+  font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;display:grid;place-items:center;padding:0}
+.c-cal-d.mute{background:transparent;color:transparent;pointer-events:none}
+.c-cal-d.has{background:var(--c-green);color:var(--c-ok-ink)}
+.c-cal-d.today{box-shadow:inset 0 0 0 2px var(--c-strong)}
+.c-cal-d.sel{background:var(--c-strong);color:var(--c-onstrong);box-shadow:none}
+.c-cal-d .dot{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--c-accent)}
+.c-cal-d.sel .dot{background:var(--c-onstrong)}
+.c-cal-list{margin-top:13px;display:flex;flex-direction:column;gap:7px}
+.c-cal-daytitle{font-size:12.5px;font-weight:800;color:var(--c-ink2);margin:2px 2px 4px}
+
+/* الوضع الليلي: اليوم المختار وخانة النهاردة بلون التمييز بدل الأسود الغامق */
+html[data-theme="dark"] .c-cal-d.sel{background:var(--c-accent);color:var(--c-onaccent)}
+html[data-theme="dark"] .c-cal-d.sel .dot{background:var(--c-onaccent)}
+html[data-theme="dark"] .c-cal-d.today{box-shadow:inset 0 0 0 2px var(--c-accent)}
+</style>
 </head>
 <body>
 <main class="c-home" id="cHome">
@@ -2087,6 +2153,14 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
     </a>
   </div>
 
+  <section class="c-due" aria-labelledby="cDueH">
+    <div class="c-due-head">
+      <h2 class="c-due-h" id="cDueH">المطلوب مني</h2>
+      <button class="c-calbtn" id="cCalBtn" type="button"><i class="fas fa-calendar-days"></i><span>التقويم</span></button>
+    </div>
+    <div class="c-due-list" id="cDueList"><div class="c-due-empty">…</div></div>
+  </section>
+
   <div class="c-search">
     <i class="fas fa-magnifying-glass"></i>
     <input id="cSearch" type="search" placeholder="ابحث في الأقسام" autocomplete="off" aria-label="ابحث في الأقسام">
@@ -2097,6 +2171,21 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
   <h2 class="c-sec">المجموعات</h2>
   <div class="c-groups" id="cGroups"></div>
 </main>
+
+<div class="c-sheet" id="cCalSheet" hidden>
+  <div class="c-sheet-bg" data-close></div>
+  <div class="c-sheet-card" role="dialog" aria-modal="true" aria-labelledby="cCalMonth">
+    <div class="c-sheet-head">
+      <button class="c-nav" id="cCalPrev" type="button" aria-label="الشهر السابق"><i class="fas fa-chevron-right"></i></button>
+      <strong id="cCalMonth">…</strong>
+      <button class="c-nav" id="cCalNext" type="button" aria-label="الشهر التالي"><i class="fas fa-chevron-left"></i></button>
+      <button class="c-nav" id="cCalClose" type="button" aria-label="إغلاق"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="c-cal-wd"><span>أحد</span><span>إثنين</span><span>ثلاثاء</span><span>أربعاء</span><span>خميس</span><span>جمعة</span><span>سبت</span></div>
+    <div class="c-cal-grid" id="cCalGrid"></div>
+    <div class="c-cal-list" id="cCalList"></div>
+  </div>
+</div>
 
 <nav class="c-tabbar" id="cTabbar" aria-label="التنقل"></nav>
 
@@ -5181,6 +5270,7 @@ if ('serviceWorker' in navigator) {
       const pct = lastResult();
       put('cResult', pct === null ? 'لسه' : AR(pct) + '٪', pct === null || pct === 0);
     }
+    try { paintDue(); } catch (e) {}
   }
 
   function upcomingExams() {
@@ -5328,12 +5418,219 @@ if ('serviceWorker' in navigator) {
     renderGroups();
   };
 
+/*MZ-DUE-START*/
+  /* ============================================================
+     «المطلوب مني» + تقويم المواعيد — 22 ديسمبر 2026
+     صفر قراءات إضافية: كل اللي هنا موجود أصلاً في S
+     (exams/all + homeworks/all + تسليماتي + صلاحياتي) بعد كاش الدقيقتين
+     اللي الرئيسية بتحمّله أصلاً. مفيش getDoc ولا onSnapshot جديد.
+     ============================================================ */
+  const MZ_MO = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const MZ_WD = ['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+  const MZ_DAY = 86400000;
+  let mzCalM = null, mzCalSel = null;
+
+  function mzDayKey(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+
+  /* المطلوب: نفس فلترة العدّادات اللي فوق بالحرف — نفس الشروط ونفس الاستثناءات */
+  /* المطلوب: نفس فلترة العدّادات اللي فوق — ونفس مصدر الموعد اللي الصفحات بتقراه:
+     الموعد بييجي من user_access.openAccess[key].endAt (فتح ولي الأمر/الإدارة)،
+     ولو مش موجود نرجع لـendAt على العنصر نفسه. لو مفيش الاتنين: يفتح/مفتوح. */
+  function mzItems() {
+    const acc = S.access || {};
+    const oa = acc.openAccess || {};
+    const out = [];
+    const exDone = {};
+    (S.exsubs || []).forEach((s) => { if (s && s.examId) exDone[s.examId] = 1; });
+    const hwSubs = S.hwsubs || {};
+    const now = Date.now();
+    const MAXT = Number.MAX_SAFE_INTEGER;
+
+    const push = (k, id, name, href, grant, item) => {
+      const g = grant && grant.endAt ? Date.parse(grant.endAt) : NaN;
+      const d = !isNaN(g) ? g : (item.endAt ? Date.parse(item.endAt) : NaN);
+      const s = item.startAt ? Date.parse(item.startAt) : NaN;
+      if (!isNaN(d)) {
+        if (d < now - 3 * MZ_DAY) return;                    /* فات من أكتر من 3 أيام */
+        out.push({ k: k, id: id, name: name, at: d, dl: true, href: href });
+      } else if (!isNaN(s)) {
+        out.push({ k: k, id: id, name: name, at: s, dl: false, href: href });
+      } else {
+        out.push({ k: k, id: id, name: name, at: MAXT, dl: false, href: href });
+      }
+    };
+
+    (S.exams || []).forEach((e) => {
+      if (!e || e.status !== 'published') return;
+      if (e.grade && S.grade && e.grade !== S.grade) return;
+      if (acc.blockedItems && acc.blockedItems['exam_' + e.id]) return;
+      if (exDone[e.id]) return;
+      push('x', e.id, String(e.name || 'امتحان'), 'exam.html', oa['exam_' + e.id], e);
+    });
+
+    (S.hw || []).forEach((h) => {
+      if (!h || h.status !== 'published') return;
+      if (h.grade && S.grade && h.grade !== S.grade) return;
+      if (acc.blockedItems && acc.blockedItems['homework_' + h.id]) return;
+      if (acc.closedItems && acc.closedItems['homework_' + h.id]) return;
+      const sub = hwSubs[h.id];
+      if (sub && sub.submitted) return;
+      push('h', h.id, String(h.name || 'واجب'), 'homework.html', oa['homework_' + h.id], h);
+    });
+
+    return out.sort((a, b) => a.at - b.at);
+  }
+
+  function mzNum(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n <= 10) return few;
+    return many;
+  }
+
+  function mzSpan(n, one, two, few, many) {
+    if (n === 2) return two;
+    return AR(n) + ' ' + mzNum(n, one, two, few, many);
+  }
+
+  function mzLeft(ms) {
+    const n = Math.abs(ms), h = Math.floor(n / 3600000);
+    if (ms < 0) {
+      const d = Math.floor(n / MZ_DAY);
+      if (d >= 1) return 'فات قبل ' + mzSpan(d, 'يوم', 'يومين', 'أيام', 'يوم');
+      return 'فات قبل ' + mzSpan(Math.max(1, h), 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
+    }
+    if (h < 1) return 'باقي أقل من ساعة';
+    if (h < 24) return 'باقي ' + mzSpan(h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
+    const d = Math.round(h / 24);
+    return 'باقي ' + mzSpan(d, 'يوم', 'يومين', 'أيام', 'يوم');
+  }
+
+  function mzTime(d) {
+    const h = d.getHours(), hh = h % 12 === 0 ? 12 : h % 12, mm = d.getMinutes();
+    return AR(hh) + (mm ? ':' + AR(String(mm).length < 2 ? '0' + mm : mm) : '') + (h < 12 ? ' ص' : ' م');
+  }
+  function mzDayLabel(ms) {
+    const d = new Date(ms);
+    return MZ_WD[d.getDay()] + ' ' + AR(d.getDate()) + ' ' + MZ_MO[d.getMonth()];
+  }
+  /* تاريخ قصير: النهاردة / بكرة / اسم اليوم والتاريخ — عشان السطر ما يتقصّش */
+  function mzShort(ms) {
+    const d = new Date(ms), now = new Date();
+    const k = mzDayKey(d), tk = mzDayKey(now), mk = mzDayKey(new Date(now.getTime() + MZ_DAY));
+    if (k === tk) return 'النهاردة ' + mzTime(d);
+    if (k === mk) return 'بكرة ' + mzTime(d);
+    return AR(d.getDate()) + ' ' + MZ_MO[d.getMonth()];
+  }
+
+  function mzRow(it) {
+    const icon = '<span class="c-di-ic"><i class="fas ' + (it.k === 'x' ? 'fa-calendar-check' : 'fa-clipboard-list') + '"></i></span>';
+    const name = '<span class="c-di-n">' + esc(it.name) + '</span>';
+    const kind = it.k === 'x' ? 'امتحان' : 'واجب';
+    let sub, tag, cls = 'c-di ' + it.k;
+    if (!it.dl) {
+      if (it.at === Number.MAX_SAFE_INTEGER) { sub = kind + ' · مفتوح'; tag = 'من غير موعد'; }
+      else { sub = kind + ' · يفتح ' + mzShort(it.at); tag = 'قادم'; }
+    } else {
+      const left = it.at - Date.now();
+      const late = left < 0, soon = !late && left < MZ_DAY;
+      tag = late ? 'فات الموعد' : soon ? 'آخر يوم' : mzLeft(left);
+      sub = kind + ' · ' + (late ? 'فات ' + AR(new Date(it.at).getDate()) + ' ' + MZ_MO[new Date(it.at).getMonth()] : mzShort(it.at));
+      if (late) cls += ' late'; else if (soon) cls += ' soon';
+    }
+    return '<a class="' + cls + '" href="' + it.href + '">' + icon +
+      '<span class="c-di-txt">' + name + '<span class="c-di-s">' + esc(sub) + '</span></span>' +
+      '<span class="c-di-tag">' + esc(tag) + '</span></a>';
+  }
+
+  function paintDue() {
+    const box = $c('cDueList');
+    if (!box) return;
+    if (S.exams === null && S.hw === null) { box.innerHTML = '<div class="c-due-empty">…</div>'; return; }
+    const all = mzItems();
+    window.__mzDue = all;
+    if (!all.length) {
+      box.innerHTML = '<div class="c-due-empty">مفيش مطلوب منك دلوقتي 👌<br>أي امتحان أو واجب ينزل هيظهر هنا أول ما ينزل</div>';
+      return;
+    }
+    let h = all.slice(0, 4).map(mzRow).join('');
+    if (all.length > 4) h += '<button class="c-due-more" id="cDueMore" type="button">و' + AR(all.length - 4) + ' كمان — شوفهم في التقويم</button>';
+    box.innerHTML = h;
+    const more = $c('cDueMore');
+    if (more) more.addEventListener('click', openCal);
+  }
+
+  function openCal() {
+    const sh = $c('cCalSheet');
+    if (!sh) return;
+    if (!mzCalM) { const n = new Date(); mzCalM = new Date(n.getFullYear(), n.getMonth(), 1); }
+    if (!mzCalSel) mzCalSel = new Date();
+    sh.hidden = false; sh.classList.add('on');
+    renderCal();
+  }
+  function closeCal() {
+    const sh = $c('cCalSheet');
+    if (!sh) return;
+    sh.classList.remove('on'); sh.hidden = true;
+  }
+
+  function renderCal() {
+    const grid = $c('cCalGrid'), list = $c('cCalList'), head = $c('cCalMonth');
+    if (!grid || !head || !mzCalM) return;
+    const items = window.__mzDue || mzItems();
+    const byDay = {};
+    items.forEach((i) => { if (!isFinite(i.at) || i.at === Number.MAX_SAFE_INTEGER) return; const k = mzDayKey(new Date(i.at)); (byDay[k] = byDay[k] || []).push(i); });
+    head.textContent = MZ_MO[mzCalM.getMonth()] + ' ' + AR(mzCalM.getFullYear());
+    const first = new Date(mzCalM.getFullYear(), mzCalM.getMonth(), 1);
+    const days = new Date(mzCalM.getFullYear(), mzCalM.getMonth() + 1, 0).getDate();
+    const lead = first.getDay();
+    const todayK = mzDayKey(new Date());
+    const selK = mzCalSel ? mzDayKey(mzCalSel) : '';
+    let h = '';
+    for (let i = 0; i < lead; i++) h += '<span class="c-cal-d mute"></span>';
+    for (let d = 1; d <= days; d++) {
+      const k = mzDayKey(new Date(mzCalM.getFullYear(), mzCalM.getMonth(), d));
+      const has = !!byDay[k];
+      h += '<button type="button" class="c-cal-d' + (has ? ' has' : '') + (k === todayK ? ' today' : '') +
+        (k === selK ? ' sel' : '') + '" data-k="' + k + '">' + AR(d) + (has ? '<span class="dot"></span>' : '') + '</button>';
+    }
+    grid.innerHTML = h;
+    grid.querySelectorAll('button[data-k]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const p = b.getAttribute('data-k').split('-');
+        mzCalSel = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+        renderCal();
+      });
+    });
+    const day = byDay[selK] || [];
+    list.innerHTML = day.length
+      ? '<div class="c-cal-daytitle">' + esc(mzDayLabel(day[0].at)) + '</div>' + day.map(mzRow).join('')
+      : '<div class="c-due-empty">مفيش حاجة في اليوم ده</div>';
+  }
+
+  function wireDue() {
+    const btn = $c('cCalBtn');
+    if (btn) btn.addEventListener('click', openCal);
+    const sh = $c('cCalSheet');
+    if (sh) sh.addEventListener('click', (ev) => {
+      if (ev.target === sh || ev.target.closest('.c-sheet-bg') || ev.target.closest('#cCalClose')) closeCal();
+    });
+    const prev = $c('cCalPrev'), next = $c('cCalNext');
+    if (prev) prev.addEventListener('click', () => { mzCalM = new Date(mzCalM.getFullYear(), mzCalM.getMonth() - 1, 1); renderCal(); });
+    if (next) next.addEventListener('click', () => { mzCalM = new Date(mzCalM.getFullYear(), mzCalM.getMonth() + 1, 1); renderCal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCal(); });
+    /* العدّاد يتحدّث كل دقيقة من غير أي قراءة — الحساب محلي بالكامل */
+    setInterval(() => { if (document.visibilityState === 'visible') paintDue(); }, 60000);
+  }
+  /*MZ-DUE-END*/
+
   /* ---------- تشغيل ---------- */
   document.body.classList.add('c-body');
   renderGroups();
   wireSearch();
   paintWallet();
   paintStats();
+  wireDue();
   startData();
 
   try {
@@ -5510,3 +5807,4 @@ addEventListener('touchend',function(){if(y0!==null&&dy>130){p.innerHTML='<i cla
 </script>
 </body>
                      </html>
+
