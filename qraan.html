@@ -965,6 +965,18 @@ const lsf=d=>{LF=Math.max(14,Math.min(40,LF+d));localStorage.setItem('q_lf',LF);
   if(!await loadQ()){const M={404:'ملف quran.json غير موجود على الموقع. ارفعه في نفس مكان quran.html',bad:'ملف quran.json غير سليم أو ناقص. نزّله من جديد من صفحة الأدمن',net:'اتصل بالإنترنت مرة واحدة على الأقل لتحميل القرآن'};$('stt').textContent='تعذّر تحميل القرآن';$('list').innerHTML='<div class="empty">'+(M[why]||M.net)+'</div>';return}
   boot2();try{restore()}catch(e){}/* secondary content is fetched only when opened */})();
 </script>
+<script type="module">
+import { getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+(function mzAnon(n){
+  const app = getApps().find(a => a.name === '[DEFAULT]');
+  if (!app) { if (n < 40) setTimeout(() => mzAnon(n + 1), 250); return; }
+  try {
+    const auth = getAuth(app);
+    onAuthStateChanged(auth, u => { if (!u) signInAnonymously(auth).catch(() => {}); });
+  } catch (e) {}
+})(0);
+</script>
 </body>
 </html>
 

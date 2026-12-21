@@ -377,5 +377,17 @@ onSnapshot(collection(db,'crime_cases'),s=>{S.cases=s.docs.map(d=>({id:d.id,...d
 onSnapshot(collection(db,'crime_servers'),s=>{S.servers=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
 getDoc(doc(db,'crime_settings','roles')).then(r=>{if(r.exists()&&Array.isArray(r.data().items)){const m=new Map(r.data().items.map(x=>[x.key,x]));S.roles=ROLES.map(x=>({...x,...(m.get(x.key)||{})}));render()}}).catch(()=>{});
 const old=ss.getItem('crime_rid');if(old)enter(old);render();loadMyCode();
-</script></body></html>
+</script><script type="module">
+import { getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+(function mzAnon(n){
+  const app = getApps().find(a => a.name === '[DEFAULT]');
+  if (!app) { if (n < 40) setTimeout(() => mzAnon(n + 1), 250); return; }
+  try {
+    const auth = getAuth(app);
+    onAuthStateChanged(auth, u => { if (!u) signInAnonymously(auth).catch(() => {}); });
+  } catch (e) {}
+})(0);
+</script>
+</body></html>
 
