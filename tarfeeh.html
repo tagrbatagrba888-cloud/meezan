@@ -181,6 +181,8 @@ html[data-theme="dark"]{
   --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
   --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
 }
+.ent-meta{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:10px;font-size:12.5px;color:var(--text-sub);flex-wrap:wrap;font-weight:700}
+@media (max-width:640px){.grid{gap:14px}.btn{min-height:172px;padding:26px 12px;gap:12px}.bi{width:78px;height:78px;border-radius:20px;font-size:33px}.bl{font-size:16.5px}}
 </style>
 </head>
 <body>
@@ -201,6 +203,7 @@ html[data-theme="dark"]{
   <div class="grid" id="skel"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
   <div class="grid" id="grid" style="display:none"></div>
   <div class="empty" id="empty" style="display:none"><i class="fas fa-ghost"></i><h3>لا يوجد ترفيه حالياً</h3><p>سيتم إضافة أشياء ممتعة قريباً</p></div>
+   <div class="ent-meta"><span id="entCount"></span><span id="entWhen"></span></div>
 </section>
 
 <div class="viewer" id="viewer">
@@ -244,9 +247,11 @@ function iconHtml(b) {
   return `<i class="fas ${esc(v.startsWith('fa-') ? v : 'fa-' + v)}"></i>`;
 }
 
+function entMeta(n){const c=$('entCount'),w=$('entWhen');if(c)c.textContent=n===0?'مفيش عناصر متاحة':n===1?'عنصر واحد متاح':n===2?'عنصرين متاحين':(n>=3&&n<=10?n+' عناصر متاحة':n+' عنصر متاح');if(w)w.textContent='آخر تحديث: '+new Date().toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'})}
 function render(items) {
   list = (items || []).filter(b => b && b.label && b.visible !== false && (!b.audience || b.audience === 'all' || b.audience === role))
     .sort((a, b) => (a.order || 0) - (b.order || 0));
+  entMeta(list.length);
   $('skel').style.display = 'none';
   if (!list.length) { $('grid').style.display = 'none'; $('empty').style.display = 'block'; return; }
   $('empty').style.display = 'none';

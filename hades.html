@@ -52,6 +52,14 @@ html[data-theme="dark"] .hero{background-color:var(--c-ok);background-image:url(
 .rs .t{font-family:'Amiri Quran',serif;font-size:17px;line-height:1.9;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rs small{display:block;color:var(--text-sub);font-weight:700;font-size:11px}
 .empty{text-align:center;color:var(--text-sub);padding:40px 10px;font-weight:600}
+.hd-empty{background:var(--bg-card);border:2px solid var(--border);border-right:4px solid var(--primary);border-radius:16px;padding:14px;margin-top:10px}
+.hd-empty h3{font-size:14px;font-weight:900;margin-bottom:4px}
+.hd-empty p{font-size:12.5px;color:var(--text-sub);font-weight:600;line-height:1.8}
+.hd-empty .hd-steps{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.hd-empty .hd-step{display:flex;align-items:flex-start;gap:10px;background:var(--bg-input);border:1px solid var(--border);border-radius:12px;padding:9px 12px}
+.hd-empty .hd-step b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--primary);color:var(--bg-card);font-size:12px;font-weight:900;display:grid;place-items:center}
+.hd-empty .hd-step span{font-size:12.5px;font-weight:600;line-height:1.65;color:var(--text-sub)}
+[data-theme="dark"] .chips button.on{background:#EAF3EE;color:#0B1310;border-color:#EAF3EE}
 /* القارئ */
 #rd{position:fixed;top:0;right:0;bottom:0;left:0;z-index:100;background:var(--bg-page);display:none;flex-direction:column}
 #rd.on{display:flex}
@@ -148,6 +156,7 @@ html[data-theme="dark"]{
 <div class="hero"><div class="dt" id="dt"></div><h1 id="hg">السلام عليكم</h1><p id="hp"></p><button type="button" class="go" id="go" hidden><i class="fas fa-sun" id="goi"></i><span id="got"></span><i class="fas fa-chevron-left"></i></button></div>
 <input id="sq" type="search" aria-label="بحث في الأحاديث" placeholder="ابحث في الأحاديث أو الرواة..." autocomplete="off">
 <div class="chips" id="tabs" style="padding:0 0 10px"><button type="button" data-t="b" class="on">الكتب</button><button type="button" data-t="n">الرواة</button></div>
+<div class="hd-empty" id="hdEmpty" hidden></div>
 <div class="res" id="res"></div>
 <div class="grid" id="grid"></div>
 </main>
@@ -317,15 +326,26 @@ const cairoH=()=>+new Intl.DateTimeFormat('en-GB',{hour:'numeric',hour12:false,t
 try{$('dt').textContent=new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'}).format(new Date())}catch(e){}
 let TAB='b',VIEW=null;const F={n:'',c:''};
 const NR=()=>CFG.narrators&&CFG.narrators.length?CFG.narrators:NARR_DEF;
+function hdNotice(total){
+  const box=$('hdEmpty');if(!box)return;
+  if(total>0||TAB!=='b'){box.hidden=true;box.innerHTML='';return}
+  box.hidden=false;
+  box.innerHTML=`<h3>مفيش أحاديث متاحة لسه</h3>
+   <p>الصفحة جاهزة، بس مفيش محتوى منشور فيها دلوقتي. لما يتضاف، هتلاقيه منظّم كده:</p>
+   <div class="hd-steps">
+     <div class="hd-step"><b>1</b><span>الكتب: كل باب أو كتاب لوحده، وبتحتاج تفتحه وتقرأ اللي فيه</span></div>
+     <div class="hd-step"><b>2</b><span>الرواة: نفس الأحاديث مرتبة بالراوي، لو بتدور على أحاديث راوٍ معيّن</span></div>
+     <div class="hd-step"><b>3</b><span>البحث فوق: بتكتب كلمة من الحديث أو اسم الراوي، والنتيجة بتيجي من الكتب والرواة مع بعض</span></div>
+   </div>`}
 async function renderHome(){
   const h=cairoH();$('hg').textContent=h>=3&&h<15?'صباح الخير':'مساء الخير';$('go').hidden=true;
   if(CFG.enabled===false){$('hp').textContent='هذا القسم غير متاح حاليًا';$('grid').innerHTML='';$('tabs').hidden=true;return}
   $('tabs').hidden=false;$('hp').textContent='أحاديث نبوية مصنّفة بالكتب والرواة، وتعمل بدون إنترنت بعد أول فتح';
   if(TAB==='n'){$('grid').innerHTML=NR().map(n=>`<button type="button" class="tile" data-n="${esc(n)}" style="--sc:var(--accent)"><i class="fas fa-user"></i><b>${esc(n)}</b><small>اضغط للفتح</small></button>`).join('');return}
-  const tiles=[];
-  for(const s of SK){if(!secOn(s))continue;let n=null;try{const c=MEM[s]||(await kv('items:'+s));n=c?(c.rows||c).length:null}catch(e){}
+  const tiles=[];let total=0;
+  for(const s of SK){if(!secOn(s))continue;let n=null;try{const c=MEM[s]||(await kv('items:'+s));n=c?(c.rows||c).length:null}catch(e){}total+=n||0;
     tiles.push(`<button type="button" class="tile" data-s="${s}" style="--sc:${SECS[s].c}"><i class="fas ${SECS[s].i}"></i><b>${esc(secT(s))}</b><small>${n!==null?ar(n)+' حديث':'اضغط للفتح'}</small></button>`)}
-  $('grid').innerHTML=tiles.join('')}
+  $('grid').innerHTML=tiles.join('');hdNotice(total)}
 $('grid').onclick=e=>{const t=e.target.closest('[data-s],[data-n]');if(!t)return;t.dataset.s?openSec(t.dataset.s):openNar(t.dataset.n)};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;TAB=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));renderHome()};
 

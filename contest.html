@@ -732,6 +732,23 @@
   }
 
   .empty-state p { font-size: 13.5px; font-weight: 500; line-height: 1.6; }
+  .c-hist { margin:12px 0 2px }
+  .c-hist .c-hh { display:flex; align-items:baseline; gap:8px; margin-bottom:8px }
+  .c-hist .c-hh b { font-size:14px; font-weight:900 }
+  .c-hist .c-hh small { font-size:11.5px; color:var(--text-sub); font-weight:700; margin-inline-start:auto }
+  .c-hrow { display:flex; align-items:center; gap:10px; background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:9px 12px; margin-bottom:6px }
+  .c-hrow b { font-size:13px; font-weight:800; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .c-hrow .c-hw { font-size:10.5px; font-weight:800; padding:2px 9px; border-radius:20px; background:var(--bg-input); color:var(--text-sub); flex:none }
+  .c-hrow .c-hw.win { background:var(--primary); color:var(--on-primary) }
+  .c-hrow i { font-size:11px; font-style:normal; color:var(--text-sub); flex:none }
+  .c-search { position:relative; margin:12px 0 6px }
+  .c-search i { position:absolute; inset-inline-start:14px; top:50%; transform:translateY(-50%); color:var(--text-sub); font-size:14px; pointer-events:none }
+  .c-search input { width:100%; padding:11px 40px 11px 14px; border:2px solid var(--border); border-radius:12px; background:var(--bg-card); color:var(--text-main); font:600 14px 'Cairo',sans-serif }
+  .c-search input:focus { outline:none; border-color:var(--accent) }
+  .c-steps { display:flex; flex-direction:column; gap:8px; margin:18px auto 0; max-width:340px; text-align:right }
+  .c-step { display:flex; align-items:flex-start; gap:10px; background:var(--bg-card,#fff); border:1px solid var(--border,#E6E1D6); border-radius:14px; padding:10px 12px }
+  .c-step b { flex:none; width:24px; height:24px; border-radius:50%; background:var(--primary,#0E3B2E); color:var(--on-primary,#fff); font-size:12px; font-weight:900; display:grid; place-items:center }
+  .c-step span { font-size:12.5px; font-weight:600; line-height:1.65; color:var(--text-sub,#5F6F68) }
 
   .loading-state {
     padding: 60px 20px;
@@ -2359,6 +2376,13 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
     </button>
   </div>
 
+  <div class="c-hist" id="conHist" hidden></div>
+
+  <div class="c-search" id="conSearchWrap" hidden>
+    <i class="fas fa-magnifying-glass"></i>
+    <input id="conSearch" type="search" placeholder="ابحث باسم المسابقة..." autocomplete="off" aria-label="ابحث باسم المسابقة">
+  </div>
+
   <div class="items-grid" id="contestsGrid">
     <div class="loading-state">
       <i class="fas fa-spinner"></i>
@@ -3241,6 +3265,10 @@ function updateFilterCounts() {
 function renderContests() {
   const grid = $('contestsGrid');
   grid.innerHTML = '';
+  renderHistory();
+  const sw = $('conSearchWrap'); if (sw) sw.hidden = allContests.length === 0;
+  const cq = ((document.getElementById('conSearch') || {}).value || '').trim();
+  const list = cq ? filteredContests.filter(c => String(c.title || c.name || '').includes(cq)) : filteredContests;
 
   if (!userLoaded) {
     grid.innerHTML = `
@@ -3260,21 +3288,48 @@ function renderContests() {
     return;
   }
 
-  if (filteredContests.length === 0) {
+  if (list.length === 0) {
     grid.innerHTML = `
       <div class="empty-state">
         <i class="fas fa-trophy"></i>
         <h3>${allContests.length === 0 ? 'لا توجد مسابقات متاحة لفرقتك' : 'لا توجد نتائج'}</h3>
-        <p>${allContests.length === 0 ? 'ترقب إعلان المسابقات لفرقة "' + escapeHtml(userData.grade || 'غير محددة') + '" قريباً' : 'جرّب فلتر آخر'}</p>
+        <p>${allContests.length === 0 ? 'ترقب إعلان المسابقات لفرقة "' + escapeHtml(userData.grade || 'غير محددة') + '" قريباً' : (cq ? 'مفيش مسابقة بالاسم "' + escapeHtml(cq) + '"' : 'جرّب فلتر آخر')}</p>
+        ${allContests.length === 0 ? `<div class="c-steps">
+          <div class="c-step"><b>1</b><span>لما تعلن مسابقة لفرقتك هتلاقيها هنا، وتقدر تدخلها بضغطة</span></div>
+          <div class="c-step"><b>2</b><span>جوه المسابقة بتجاوب الأسئلة في الوقت المحدد، وتشوف ترتيبك لحظة بلحظة</span></div>
+          <div class="c-step"><b>3</b><span>آخر المسابقة بيتعلن الفائز، ونتيجتك بتتسجل في «انتصاراتي»</span></div>
+        </div>` : ''}
       </div>
     `;
     return;
   }
 
-  filteredContests.forEach(contest => {
+  list.forEach(contest => {
     grid.appendChild(createContestCard(contest));
   });
 }
+
+function renderHistory() {
+  const box = $('conHist'); if (!box) return;
+  const pool = (typeof rawContests !== 'undefined' && rawContests) ? rawContests : [];
+  const mine = pool.filter(c => (c.contestants || []).some(x => String(x && x.id) === String(userId)) || (c.winner && String(c.winner.id) === String(userId)));
+  if (!mine.length) { box.hidden = true; box.innerHTML = ''; return; }
+  mine.sort((a, b) => new Date(b.endAt || b.startAt || 0) - new Date(a.endAt || a.startAt || 0));
+  const rows = mine.slice(0, 3).map(c => {
+    const won = c.winner && String(c.winner.id) === String(userId);
+    const label = won ? 'فزت' : (c.status === 'finished' ? 'شاركت' : (c.status === 'active' ? 'جارية' : 'مسجّل'));
+    const t = c.endAt || c.startAt;
+    const when = t ? new Date(t).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) : '';
+    return `<div class="c-hrow"><b>${escapeHtml(c.title || c.name || 'مسابقة')}</b><span class="c-hw${won ? ' win' : ''}">${label}</span><i>${when}</i></div>`;
+  }).join('');
+  box.hidden = false;
+  box.innerHTML = `<div class="c-hh"><b>آخر مسابقاتي</b><small>${mine.length} مشاركة</small></div>${rows}`;
+}
+
+(function () {
+  const el = document.getElementById('conSearch');
+  if (el) el.addEventListener('input', function () { try { renderContests(); } catch (e) {} });
+})();
 
 function createContestCard(contest) {
   const card = document.createElement('div');
