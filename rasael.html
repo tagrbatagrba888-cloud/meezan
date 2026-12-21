@@ -524,7 +524,11 @@ let db;try{db=initializeFirestore(app,{experimentalAutoDetectLongPolling:true,lo
 const $=id=>document.getElementById(id);
 const PUSH_API='https://vercel-server-nine-tau.vercel.app/api/send';
 const PUSH_KEY='Meezan2026Secret';
-const me=sessionStorage.getItem('meezan_user_id');
+const meRec=(()=>{try{const r=JSON.parse(localStorage.getItem('meezan_persist_v1')||'null');return (r&&r.d&&r.d.meezan_user_id)||null}catch(e){return null}})();
+let me=sessionStorage.getItem('meezan_user_id');
+if(!me&&meRec){me=meRec;try{sessionStorage.setItem('meezan_user_id',me)}catch(e){}}
+function meSync(){try{let cur=sessionStorage.getItem('meezan_user_id');let rec=null;try{const r=JSON.parse(localStorage.getItem('meezan_persist_v1')||'null');rec=(r&&r.d&&r.d.meezan_user_id)||null}catch(e){}if(!cur&&rec){cur=rec;sessionStorage.setItem('meezan_user_id',cur)}if(cur&&cur!==me){if(sessionStorage.getItem('meezan_id_reloaded')==='1')return;try{sessionStorage.setItem('meezan_id_reloaded','1')}catch(e){}location.reload()}else{try{sessionStorage.removeItem('meezan_id_reloaded')}catch(e){}}}catch(e){}}
+setInterval(meSync,3000);
 try{if(me&&window.caches)caches.open('rsl-me').then(c=>c.put('/__rsl_me',new Response(String(me)))).catch(()=>{})}catch(e){}
 $('hBack').onclick=()=>SS.del('rsl_open_'+me);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -556,9 +560,7 @@ function lockOut(){const bd=document.body;if(bd.classList.contains('locked'))ret
 /* الدخول يتم فورًا لو مسموح؛ المنع لا يُقرّر إلا من رد السيرفر (حتى لا يتم إخراجك بالغلط من كاش قديم) */
 const gate=srv=>{if(!cfgOk)return;if(allowed()){const bd=document.body;bd.classList.remove('locked');bd.classList.remove('pend');clearInterval(lockIv);lockIv=null}else if(srv)lockOut()};
 if(cfgOk&&allowed())document.body.classList.remove('pend');
-/* كاش حديث بيقول ممنوع: نعرض كارت المنع فورًا بدل شاشة فاضية (الكاش القديم ما بيطردش حد) */
-try{if(cfgOk&&!allowed()&&cfg0&&cfg0._t&&(Date.now()-cfg0._t)<3600000)lockOut()}catch(e){}
-/* مفيش رد من السيرفر خلال 4 ثواني: شاشة فاضية ممنوعة */
+/* الكاش ما بيعرضش المنع أبدًا — المنع قرار سيرفر فقط (gate(true)). الكاش بيستخدم للدخول المبكر بس. */
 
 const other=c=>(c.members||[]).find(m=>m!==me);
 const myClr=c=>((c.cleared||{})[me])||0;
@@ -585,9 +587,33 @@ function loadProfiles(ids){
 const __MSG_DOC='https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents/settings/messaging?key=AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0';
 const __msgDec=v=>{if(!v||typeof v!=='object')return null;if(v.stringValue!==undefined)return v.stringValue;if(v.integerValue!==undefined)return Number(v.integerValue);if(v.doubleValue!==undefined)return v.doubleValue;if(v.booleanValue!==undefined)return v.booleanValue;if(v.nullValue!==undefined)return null;if(v.arrayValue)return (v.arrayValue.values||[]).map(__msgDec);if(v.mapValue){const o={},f=v.mapValue.fields||{};Object.keys(f).forEach(k=>{o[k]=__msgDec(f[k])});return o}return null};
 const __msgDecFields=f=>{const o={};Object.keys(f||{}).forEach(k=>{o[k]=__msgDec(f[k])});return o};
-fetch(__MSG_DOC,{cache:'no-store'}).then(r=>{if(r.status===404)return {fields:{}};if(!r.ok)throw new Error('settings read '+r.status);return r.json()})
-  .then(d=>{cfg=Object.assign({allowAll:false,overrides:{}},__msgDecFields(d.fields));cfgOk=true;LS.set('rsl_cfg',Object.assign({},cfg,{_t:Date.now()}));render();gate(true);restore()})
-  .catch(e=>diag('إعدادات المراسلة',e));
+let cfgTries=0,cfgWatch=null,cfgEl=null;
+function cfgFail(){
+  const bd=document.body;bd.classList.remove('pend');bd.classList.remove('locked');clearInterval(lockIv);lockIv=null;
+  if(cfgEl)return;
+  cfgEl=document.createElement('div');cfgEl.id='mzCfgFail';
+  cfgEl.setAttribute('style','position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg-page,#faf7ef);color:var(--text-main,#1e2a25);font-family:inherit;padding:24px;text-align:center');
+  cfgEl.innerHTML='<div style="font-size:17px;font-weight:700">تعذر التحقق من صلاحيتك</div><div style="opacity:.75;font-size:14px">تحقق من اتصالك بالإنترنت ثم أعد المحاولة</div><button id="mzCfgRetry" style="padding:10px 22px;border-radius:999px;border:0;background:var(--primary,#0f3d2e);color:#fff;font-size:15px;font-weight:700">إعادة المحاولة</button>';
+  document.body.appendChild(cfgEl);
+  document.getElementById('mzCfgRetry').onclick=()=>{if(cfgEl){cfgEl.remove();cfgEl=null}cfgTries=0;loadCfg()};
+}
+function loadCfg(){
+  if(!cfgWatch)cfgWatch=setTimeout(()=>{if(!allowed())cfgFail()},8000);
+  const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+  const t=ctl?setTimeout(()=>{try{ctl.abort()}catch(e){}},6000):null;
+  fetch(__MSG_DOC,{cache:'no-store',signal:ctl?ctl.signal:undefined}).then(r=>{
+    if(r.status===404)throw new Error('settings document missing');
+    if(!r.ok)throw new Error('settings read '+r.status);
+    return r.json()})
+  .then(d=>{if(t)clearTimeout(t);if(cfgWatch){clearTimeout(cfgWatch);cfgWatch=null}
+    cfg=Object.assign({allowAll:false,overrides:{}},__msgDecFields(d.fields));cfgOk=true;
+    LS.set('rsl_cfg',Object.assign({},cfg,{_t:Date.now()}));
+    if(cfgEl){cfgEl.remove();cfgEl=null}
+    render();gate(true);restore()})
+  .catch(e=>{if(t)clearTimeout(t);diag('إعدادات المراسلة',e);
+    if(++cfgTries<2){loadCfg()}else if(allowed()){document.body.classList.remove('pend')}else{cfgFail()}});
+}
+loadCfg();
 
 const prevUpd={},dlSent={};let lastSg='';
 onSnapshot(query(collection(db,'chats'),where('members','array-contains',me)),s=>{
