@@ -1770,6 +1770,26 @@ html[data-theme="dark"]{
 .hw-card:last-child::after{ display:none; }
 .hw-card.not-started::before,.hw-card.opened::before{ border-color:var(--info); }
 .hw-card.draft::before,.hw-card.pending::before,.hw-card.closed::before{ border-color:var(--warning); }
+
+/* ⚡ ملخص الواجبات + شريحة المسودة + شريط النسبة */
+.hw-summary{ background:var(--bg-card); border:1px solid var(--border); border-radius:16px; padding:14px 16px; margin-bottom:14px; }
+.hw-summary-top{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+.hw-summary-title{ font-size:12px; font-weight:800; color:var(--text-sub); }
+.hw-summary-sub{ font-size:12.5px; font-weight:900; color:var(--text-main); }
+.hw-summary-bar{ height:6px; border-radius:999px; background:var(--bg-input); overflow:hidden; margin:10px 0; }
+.hw-summary-bar span{ display:block; height:100%; border-radius:999px; background:var(--primary-light); transition:width .35s ease; }
+.hw-summary-row{ display:flex; gap:20px; flex-wrap:wrap; }
+.hw-summary-item{ display:flex; flex-direction:column; gap:2px; }
+.hw-summary-num{ font-size:15px; font-weight:900; color:var(--text-main); }
+.hw-summary-lbl{ font-size:11px; font-weight:700; color:var(--text-sub); }
+.hw-draft-chip{ display:inline-flex; align-items:center; gap:6px; margin-bottom:10px; padding:6px 10px; border-radius:999px; background:rgba(201,169,97,.14); border:1px solid rgba(201,169,97,.5); color:#8A6D2F; font-size:11.5px; font-weight:800; }
+[data-theme="dark"] .hw-draft-chip{ color:var(--accent-light); }
+.hw-score-bar{ margin-top:10px; height:6px; border-radius:999px; background:var(--bg-input); overflow:hidden; }
+.hw-score-bar span{ display:block; height:100%; border-radius:999px; }
+.hw-score-bar span.pass{ background:var(--success); }
+.hw-score-bar span.fail{ background:var(--error); }
+.hw-score-bar span.wait{ background:var(--warning); opacity:.4; }
+.hw-score-cap{ display:flex; justify-content:space-between; margin-top:6px; font-size:11px; font-weight:700; color:var(--text-sub); }
 .hw-card.passed::before{ border-color:var(--success); }
 .hw-card.failed::before,.hw-card.blocked::before{ border-color:var(--error); }
 
@@ -1903,6 +1923,7 @@ html[data-theme="dark"]{
     </button>
   </div>
 
+  <div class="hw-summary" id="hwSummary" hidden></div>
   <div class="homeworks-grid" id="homeworksGrid"></div>
 
 </div>
@@ -2724,8 +2745,57 @@ function updateFilterCounts() {
   $('filterBlocked').textContent = filtered.filter(h => getHomeworkStatus(h) === 'blocked').length;
 }
 
+
+// ============================================================
+// ⚡ ملخص «حالتي في الواجبات» — من البيانات المحمّلة نفسها، بدون أي قراءة زيادة
+// ============================================================
+function renderHomeworkSummary() {
+  const box = $('hwSummary');
+  if (!box) return;
+  if (!hasLoadedOnce) { box.hidden = true; return; }
+
+  const visible = allHomeworks.filter(h =>
+    h.status === 'published' &&
+    (!h.grade || h.grade === myGrade) &&
+    !hiddenHomeworks.has(h.id)
+  );
+  if (!visible.length) { box.hidden = true; return; }
+
+  let submitted = 0, pending = 0, sumPct = 0, graded = 0;
+  visible.forEach(h => {
+    const s = mySubs[h.id];
+    if (!s || !s.submitted) return;
+    submitted++;
+    if (s.corrected) {
+      const total = s.totalScore || (h.questions || []).reduce((a, q) => a + (q.score || 1), 0);
+      if (total > 0) { sumPct += Math.min(100, Math.round(((s.score || 0) / total) * 100)); graded++; }
+    } else {
+      pending++;
+    }
+  });
+
+  const pct = Math.round((submitted / visible.length) * 100);
+  const avg = graded ? Math.round(sumPct / graded) + '%' : '—';
+
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="hw-summary-top">
+      <span class="hw-summary-title">حالتي في الواجبات</span>
+      <span class="hw-summary-sub">مسلّم ${submitted} من ${visible.length}</span>
+    </div>
+    <div class="hw-summary-bar"><span style="width:${pct}%"></span></div>
+    <div class="hw-summary-row">
+      <div class="hw-summary-item"><span class="hw-summary-num">${submitted}</span><span class="hw-summary-lbl">مسلّم</span></div>
+      <div class="hw-summary-item"><span class="hw-summary-num">${avg}</span><span class="hw-summary-lbl">متوسط النسبة</span></div>
+      <div class="hw-summary-item"><span class="hw-summary-num">${pending}</span><span class="hw-summary-lbl">مستني تصحيح</span></div>
+    </div>
+  `;
+}
+
 function renderHomeworks() {
   const grid = $('homeworksGrid');
+
+  renderHomeworkSummary();
 
   if (!hasLoadedOnce) {
     grid.innerHTML = `
@@ -2810,6 +2880,24 @@ function createHomeworkCard(hw) {
 
   let resultBoxHTML = '';
   const isResultHidden = (hiddenStudentResults[`homework_${hw.id}`] || new Set()).has(userId);
+  const subTotal = (sub && sub.totalScore) || totalScore || 0;
+  const subPercent = (sub && sub.corrected && subTotal > 0)
+    ? Math.min(100, Math.round(((sub.score || 0) / subTotal) * 100))
+    : null;
+  let scoreBarHTML = '';
+  if (status !== 'opened' && sub && sub.submitted) {
+    if (subPercent !== null && !isResultHidden) {
+      scoreBarHTML = `
+        <div class="hw-score-bar"><span class="${subPercent >= 50 ? 'pass' : 'fail'}" style="width:${subPercent}%"></span></div>
+        <div class="hw-score-cap"><span>${subPercent}%</span><span>${sub.score} من ${sub.totalScore}</span></div>
+      `;
+    } else if (!sub.corrected) {
+      scoreBarHTML = `
+        <div class="hw-score-bar"><span class="wait" style="width:100%"></span></div>
+        <div class="hw-score-cap"><span>مستني التصحيح</span><span>تم التسليم</span></div>
+      `;
+    }
+  }
 
   if (status !== 'opened' && sub && sub.submitted && sub.corrected && !isResultHidden) {
     const percent = sub.totalScore > 0 ? Math.round((sub.score / sub.totalScore) * 100) : 0;
@@ -2845,6 +2933,10 @@ function createHomeworkCard(hw) {
   }
 
   const hasDraft = !!localStorage.getItem(draftKeyFor(hw.id));
+  const showDraftChip = hasDraft && (status === 'not-started' || status === 'draft' || status === 'opened');
+  const draftChipHTML = showDraftChip
+    ? `<div class="hw-draft-chip"><i class="fas fa-bookmark"></i> عندك مسودة — كمّل من حيث وقفت</div>`
+    : '';
 
   let actionsHTML = '';
 
@@ -2918,6 +3010,7 @@ function createHomeworkCard(hw) {
     </div>
 
     <div class="hw-body">
+      ${draftChipHTML}
       ${hw.description ? `<div class="hw-desc">${escapeHtml(hw.description)}</div>` : ''}
 
       <div class="hw-stats">
@@ -2937,6 +3030,7 @@ function createHomeworkCard(hw) {
 
       ${openAccessBoxHTML}
       ${resultBoxHTML}
+      ${scoreBarHTML}
 
       <div class="hw-info-row" style="gap: 6px; flex-wrap: wrap;">
         ${gradeBadge}
