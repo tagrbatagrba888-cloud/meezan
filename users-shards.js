@@ -31,6 +31,12 @@ export function shardItems(items, n) {
 export async function mirrorUserShard(db, col, items, username) {
   const n = shardOf(username);
   await setDoc(doc(db, col, 'all_' + n), { items: shardItems(items, n), updatedAt: serverTimestamp() });
+  // Keep the small login document in step with every save, so a password
+  // changed on any page is the one login checks first.
+  try {
+    const u = (items || []).find((x) => (x.username || '').toLowerCase() === String(username || '').toLowerCase());
+    if (u && col === 'users') await setDoc(doc(db, LOOKUP, String(username).trim().toLowerCase()), u);
+  } catch (e) {}
   return n;
 }
 
@@ -49,14 +55,26 @@ const LOOKUP = 'user_lookup';
 export async function fetchLoginUser(db, col, username, encryptedPassword) {
   const key = String(username || '').trim().toLowerCase();
   if (key && col === 'users') {
+    let lookup = null;
     try {
       const snap = await getDoc(doc(db, LOOKUP, key));
-      if (snap.exists()) {
-        const u = snap.data();
-        if (u && u.passwordEncrypted === encryptedPassword) return [u];
-      }
+      if (snap.exists()) lookup = snap.data();
     } catch (e) {
       console.log('lookup read error:', e.message);
+    }
+    if (lookup) {
+      if (lookup.passwordEncrypted === encryptedPassword) return [lookup];
+      // A mismatch is not proof of a wrong password: the small document can be
+      // older than the array when a password was changed on another page. Check
+      // this student's own shard, about 9KB, before the whole 1.3MB array.
+      try {
+        const sh = await getDoc(doc(db, col, 'all_' + shardOf(key)));
+        const u = sh.exists() ? (sh.data().items || []).find((x) => (x.username || '').toLowerCase() === key) : null;
+        if (u) {
+          if (u.passwordEncrypted === encryptedPassword) { try { await setDoc(doc(db, LOOKUP, key), u); } catch (e) {} }
+          return [u];
+        }
+      } catch (e) {}
     }
   }
 
