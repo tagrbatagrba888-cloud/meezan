@@ -2161,6 +2161,9 @@ html[data-theme="dark"] .c-st-d.on{background:var(--c-green);color:var(--c-ok-in
 html[data-theme="dark"] .c-lvl-b.on{background:var(--c-green);color:var(--c-ok-ink)}
 html[data-theme="dark"] .c-lvl-bar i{background:var(--c-accent)}
 </style>
+<style id="mz-lvl-merge">
+.c-lvl{margin-top:11px;padding-top:11px;border-top:1px solid var(--c-line)}
+</style>
 </head>
 <body>
 <main class="c-home" id="cHome">
@@ -2226,9 +2229,7 @@ html[data-theme="dark"] .c-lvl-bar i{background:var(--c-accent)}
     </div>
     <div class="c-st-week" id="cStWeek" aria-hidden="true"></div>
     <div class="c-st-goal" id="cStGoal"></div>
-  </section>
-
-  <section class="c-lvl" id="cLvl" aria-label="مستواك">
+  <div id="cLvl" class="c-lvl">
     <div class="c-lvl-top">
       <span class="c-lvl-ring"><b id="cLvlNum">1</b></span>
       <span class="c-lvl-txt">
@@ -2238,7 +2239,9 @@ html[data-theme="dark"] .c-lvl-bar i{background:var(--c-accent)}
     </div>
     <div class="c-lvl-bar"><i id="cLvlBar"></i></div>
     <div class="c-lvl-badges" id="cLvlBadges"></div>
+    </div>
   </section>
+
 
   <div class="c-search">
     <i class="fas fa-magnifying-glass"></i>
@@ -5634,8 +5637,8 @@ if ('serviceWorker' in navigator) {
       box.innerHTML = '<div class="c-due-empty">مفيش مطلوب منك دلوقتي 👌<br>أي امتحان أو واجب ينزل هيظهر هنا أول ما ينزل</div>';
       return;
     }
-    let h = all.slice(0, 4).map(mzRow).join('');
-    if (all.length > 4) h += '<button class="c-due-more" id="cDueMore" type="button">و' + AR(all.length - 4) + ' كمان — شوفهم في التقويم</button>';
+    let h = all.slice(0, 3).map(mzRow).join('');
+    if (all.length > 3) h += '<button class="c-due-more" id="cDueMore" type="button">و' + AR(all.length - 3) + ' كمان — شوفهم في التقويم</button>';
     box.innerHTML = h;
     const more = $c('cDueMore');
     if (more) more.addEventListener('click', openCal);
