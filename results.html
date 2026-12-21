@@ -762,7 +762,29 @@
   .score-title.failed { color: var(--error); }
   .score-title.pending { color: var(--warning); }
   .score-numbers { font-size: 12.5px; color: var(--text-sub); font-weight: 700; }
-  .score-numbers strong { color: var(--text-main); font-weight: 900; }
+  .score-numbers strong { color: var(--text-main); font-weight: 900; direction:ltr; unicode-bidi:isolate; display:inline-block; }
+
+  /* ===== ملخص «حالتي الدراسية» ===== */
+  .rs-sum { background: var(--c-strong); color: var(--c-onstrong); border-radius: 20px; padding: 14px 16px 13px; margin-bottom: 14px; box-shadow: 0 8px 22px rgba(0,0,0,.16); }
+  .rs-sum[hidden] { display: none; }
+  .rs-sum-head { display: flex; align-items: center; gap: 12px; }
+  .rs-sum-ic { width: 42px; height: 42px; border-radius: 13px; background: rgba(255,255,255,.14); display: grid; place-items: center; font-size: 16px; flex: none; }
+  .rs-sum-txt { flex: 1; min-width: 0; }
+  .rs-sum-k { font-size: 10.5px; font-weight: 800; letter-spacing: .4px; color: var(--c-onstrong-soft2, rgba(255,255,255,.7)); }
+  .rs-sum-t { font-size: 21px; font-weight: 900; color: var(--c-onstrong); margin-top: 1px; direction: ltr; text-align: right; }
+  .rs-sum-s { font-size: 11.5px; font-weight: 700; color: var(--c-onstrong-soft, rgba(255,255,255,.8)); margin-top: 2px; }
+  .rs-sum-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.18); overflow: hidden; margin: 12px 0 8px; }
+  .rs-sum-bar span { display: block; height: 100%; border-radius: 99px; background: #C9A961; }
+  .rs-sum-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 800; color: var(--c-onstrong-soft, rgba(255,255,255,.82)); }
+  .rs-pend { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .rs-pend-row { display: flex; align-items: center; gap: 10px; background: var(--bg-card); border: 2px solid var(--border); border-inline-start: 4px solid var(--warning); border-radius: 14px; padding: 10px 12px; cursor: pointer; text-align: start; width: 100%; font-family: inherit; }
+  .rs-pend-row .ty { color: var(--warning); font-size: 14px; }
+  .rs-pend-row .nm { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rs-pend-row .st { font-size: 11px; font-weight: 800; color: var(--text-sub); white-space: nowrap; }
+  .rs-delta { font-size: 11px; font-weight: 800; margin-top: 3px; }
+  .rs-delta .rs-d { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+  .rs-delta.up { color: var(--success); }
+  .rs-delta.down { color: var(--error); }
 
   .item-actions {
     display: grid;
@@ -796,7 +818,7 @@
     box-shadow: 0 6px 18px var(--shadow);
   }
 
-  [data-theme="dark"] .btn-action.primary { color: var(--bg-page); }
+  [data-theme="dark"] .btn-action.primary { background: #EAF3EE; color: #0B1310; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 
   .btn-action.primary:hover { transform: translateY(-2px); box-shadow: 0 10px 26px var(--shadow); }
   .btn-action.info { background: var(--c-info); color: var(--c-on-info); }
@@ -1922,6 +1944,9 @@ html[data-theme="dark"]{
 
 <div class="container">
 
+  <div class="rs-sum" id="rsSummary" hidden></div>
+  <div class="rs-pend" id="rsPending"></div>
+
   <div class="stats-grid">
     <div class="stat-card">
       <div class="stat-icon"><i class="fas fa-file-pen"></i></div>
@@ -2681,6 +2706,104 @@ function updateStats() {
   $('tabHomeworksCount').textContent = visibleHwIds.size;
   $('tabExamsCount').textContent = visibleExIds.size;
   $('tabCertsCount').textContent = myCertificates.length;
+
+  renderResultsSummary();
+}
+
+// ============================================================
+// 📊 ملخص «حالتي الدراسية» — متوسط، تقدّم، وأعلى مادة
+// ============================================================
+function rsCorrectedList() {
+  const hwIds = new Set(filterByMyGrade(myHomeworksAll).map(h => String(h.id)));
+  const exIds = new Set(filterByMyGrade(myExamsAll).map(e => String(e.id)));
+  const out = [];
+  Object.values(myHWSubs).forEach(s => {
+    if (!s.submitted || !s.corrected || !(s.totalScore > 0) || !hwIds.has(String(s.homeworkId))) return;
+    out.push({ type: 'homework', pct: calcPercent(s.score, s.totalScore), id: s.homeworkId, sub: s });
+  });
+  Object.values(myExamSubs).forEach(s => {
+    if (!s.submitted || !s.corrected || !(s.totalScore > 0) || !exIds.has(String(s.examId))) return;
+    out.push({ type: 'exam', pct: calcPercent(s.score, s.totalScore), id: s.examId, sub: s });
+  });
+  return out;
+}
+
+function myAveragePercent() {
+  const l = rsCorrectedList();
+  if (!l.length) return 0;
+  return Math.round(l.reduce((a, x) => a + x.pct, 0) / l.length);
+}
+
+function rsDeltaHTML(percent, corrected) {
+  if (!corrected) return '';
+  const avg = myAveragePercent();
+  if (!avg) return '';
+  const d = percent - avg;
+  if (d === 0) return '<div class="rs-delta">قد متوسطك بالظبط</div>';
+  return `<div class="rs-delta ${d > 0 ? 'up' : 'down'}"><span class="rs-d">${d > 0 ? '+' : '−'}${Math.abs(d)}%</span> ${d > 0 ? 'فوق' : 'تحت'} متوسطك</div>`;
+}
+
+function rsItemName(type, id) {
+  const src = type === 'homework' ? myHomeworksAll : myExamsAll;
+  const it = src.find(x => String(x.id) === String(id));
+  return it ? (it.name || 'بدون اسم') : 'عنصر محذوف';
+}
+
+function renderResultsSummary() {
+  const box = $('rsSummary');
+  const pendBox = $('rsPending');
+  if (!box || !pendBox) return;
+
+  if (!userDataLoaded) { box.hidden = true; pendBox.innerHTML = ''; return; }
+
+  const corrected = rsCorrectedList();
+  const avg = corrected.length ? Math.round(corrected.reduce((a, x) => a + x.pct, 0) / corrected.length) : 0;
+  const best = corrected.slice().sort((a, b) => b.pct - a.pct)[0];
+
+  const hwVisible = filterByMyGrade(myHomeworksAll).length;
+  const exVisible = filterByMyGrade(myExamsAll).length;
+  const totalItems = hwVisible + exVisible;
+  const doneHw = Object.values(myHWSubs).filter(s => s.submitted).length;
+  const doneEx = Object.values(myExamSubs).filter(s => s.submitted).length;
+  const done = Math.min(doneHw + doneEx, totalItems || (doneHw + doneEx));
+  const pctDone = totalItems ? Math.round((done / totalItems) * 100) : 0;
+
+  const pending = [];
+  Object.values(myHWSubs).forEach(s => { if (s.submitted && !s.corrected) pending.push({ type: 'homework', id: s.homeworkId, sub: s }); });
+  Object.values(myExamSubs).forEach(s => { if (s.submitted && !s.corrected) pending.push({ type: 'exam', id: s.examId, sub: s }); });
+
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="rs-sum-head">
+      <div class="rs-sum-ic"><i class="fas fa-chart-line"></i></div>
+      <div class="rs-sum-txt">
+        <div class="rs-sum-k">متوسطك في اللي اتصحح</div>
+        <div class="rs-sum-t">${corrected.length ? avg + '%' : '—'}</div>
+        <div class="rs-sum-s">${best ? 'أعلى مادة: ' + escapeHtml(rsItemName(best.type, best.id)) + ' · ' + best.pct + '%' : 'لسه مفيش نتائج مصححة'}</div>
+      </div>
+    </div>
+    <div class="rs-sum-bar"><span style="width:${pctDone}%"></span></div>
+    <div class="rs-sum-foot"><span>خلّصت ${done}${totalItems ? ' من ' + totalItems : ''}</span><span>${pending.length ? pending.length + ' مستني التصحيح' : 'كل حاجة اتصححت'}</span></div>
+  `;
+
+  pendBox.innerHTML = pending.slice(0, 3).map(p => `
+    <button class="rs-pend-row" type="button" data-rs-pend="${p.type}|${p.id}">
+      <i class="fas ${p.type === 'homework' ? 'fa-file-pen' : 'fa-graduation-cap'} ty"></i>
+      <span class="nm">${escapeHtml(rsItemName(p.type, p.id))}</span>
+      <span class="st">مستني التصحيح</span>
+      <i class="fas fa-chevron-left" style="color:var(--text-sub);font-size:11px"></i>
+    </button>
+  `).join('');
+
+  pendBox.querySelectorAll('[data-rs-pend]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [type, id] = btn.dataset.rsPend.split('|');
+      const sub = type === 'homework' ? myHWSubs[id] : myExamSubs[id];
+      const src = type === 'homework' ? myHomeworksAll : myExamsAll;
+      const item = src.find(x => String(x.id) === String(id));
+      if (item) openAnswersModal(type, item, sub || {});
+    });
+  });
 }
 
 function calcPercent(score, total) {
@@ -2846,6 +2969,7 @@ function createHWCard(item) {
           <div class="score-numbers">
             درجتك: <strong>${sub.score} / ${sub.totalScore}</strong>
           </div>
+          ${rsDeltaHTML(percent, corrected)}
         </div>
       </div>
     `;
@@ -3044,6 +3168,7 @@ function createExamCard(item) {
           <div class="score-numbers">
             درجتك: <strong>${sub.score} / ${sub.totalScore}</strong>
           </div>
+          ${rsDeltaHTML(percent, corrected)}
         </div>
       </div>
     `;

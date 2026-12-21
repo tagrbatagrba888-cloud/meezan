@@ -48,6 +48,17 @@ html[data-theme="dark"] .hero{background-color:var(--c-ok);background-image:url(
 .tile small{display:block;font-size:12px;color:var(--text-sub);font-weight:600;margin-top:3px}
 .tile .bar{height:5px;background:var(--border);border-radius:5px;margin-top:10px;overflow:hidden}.tile .bar i{display:block;height:100%;font-size:0;margin:0;background:var(--sc);width:0}
 .res{margin-top:10px}
+/* ===== حال النهاردة + السلسلة ===== */
+.today{background:var(--bg-card);border:2px solid var(--border);border-right:5px solid var(--primary);border-radius:18px;padding:14px;margin-top:10px;box-shadow:0 4px 14px var(--shadow)}
+.today .th{display:flex;align-items:baseline;gap:8px}
+.today .th b{font-size:15px;font-weight:900}
+.today .th small{font-size:12px;color:var(--text-sub);font-weight:700;margin-right:auto}
+.today .tb{height:7px;background:var(--border);border-radius:7px;margin-top:10px;overflow:hidden}
+.today .tb i{display:block;height:100%;background:var(--primary);border-radius:7px;min-width:2px}
+[data-theme="dark"] .today .tb i{background:#93C4AE}
+.today .tf{display:flex;gap:10px;margin-top:10px;font-size:12px;font-weight:800;color:var(--text-sub);flex-wrap:wrap}
+.today .tf b{color:var(--text-main)}
+.today .tk{color:var(--ok)}
 .rs{display:flex;gap:10px;background:var(--bg-card);border:2px solid var(--border);border-right:4px solid var(--sc);border-radius:14px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
 .rs .t{font-family:'Amiri Quran',serif;font-size:17px;line-height:1.9;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rs small{display:block;color:var(--text-sub);font-weight:700;font-size:11px}
@@ -148,6 +159,7 @@ html[data-theme="dark"]{
 <div class="hero"><div class="dt" id="dt"></div><h1 id="hg">السلام عليكم</h1><p id="hp"></p><button type="button" class="go" id="go" hidden><i class="fas fa-sun" id="goi"></i><span id="got"></span><i class="fas fa-chevron-left"></i></button></div>
 <input id="sq" type="search" aria-label="بحث في الأذكار والأدعية" placeholder="ابحث في الأذكار والأدعية..." autocomplete="off">
 <div class="res" id="res"></div>
+<div class="today" id="azToday"></div>
 <div class="grid" id="grid"></div>
 </main>
 
@@ -340,6 +352,29 @@ cfgWatch(db, 'settings/azkar',s=>{
   if(v.dataVersion!==old){Object.keys(MEM).forEach(k=>delete MEM[k])}
   setTimeout(()=>{renderHome();if(CUR&&!SECS[CUR]){$('rx').onclick();return}if(CUR&&v.dataVersion!==old)openSec(CUR,null,true)},0)},()=>{});
 
+
+// ===== حال النهاردة + سلسلة الأيام =====
+let TODAY={all:0,done:0,sec:{}};
+const azHist=()=>{try{return JSON.parse(localStorage.getItem('az_hist')||'[]')}catch(e){return[]}};
+const azMark=d=>{const h=azHist();if(!h.includes(d)){h.push(d);try{localStorage.setItem('az_hist',JSON.stringify(h.slice(-150)))}catch(e){}}};
+function streak(){const h=azHist();const d=new Date();
+  const key=x=>x.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+  if(!h.includes(key(d)))d.setDate(d.getDate()-1);
+  let n=0;while(h.includes(key(d))&&n<400){n++;d.setDate(d.getDate()-1)}return n}
+function paintToday(){
+  const o=$('azToday');if(!o)return;
+  const all=TODAY.all,done=TODAY.done,pct=all?Math.round(done/all*100):0;
+  if(done>0)azMark(today());
+  const st=streak(),left=Math.max(0,all-done);
+  o.innerHTML=`<div class="th"><b>حال النهاردة</b><small>${all?`${ar(done)} من ${ar(all)} ذكر`:'لسه مفيش أذكار متاحة'}</small></div>
+  <div class="tb"><i style="width:${pct}%"></i></div>
+  <div class="tf"><span>أنجزت <b>${ar(pct)}%</b></span>${st>1?`<span>سلسلة <b>${ar(st)}</b> يوم</span>`:''}${all?`<span>${left?`فاضل <b>${ar(left)}</b>`:'<span class="tk">تم ورد النهاردة ✓</span>'}</span>`:''}</div>`}
+function recalcToday(){
+  for(const s in TODAY.sec){const m=MEM[s];if(!m)continue;const st=getSt(s);
+    TODAY.sec[s]={n:m.length,done:Object.values(st).filter(v=>v<=0).length}}
+  const v=Object.values(TODAY.sec);
+  TODAY.all=v.reduce((a,x)=>a+x.n,0);TODAY.done=v.reduce((a,x)=>a+x.done,0);
+  paintToday()}
 // ===== الصفحة الرئيسية =====
 const cairoH=()=>+new Intl.DateTimeFormat('en-GB',{hour:'numeric',hour12:false,timeZone:'Africa/Cairo'}).format(new Date())%24;
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
@@ -355,11 +390,11 @@ async function renderHome(){
   $('hp').textContent='اذكروا الله كثيرًا، حتى بدون إنترنت بعد أول فتح';
   const k=am?'morning':'evening';
   if(secOn(k)){$('go').hidden=false;$('goi').className='fas '+SECS[k].i;$('got').textContent='ابدأ '+secT(k);$('go').onclick=()=>openSec(k)}else $('go').hidden=true;
-  const tiles=[];
+  const tiles=[];TODAY.sec={};
   for(const s of SK){if(!secOn(s))continue;let n=null;try{const c=MEM[s]||(await kv('items:'+s));n=c?(c.rows||c).length:null}catch(e){}
-    const st=getSt(s),done=n?Object.values(st).filter(v=>v<=0).length:0;
-    tiles.push(`<button type="button" class="tile" data-s="${s}" style="--sc:${SECS[s].c}"><i class="fas ${SECS[s].i}"></i><b>${esc(secT(s))}</b><small>${n!==null?ar(n)+' ذكر':'اضغط للفتح'}</small><div class="bar"><i style="width:${n?Math.round(done/n*100):0}%"></i></div></button>`)}
-  $('grid').innerHTML=tiles.join('')}
+    const st=getSt(s),done=n?Object.values(st).filter(v=>v<=0).length:0;TODAY.sec[s]={n:n||0,done:done};
+    tiles.push(`<button type="button" class="tile" data-s="${s}" style="--sc:${SECS[s].c}"><i class="fas ${SECS[s].i}"></i><b>${esc(secT(s))}</b><small>${n===null?'اضغط للفتح':(!n?'مفيش محتوى':(done>=n?'خلصته ✓':`فاضل ${ar(n-done)} من ${ar(n)}`))}</small><div class="bar"><i style="width:${n?Math.round(done/n*100):0}%"></i></div></button>`)}
+  $('grid').innerHTML=tiles.join('');recalcToday()}
 $('grid').onclick=e=>{const t=e.target.closest('[data-s]');if(t)openSec(t.dataset.s)};
 renderHome();
 
@@ -432,7 +467,7 @@ function count(id){
     if(navigator.vibrate)navigator.vibrate(12);progress();return}
   if(navigator.vibrate)navigator.vibrate(35);
   if(a){a.classList.add('fl');if(b){b.style.setProperty('--f',100);b.innerHTML='<span class="n"><i class="fas fa-check"></i></span><span>تم، تقبّل الله</span>'}}
-  progress();
+  progress();recalcToday();
   setTimeout(()=>{if(CUR){render();toActive()}},420)}
 function lockedMsg(){
   toast('يرجى إنهاء الذكر الحالي أولًا');
@@ -444,11 +479,11 @@ $('rl').addEventListener('click',e=>{
   const a=e.target.closest('.az');if(!a)return;const id=a.dataset.id;
   if(e.target.closest('[data-cp]')){const r=ROWS.find(x=>x.id===id);if(r)share(r);return}
   if(e.target.closest('[data-rm]')){const b=e.target.closest('[data-rm]'),o=a.classList.toggle('open');b.innerHTML=o?'إخفاء <i class="fas fa-chevron-up"></i>':'قراءة كاملة <i class="fas fa-chevron-down"></i>';return}
-  if(e.target.closest('[data-undo]')){const r=ROWS.find(x=>x.id===id);if(!r)return;const st=getSt(CUR);delete st[id];setSt(CUR,st);START=0;render();toActive();return}
+  if(e.target.closest('[data-undo]')){const r=ROWS.find(x=>x.id===id);if(!r)return;const st=getSt(CUR);delete st[id];setSt(CUR,st);START=0;render();toActive();recalcToday();return}
   if(e.target.closest('[data-c]')){count(id);return}
   if(a.classList.contains('lk')){lockedMsg();return}
   if(a.classList.contains('pd')){const i=list().findIndex(r=>r.id===id);if(i>=0){START=i;render();toActive()}}});
-$('rr').onclick=async()=>{if(!await ask('إعادة العدّ من البداية لهذا القسم؟','إعادة العدّ'))return;setSt(CUR,{});START=0;render();toActive(true)};
+$('rr').onclick=async()=>{if(!await ask('إعادة العدّ من البداية لهذا القسم؟','إعادة العدّ'))return;setSt(CUR,{});START=0;render();toActive(true);recalcToday()};
 const setFs=d=>{fs=Math.min(48,Math.max(18,FS()+d));localStorage.setItem('az_fs',fs);applyFs();fit()};
 $('fm').onclick=()=>setFs(-2);$('fp').onclick=()=>setFs(2);
 $('rx').onclick=()=>{audioStop();CUR=null;$('rd').classList.remove('on');renderHome()};

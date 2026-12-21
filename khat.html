@@ -119,6 +119,12 @@ button{cursor:pointer}button:hover{border-color:var(--ac)}
 .dg{color:var(--dg)}select{flex:1;min-width:140px}
 main{max-width:900px;margin:0 auto;padding:14px}
 .bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:6px 0 12px}.bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .3s}
+.kprog{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.nxt{font:inherit;font-size:12.5px;padding:7px 12px;border-radius:12px;border:1px solid var(--ac);background:var(--ac2);color:var(--ac);cursor:pointer;white-space:nowrap}
+.nxt[disabled]{opacity:.45;cursor:default}
+[data-theme="dark"] .cell.done img{border-radius:10px;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.cnt{font-style:normal;font-size:10.5px;opacity:.72;margin-inline-start:5px;font-variant-numeric:tabular-nums}
+.tabs .on .cnt{opacity:.9}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.tabs button{white-space:nowrap}.tabs .on{background:var(--ac2);border-color:var(--ac);color:var(--ac);font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
 .cell{aspect-ratio:1;padding:2px;position:relative;display:flex;align-items:center;justify-content:center;font-size:22px;border-radius:12px;overflow:hidden}
@@ -136,7 +142,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 .pv{margin:10px 0;padding:14px;background:#fff;color:#000;border:2px solid var(--ac);border-radius:12px;min-height:150px;max-height:50vh;font-size:80px;line-height:1.5;word-break:break-word;overflow:auto;-webkit-font-smoothing:antialiased}#dlov .md{max-width:620px}#dlov label input{vertical-align:middle}
 .toast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%) translateY(140px);background:var(--sf);color:var(--tx);padding:14px 22px;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);border:2px solid var(--bd);font-weight:700;font-size:14px;display:flex;align-items:center;gap:10px;z-index:99999;transition:transform .4s ease,opacity .3s;opacity:0;max-width:calc(100vw - 32px)}.toast.show{transform:translateX(-50%) translateY(0);opacity:1}.toast.success{border-color:var(--ok)}.toast.success i{color:var(--ok)}.toast.error{border-color:var(--dg)}.toast.error i{color:var(--dg)}
 .dl{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));margin-top:16px;width:100%;padding:12px}
-.lims{display:flex;gap:6px;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;padding:7px 12px;border-radius:12px;background:var(--ac2);color:var(--ac);border:2px solid var(--bd)}.chip.full{color:var(--dg);border-color:var(--dg)}
+.lims{display:flex;gap:6px;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;padding:7px 12px;border-radius:12px;background:var(--ac2);color:var(--ac);border:2px solid var(--bd)}.chip.full{color:var(--tx);border-color:var(--ac);background:var(--ac2)}
 .md h2{font-weight:900}#dgov{z-index:40}
 #gd{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
 .gdt{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:700}.gdt input{accent-color:var(--ac);width:16px;height:16px}
@@ -169,7 +175,8 @@ html[data-theme="dark"]{
   --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
 }
 </style>
-<style>.bk{display:inline-block;font-size:13px;font-weight:700;color:inherit;text-decoration:none;opacity:.85;margin-bottom:6px}</style><style>.bk{display:inline-block;font-size:13px;font-weight:700;color:inherit;text-decoration:none;opacity:.85;margin-bottom:6px}@media(max-width:380px){.tabs{flex-wrap:wrap;gap:5px;padding-bottom:6px}.tabs button{font-size:12px;padding:6px 9px}main{padding-bottom:96px}}</style></head>
+<style>.bk{display:inline-block;font-size:13px;font-weight:700;color:inherit;text-decoration:none;opacity:.85;margin-bottom:6px}</style><style>.bk{display:inline-block;font-size:13px;font-weight:700;color:inherit;text-decoration:none;opacity:.85;margin-bottom:6px}@media(max-width:380px){.tabs{flex-wrap:wrap;gap:5px;padding-bottom:6px}
+.tabs{padding-inline-end:18px;-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 18px),transparent)}.tabs button{font-size:12px;padding:6px 9px}main{padding-bottom:96px}}</style></head>
 <body>
 <header>
   <a href="index.html" class="bk" aria-label="رجوع للرئيسية">→ رجوع</a>
@@ -180,7 +187,7 @@ html[data-theme="dark"]{
   </div>
 </header>
 <main>
-  <div class="row" style="justify-content:space-between"><span id="prog" class="hint" style="margin:0"></span></div>
+  <div class="row kprog"><span id="prog" class="hint" style="margin:0"></span><button id="nxm" class="nxt" type="button">التالي الناقص</button></div>
   <div class="bar"><i id="bar"></i></div>
   <div class="tabs" id="tabs"></div>
   <div class="tabs" id="forms"></div>
@@ -312,12 +319,16 @@ async function boot(){const q=new URLSearchParams(location.search),id=q.get('edi
   p.g=(g.data()||{}).g||{};cur=p.id;save();render();toast('تعديل خط "'+p.name+'" للمستخدم '+(m.data().userName||''))}
  catch(e){toast('تعذر فتح الخط: '+e.message)}}
 
+function tabStat(t,p){const g=GR[t],fs=fmOf(g);const keys=new Set();(fs.length?fs:[['']]).forEach(([f])=>slots(t,f).forEach(k=>keys.add(k)));let dn=0;keys.forEach(k=>{if(p.g[k])dn++});return[keys.size,dn]}
+function orderAll(){const out=[],seen=new Set();[tab,...Object.keys(GR).filter(t=>t!==tab)].forEach(t=>{const g=GR[t],fs=fmOf(g);(fs.length?fs:[['']]).forEach(([f])=>slots(t,f).forEach(k=>{if(!seen.has(k)){seen.add(k);out.push(k)}}))});return out}
+function nextMissing(){const p=proj(),miss=orderAll().find(k=>!p.g[k]);if(!miss)return toast('كل الأشكال مكتملة');const f=miss.split('|')[1]||'',lb=(FM.find(x=>x[0]===f)||FM[0])[1];if($('#edov').classList.contains('show'))commit();openEd(miss);toast('الناقص: '+disp(miss)+' - '+lb)}
 function render(){
  $('#proj').innerHTML=P.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.name)}</option>`).join('');
  const p=proj(),n=Object.keys(p.g).filter(k=>ALL.has(k)).length;
  $('#prog').textContent=`تم ${n} من ${ALL.size} شكل`;$('#bar').style.width=(n/ALL.size*100)+'%';
+ const nxm=$('#nxm');if(nxm){nxm.disabled=n>=ALL.size;nxm.textContent=n>=ALL.size?'كل الأشكال مكتملة':`التالي الناقص (${ALL.size-n})`;}
  const g=GR[tab],fs=fmOf(g);if(!fs.some(x=>x[0]===form))form='';
- $('#tabs').innerHTML=Object.keys(GR).map(k=>`<button data-t="${esc(k)}" class="${k===tab?'on':''}">${esc(k)}</button>`).join('');
+ $('#tabs').innerHTML=Object.keys(GR).map(k=>{const st=tabStat(k,p);return `<button data-t="${esc(k)}" class="${k===tab?'on':''}">${esc(k)}<i class="cnt">${st[1]}/${st[0]}</i></button>`}).join('');
  $('#forms').style.display=fs.length?'flex':'none';
  $('#forms').innerHTML=fs.map(([f,l])=>`<button data-f="${f}" class="${f===form?'on':''}">${l}</button>`).join('');
  $('#grid').innerHTML=slots().map(k=>`<button class="cell ${p.g[k]?'done':''}" data-c="${esc(k)}">${p.g[k]?`<img src="${p.g[k]}" alt="">`:esc(disp(k))}</button>`).join('');
@@ -326,6 +337,7 @@ function render(){
 $('#tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;form='';render()}};
 $('#forms').onclick=e=>{const f=e.target.dataset.f;if(f!==undefined){form=f;render()}};
 $('#grid').onclick=e=>{const b=e.target.closest('.cell');if(b)openEd(b.dataset.c)};
+$('#nxm').onclick=()=>nextMissing();
 $('#proj').onchange=e=>{cur=e.target.value;save();render()};
 $('#np').onclick=async()=>{const n=await ask({title:'مشروع خط جديد',label:'اسم المشروع',input:1,ok:'إنشاء'});if(!n)return;if(!await room())return;const p={id:uid(),name:n.trim(),g:{}};P.push(p);cur=p.id;save();render()};
 $('#rn').onclick=async()=>{const n=await ask({title:'تسمية المشروع',label:'الاسم الجديد',value:proj().name,input:1,ok:'حفظ'});if(!n)return;proj().name=n.trim();save();render();sync(proj())};
