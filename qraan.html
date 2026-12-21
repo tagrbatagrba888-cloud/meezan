@@ -302,6 +302,7 @@ html[data-theme="dark"]{
 <div class="sheet" id="sh"><div class="shx"><button id="shx" type="button" aria-label="إغلاق"><i class="fas fa-xmark"></i></button></div><div id="shb"></div></div>
 <div class="toast" id="toast"></div>
 
+<script src="mz-auth-boot.js"></script>
 <script type="module">
 // ===== بيانات ثابتة للتحقق =====
 const SN=(',الفاتحة,البقرة,آل عمران,النساء,المائدة,الأنعام,الأعراف,الأنفال,التوبة,يونس,هود,يوسف,الرعد,إبراهيم,الحجر,النحل,الإسراء,الكهف,مريم,طه,الأنبياء,الحج,المؤمنون,النور,الفرقان,الشعراء,النمل,القصص,العنكبوت,الروم,لقمان,السجدة,الأحزاب,سبأ,فاطر,يس,الصافات,ص,الزمر,غافر,فصلت,الشورى,الزخرف,الدخان,الجاثية,الأحقاف,محمد,الفتح,الحجرات,ق,الذاريات,الطور,النجم,القمر,الرحمن,الواقعة,الحديد,المجادلة,الحشر,الممتحنة,الصف,الجمعة,المنافقون,التغابن,الطلاق,التحريم,الملك,القلم,الحاقة,المعارج,نوح,الجن,المزمل,المدثر,القيامة,الإنسان,المرسلات,النبأ,النازعات,عبس,التكوير,الانفطار,المطففين,الانشقاق,البروج,الطارق,الأعلى,الغاشية,الفجر,البلد,الشمس,الليل,الضحى,الشرح,التين,العلق,القدر,البينة,الزلزلة,العاديات,القارعة,التكاثر,العصر,الهمزة,الفيل,قريش,الماعون,الكوثر,الكافرون,النصر,المسد,الإخلاص,الفلق,الناس').split(',');
@@ -375,6 +376,7 @@ try{applyS(JSON.parse(localStorage.getItem('q_set')||'{}'))}catch(e){}
 let fb=null;
 try{const A=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"),F=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
   const app=A.initializeApp({apiKey:"AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",authDomain:"qanon-c716d.firebaseapp.com",projectId:"qanon-c716d",storageBucket:"qanon-c716d.firebasestorage.app",messagingSenderId:"757756130875",appId:"1:757756130875:web:63c53534c6843e2a29ce1e"});
+await window.__mzAuthReady;
   fb={F,db:F.getFirestore(app)};F.onSnapshot(F.doc(fb.db,'settings','quran'),s=>{if(s.exists()){applyS(s.data());boot2()}},()=>{})}catch(e){}
 
 // ===== قراءة + متابعة =====
@@ -964,18 +966,6 @@ const lsf=d=>{LF=Math.max(14,Math.min(40,LF+d));localStorage.setItem('q_lf',LF);
 (async()=>{
   if(!await loadQ()){const M={404:'ملف quran.json غير موجود على الموقع. ارفعه في نفس مكان quran.html',bad:'ملف quran.json غير سليم أو ناقص. نزّله من جديد من صفحة الأدمن',net:'اتصل بالإنترنت مرة واحدة على الأقل لتحميل القرآن'};$('stt').textContent='تعذّر تحميل القرآن';$('list').innerHTML='<div class="empty">'+(M[why]||M.net)+'</div>';return}
   boot2();try{restore()}catch(e){}/* secondary content is fetched only when opened */})();
-</script>
-<script type="module">
-import { getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-(function mzAnon(n){
-  const app = getApps().find(a => a.name === '[DEFAULT]');
-  if (!app) { if (n < 40) setTimeout(() => mzAnon(n + 1), 250); return; }
-  try {
-    const auth = getAuth(app);
-    onAuthStateChanged(auth, u => { if (!u) signInAnonymously(auth).catch(() => {}); });
-  } catch (e) {}
-})(0);
 </script>
 </body>
 </html>
