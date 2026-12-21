@@ -217,6 +217,7 @@ html[data-theme="dark"]{
 })();
 </script><style>@view-transition{navigation:auto}@media (prefers-reduced-motion: reduce){@view-transition{navigation:none}}</style>
 
+<script src="mz-auth-boot.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, doc, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -225,6 +226,7 @@ const app = initializeApp({
   apiKey:"AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",authDomain:"qanon-c716d.firebaseapp.com",projectId:"qanon-c716d",
   storageBucket:"qanon-c716d.firebasestorage.app",messagingSenderId:"757756130875",appId:"1:757756130875:web:63c53534c6843e2a29ce1e"
 });
+await window.__mzAuthReady;
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 
@@ -311,18 +313,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(
 (function(){var done={};function pf(h){try{if(!h)return;if(!/\.html(\?|#|$)/.test(h))return;if(/^(https?:)?\/\//i.test(h)&&h.indexOf(location.origin)!==0)return;if(done[h])return;done[h]=1;var l=document.createElement('link');l.rel='prefetch';l.href=h;l.as='document';document.head.appendChild(l);}catch(e){}}
 function onEv(e){var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;var h=a.getAttribute('href');if(!h||h.charAt(0)==='#'||h.indexOf('javascript:')===0)return;pf(h);}
 document.addEventListener('touchstart',onEv,{passive:true,capture:true});document.addEventListener('pointerdown',onEv,{passive:true,capture:true});document.addEventListener('mouseover',onEv,{passive:true,capture:true});})();
-</script>
-<script type="module">
-import { getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-(function mzAnon(n){
-  const app = getApps().find(a => a.name === '[DEFAULT]');
-  if (!app) { if (n < 40) setTimeout(() => mzAnon(n + 1), 250); return; }
-  try {
-    const auth = getAuth(app);
-    onAuthStateChanged(auth, u => { if (!u) signInAnonymously(auth).catch(() => {}); });
-  } catch (e) {}
-})(0);
 </script>
 </body>
 </html>
