@@ -14,7 +14,7 @@
 import { doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // الحقول الوحيدة اللي بتتنسخ. أي حقل جديد لازم يتضاف هنا بقرار واضح.
-export const PUBLIC_FIELDS = ['id', 'fullName', 'username', 'code', 'grade', 'avatarUrl'];
+export const PUBLIC_FIELDS = ['id', 'fullName', 'code', 'grade', 'avatarUrl'];
 
 export const USER_PUBLIC = 'user_public';
 export const USER_PUBLIC_FLAG = ['settings', 'users_public_enabled'];
