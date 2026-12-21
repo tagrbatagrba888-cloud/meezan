@@ -855,6 +855,76 @@
     border-color: var(--warning);
   }
 
+  /* ===== كمّل قراءة ===== */
+  .lib-continue {
+    display: block;
+    background: var(--c-strong);
+    color: var(--c-onstrong);
+    border-radius: 20px;
+    padding: 14px 16px 13px;
+    margin-bottom: 16px;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .16);
+    transition: transform .15s ease;
+  }
+  .lib-continue[hidden] { display: none; }
+  .lib-continue:active { transform: scale(.995); }
+  .lib-continue-head { display: flex; align-items: center; gap: 12px; }
+  .lib-continue-ic {
+    width: 42px; height: 42px; border-radius: 13px; flex: none;
+    background: rgba(255, 255, 255, .14); color: var(--c-onstrong);
+    display: grid; place-items: center; font-size: 16px;
+  }
+  .lib-continue-txt { flex: 1; min-width: 0; }
+  .lib-continue-k {
+    font-size: 10.5px; font-weight: 800; letter-spacing: .4px;
+    color: var(--c-onstrong-soft2, rgba(255,255,255,.7));
+  }
+  .lib-continue-t {
+    font-size: 14.5px; font-weight: 900; color: var(--c-onstrong); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lib-continue-m {
+    font-size: 11.5px; font-weight: 700; margin-top: 3px;
+    color: var(--c-onstrong-soft, rgba(255,255,255,.78));
+  }
+  .lib-continue-bar {
+    height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .18);
+    overflow: hidden; margin: 12px 0;
+  }
+  .lib-continue-bar span {
+    display: block; height: 100%; border-radius: 99px;
+    background: #C9A961;
+  }
+  .lib-continue-go {
+    width: 100%; border: none; border-radius: 12px; padding: 11px 14px;
+    font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 900;
+    background: #F5F1E8; color: #0E3B2E; cursor: pointer;
+  }
+  [data-theme="dark"] .lib-continue-go { background: #EAF3EE; color: #0B1310; }
+
+  /* ===== شريط تقدّم القراءة ===== */
+  .lib-progress { margin-top: 12px; }
+  .lib-progress-top {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; font-weight: 800; color: var(--c-ink2); margin-bottom: 5px;
+  }
+  .lib-progress-bar { height: 6px; border-radius: 99px; background: var(--c-line); overflow: hidden; }
+  .lib-progress-bar span { display: block; height: 100%; border-radius: 99px; background: var(--c-strong); transition: width .3s; }
+  .lib-progress.done .lib-progress-top { color: var(--success); }
+
+  /* ===== علامات الأجزاء في ليستة الأجزاء ===== */
+  .part-row.is-read .part-row-number { background: var(--c-strong); color: var(--c-onstrong); }
+  .part-row.is-next { border-color: var(--c-strong); background: var(--c-green); }
+  .part-row-tag {
+    display: inline-block;
+    font-size: 10px; font-weight: 900; color: var(--c-onstrong);
+    background: var(--c-strong); padding: 2px 8px; border-radius: 99px;
+    margin-top: 6px; white-space: nowrap;
+  }
+  .part-row-meta > span { white-space: nowrap; }
+  [data-theme="dark"] .lib-continue { border: 1px solid rgba(255, 255, 255, .10); }
+
   .parts-empty {
     padding: 50px 20px;
     text-align: center;
@@ -1650,6 +1720,9 @@ html[data-theme="dark"]{
     </button>
   </div>
 
+  <!-- كمّل قراءة -->
+  <div class="lib-continue" id="libContinue" hidden></div>
+
   <!-- Library Grid -->
   <div class="library-grid" id="libraryGrid"></div>
 
@@ -2116,6 +2189,8 @@ function renderLibrary() {
 
   filteredItems = filtered;
 
+  renderLibContinue();
+
   if (filtered.length === 0) {
     grid.style.display = 'none';
     empty.style.display = 'block';
@@ -2181,6 +2256,7 @@ function createLibCard(item) {
     card.appendChild(desc);
   }
 
+  const hasBook = !!(item.bookUrl || item.bookFileUrl);
   const bookSec = document.createElement('div');
   bookSec.className = 'lib-section';
 
@@ -2219,8 +2295,10 @@ function createLibCard(item) {
     bookContent.appendChild(noData);
   }
 
-  bookSec.appendChild(bookContent);
-  card.appendChild(bookSec);
+  if (hasBook || isBook) {
+    bookSec.appendChild(bookContent);
+    card.appendChild(bookSec);
+  }
 
   if (!isBook) {
     const sumSec = document.createElement('div');
@@ -2278,6 +2356,18 @@ function createLibCard(item) {
     card.appendChild(sumSec);
   }
 
+  if (!isBook && item.partsCount > 0) {
+    const readCount = Math.min(libReadCount(item.id), item.partsCount);
+    if (readCount > 0) {
+      const pct = Math.round((readCount / item.partsCount) * 100);
+      const done = readCount >= item.partsCount;
+      const pw = document.createElement('div');
+      pw.className = 'lib-progress' + (done ? ' done' : '');
+      pw.innerHTML = `<div class="lib-progress-top"><span>${done ? 'خلصت التلخيص ✓' : 'قريت ' + readCount + ' من ' + item.partsCount}</span><span>${pct}%</span></div><div class="lib-progress-bar"><span style="width:${pct}%"></span></div>`;
+      card.appendChild(pw);
+    }
+  }
+
   if (item.grades && item.grades.length > 0) {
     const gradesWrap = document.createElement('div');
     gradesWrap.className = 'lib-grades';
@@ -2293,6 +2383,106 @@ function createLibCard(item) {
   }
 
   return card;
+}
+
+// ============================================================
+// 🔖 تقدّم القراءة + «كمّل قراءة» (محلي على الجهاز، صفر قراءات زيادة)
+// ============================================================
+const LIB_READ_KEY = 'meezan_lib_read';
+const LIB_LAST_KEY = 'meezan_lib_last';
+
+function libReadMap() {
+  try {
+    const o = JSON.parse(localStorage.getItem(LIB_READ_KEY) || '{}');
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  } catch (e) { return {}; }
+}
+
+function libReadCount(id) {
+  const arr = libReadMap()[id];
+  return Array.isArray(arr) ? arr.length : 0;
+}
+
+function libMarkRead(id, index) {
+  if (!id) return;
+  const m = libReadMap();
+  const arr = Array.isArray(m[id]) ? m[id].slice() : [];
+  if (arr.indexOf(index) === -1) {
+    arr.push(index);
+    m[id] = arr;
+    try { localStorage.setItem(LIB_READ_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+}
+
+function libSaveLast(item, index) {
+  if (!item || !item.id) return;
+  try {
+    localStorage.setItem(LIB_LAST_KEY, JSON.stringify({
+      id: item.id,
+      title: item.title || 'تلخيص',
+      index: index,
+      parts: currentParts.length,
+      at: Date.now()
+    }));
+  } catch (e) {}
+}
+
+function libLast() {
+  try {
+    const o = JSON.parse(localStorage.getItem(LIB_LAST_KEY) || 'null');
+    return (o && o.id) ? o : null;
+  } catch (e) { return null; }
+}
+
+function libClearLast() {
+  try { localStorage.removeItem(LIB_LAST_KEY); } catch (e) {}
+}
+
+function renderLibContinue() {
+  const box = $('libContinue');
+  if (!box) return;
+  const last = libLast();
+  if (!last) { box.hidden = true; return; }
+
+  const item = allItems.find(i => i.id === last.id);
+  if (!item) { box.hidden = true; return; }
+
+  const total = Number(item.partsCount || last.parts || 0);
+  const read = total ? Math.min(libReadCount(item.id), total) : libReadCount(item.id);
+  const idx = Math.max(0, Math.min(Number(last.index) || 0, total ? total - 1 : 0));
+  const pct = total ? Math.round((read / total) * 100) : 0;
+
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="lib-continue-head">
+      <div class="lib-continue-ic"><i class="fas fa-book-open-reader"></i></div>
+      <div class="lib-continue-txt">
+        <div class="lib-continue-k">كمّل قراءة</div>
+        <div class="lib-continue-t">${escapeHtml(item.title || 'تلخيص')}</div>
+        <div class="lib-continue-m">جزء ${idx + 1}${total ? ' من ' + total : ''} · ${read ? 'قريت ' + read + (total ? ' من ' + total : '') : 'لسه ما بدأتش'}</div>
+      </div>
+    </div>
+    <div class="lib-continue-bar"><span style="width:${pct}%"></span></div>
+    <button class="lib-continue-go" type="button">افتح الجزء ${idx + 1}${total ? ' من ' + total : ''}</button>
+  `;
+  box.onclick = () => libResume(last.id, idx);
+}
+
+async function libResume(summaryId, index) {
+  const item = allItems.find(i => i.id === summaryId);
+  if (!item) { libClearLast(); renderLibContinue(); return; }
+  currentSummary = item;
+  try {
+    const snap = await getDoc(doc(db, 'summaries', summaryId));
+    currentParts = (snap.exists() && Array.isArray(snap.data().parts))
+      ? snap.data().parts.sort((a, b) => (a.order || 0) - (b.order || 0))
+      : [];
+  } catch (e) {
+    console.error(e);
+    currentParts = [];
+  }
+  if (!currentParts.length) { showToast('التلخيص ده مش متاح دلوقتي', 'error'); return; }
+  openPartViewer(Math.min(index, currentParts.length - 1));
 }
 
 // ============================================================
@@ -2345,22 +2535,28 @@ function renderPartsList() {
     return;
   }
 
+  const readArr = (currentSummary && Array.isArray(libReadMap()[currentSummary.id])) ? libReadMap()[currentSummary.id] : [];
+  const nextIdx = currentParts.findIndex((p, i) => readArr.indexOf(i) === -1);
+
   currentParts.forEach((part, index) => {
     const row = document.createElement('button');
-    row.className = 'part-row';
+    const isRead = readArr.indexOf(index) !== -1;
+    const isNext = index === nextIdx && nextIdx !== -1;
+    row.className = 'part-row' + (isRead ? ' is-read' : '') + (isNext ? ' is-next' : '');
     row.type = 'button';
 
     const wordCount = (part.content || '').split(/\s+/).filter(w => w.length > 0).length;
     const readingTime = Math.max(1, Math.round(wordCount / 200));
 
     row.innerHTML = `
-      <div class="part-row-number">${index + 1}</div>
+      <div class="part-row-number">${isRead ? '<i class="fas fa-check"></i>' : (index + 1)}</div>
       <div class="part-row-info">
         <div class="part-row-title">${escapeHtml(part.title || `الجزء ${index + 1}`)}</div>
         <div class="part-row-meta">
           <span><i class="fas fa-align-right"></i> ${wordCount} كلمة</span>
           <span><i class="fas fa-clock"></i> ${readingTime} دقيقة قراءة</span>
         </div>
+        ${isNext ? '<span class="part-row-tag">كمّل من هنا</span>' : ''}
       </div>
       <div class="part-row-arrow">
         <i class="fas fa-chevron-left"></i>
@@ -2393,6 +2589,9 @@ function openPartViewer(index) {
   if (!currentSummary || !currentParts[index]) return;
 
   currentPartIndex = index;
+
+  libMarkRead(currentSummary.id, index);
+  libSaveLast(currentSummary, index);
 
   $('partsPickerOverlay').classList.remove('show');
   $('partViewer').classList.add('show');
