@@ -82,7 +82,12 @@ const pk=(ss.getItem('meezan_user_id')||ss.getItem('meezan_username')||'u'+uid()
 let ud={};try{ud=JSON.parse(ss.getItem('meezan_user_data')||'{}')}catch(e){}
 let myCode='';
 /* كود اللعب الحقيقي من users/<id>.code (USR-xxxxxx). لو مفيش كود مش بنعرض الـuid ولا بنخترع كود. */
-async function loadMyCode(){try{const s=await getDoc(doc(db,'users',pk));const d=s.exists()?s.data():{};const c=String(d.code||ud.code||ud.userCode||ud.studentCode||'').trim();if(c){myCode=c;startInvites();render()}}catch(e){}}
+async function loadMyCode(){try{
+ const un=String(ss.getItem('meezan_username')||ud.username||'').trim().toLowerCase();let c=String(ud.code||ud.userCode||ud.studentCode||'').trim();
+ if(!c&&un){try{const s=await getDoc(doc(db,'user_lookup',un));if(s.exists()){const d=s.data()||{};c=String(d.code||'').trim()}}catch(e){}}
+ if(!c&&un){try{const m=await import('./users-shards.js');const s=await getDoc(doc(db,'users','all_'+m.shardOf(un)));const it=s.exists()?(s.data().items||[]):[];const me=it.find(x=>String(x.username||'').toLowerCase()===un);if(me)c=String(me.code||'').trim()}catch(e){}}
+ if(c){myCode=c;startInvites();render()}
+}catch(e){}}
 const th=()=>{$('#th').innerHTML=`<i class="fas fa-${document.documentElement.dataset.theme==='dark'?'sun':'moon'}"></i>`};th();
 $('#th').onclick=()=>{const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;localStorage.setItem('meezan_theme',n);th()};
 
