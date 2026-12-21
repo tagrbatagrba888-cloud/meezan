@@ -298,6 +298,7 @@ body { font-family: 'Cairo', sans-serif; background: var(--bg-page); color: var(
 
 <div class="toast" id="toast"></div>
 
+<script src="mz-auth-boot.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, doc, onSnapshot, setDoc, getDoc, updateDoc, writeBatch, deleteField, serverTimestamp, collection, addDoc, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -316,6 +317,7 @@ const firebaseConfig = IS_LOCAL ? {
   measurementId: "G-8FZGTC779Y"
 };
 const app = initializeApp(firebaseConfig);
+await window.__mzAuthReady;
 const db = getFirestore(app);
 const auth = getAuth(app);
 if (IS_LOCAL) {

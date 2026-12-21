@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="dns-prefetch" href="https://firestore.googleapis.com">
+<script type="speculationrules">
+{"prerender":[{"where":{"and":[{"href_matches":"/*.html"},{"not":{"href_matches":"/login.html"}},{"not":{"href_matches":"/rasael.html"}},{"not":{"href_matches":"/results.html"}}]},"eagerness":"moderate"}]}
+</script>
+<!-- اتصال مسبق بـFirestore: يوفر TLS handshake قبل أول قراءة بيانات -->
+
+<script src="cfg-cache.js"></script>
+<script>
+/* theme before first paint */
+(function(){try{var t=localStorage.getItem('meezan_theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();
+</script>
+<script>
+(function () {
+  try {
+    var ss = window.sessionStorage, ls = window.localStorage;
+    var P = 'meezan_', K = 'meezan_persist_v1', T = 'meezan_logout_at', TTL = 10 * 24 * 60 * 60 * 1000;
+    var isLogin = /login(\.html)?$/i.test(location.pathname);
+    var protectedPage = document.documentElement.hasAttribute('data-protected');
+    var restoring = false;
+    // 🪦 علامة الخروج: وقت آخر تسجيل خروج على هذا الجهاز. أي جلسة بدأت قبلها تُعتبر منتهية في كل التبويبات
+    var tomb = function () { return Number(ls.getItem(T) || 0); };
+    var loginAt = function () { return Number(ss.getItem('meezan_login_at') || 0); };
+    var sessionDead = function () { var a = loginAt(); return !!a && a <= tomb(); };
+
+    try { if (ss.getItem('meezan_logged_in') !== 'true') ls.removeItem('meezan_persist'); } catch (e) {}
+    var rec = null;
+    try { rec = JSON.parse(ls.getItem(K) || 'null'); } catch (e) {}
+    if (rec && (!rec.exp || rec.exp <= Date.now() || !rec.d || rec.d.meezan_logged_in !== 'true' ||
+        (rec.d.meezan_login_at && Number(rec.d.meezan_login_at) <= tomb()))) { ls.removeItem(K); rec = null; }
+    if (rec && ss.getItem('meezan_logged_in') !== 'true') { restoring = true; for (var k in rec.d) ss.setItem(k, rec.d[k]); restoring = false; }
+    // جلسة قديمة بدون ختم وقت (سجّلت من صفحة دخول لم تُحدَّث): نختمها الآن
+    if (ss.getItem('meezan_logged_in') === 'true' && !ss.getItem('meezan_login_at')) ss.setItem('meezan_login_at', String(Date.now()));
+
+    function save(renew) {
+      try {
+        var d = {};
+        for (var i = 0; i < ss.length; i++) { var key = ss.key(i); if (key.indexOf(P) === 0) d[key] = ss.getItem(key); }
+        if (d.meezan_logged_in !== 'true' || sessionDead()) { ls.removeItem(K); return; }
+        var cur = null; try { cur = JSON.parse(ls.getItem(K) || 'null'); } catch (e) {}
+        var exp = (!renew && cur && cur.exp > Date.now()) ? cur.exp : Date.now() + TTL;
+        ls.setItem(K, JSON.stringify({ exp: exp, d: d }));
+      } catch (e) {}
+    }
+    var proto = Storage.prototype, _s = proto.setItem, _r = proto.removeItem, _c = proto.clear;
+    proto.setItem = function (k, v) {
+      _s.call(this, k, v);
+      if (this === ss && String(k).indexOf(P) === 0) {
+        // دخول جديد فعلي: اختم وقته (يكون أحدث من علامة الخروج)
+        if (k === 'meezan_logged_in' && String(v) === 'true' && !restoring) _s.call(ss, 'meezan_login_at', String(Date.now()));
+        save(k === 'meezan_logged_in');
+      }
+    };
+    proto.removeItem = function (k) { _r.call(this, k); if (this === ss) save(false); };
+    proto.clear = function () { _c.call(this); if (this === ss) save(false); };
+
+    // 🔒 إنهاء الجلسة بالكامل في هذا التبويب (يُبقي سبب الخروج فقط ليعرضه login)
+    function kill() {
+      try {
+        var del = [];
+        for (var i = 0; i < ss.length; i++) { var key = ss.key(i); if (key.indexOf(P) === 0 && key !== 'meezan_logout_reason') del.push(key); }
+        del.forEach(function (key) { ss.removeItem(key); });
+        ls.removeItem(K); ls.removeItem('meezan_persist');
+      } catch (e) {}
+    }
+    function guard() {
+      try {
+        var on = ss.getItem('meezan_logged_in') === 'true';
+        if (on && sessionDead()) { kill(); on = false; }
+        if (!on && (protectedPage || sessionDead())) {
+          if (!isLogin) { document.documentElement.style.display = 'none'; location.replace('login.html'); }
+        }
+      } catch (e) {}
+    }
+    window.__mzKillSession = kill;
+    window.__mzGuard = guard;
+    window.__mzLogoutStamp = function () { try { ls.setItem(T, String(Date.now())); } catch (e) {} };
+
+    save(true); // تجديد الجلسة مع كل فتح للتطبيق
+    guard();
+    // الرجوع بزر Back (bfcache) / العودة للتطبيق / خروج من تبويب آخر → افحص الجلسة فوراً
+    window.addEventListener('pageshow', function (e) { guard(); });
+    window.addEventListener('storage', function (e) { if (e.key === T || e.key === K || e.key === null) guard(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) guard(); });
+    window.addEventListener('focus', guard);
+    setInterval(guard, 3000);
+
+    // 👨‍👦 ولي الأمر له بوابته الخاصة
+    try { if (ss.getItem('meezan_role') === 'parent' && !/parent(\.html)?$/i.test(location.pathname)) { location.replace('parent.html'); } } catch (e) {}
+
+    // صفحة الدخول: لو أنت مسجل بالفعل ادخل مباشرة للرئيسية
+    if (isLogin && ss.getItem('meezan_logged_in') === 'true' && !sessionDead()) { location.replace('index.html'); }
+  } catch (e) {}
+})();
+</script><style>@view-transition{navigation:auto}@media (prefers-reduced-motion: reduce){@view-transition{navigation:none}}</style>
+
+<script>try{if(sessionStorage.getItem('meezan_role')==='parent')location.replace('parent.html')}catch(e){}</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B3D2E">
+<title>ميزان | MEEZAN - التكليفات</title>
+<link rel="icon" type="image/png" href="meezan-icon-32.v1.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root {
+    --primary:#0B3D2E; --primary-light:#145A43; --primary-lighter:#1E7A5A;
+    --accent:#C9A961; --accent-light:#E0C888;
+    --bg-page:#F5F1E8; --bg-card:#FFFFFF; --bg-input:#F8FBF9;
+    --text-main:#0B3D2E; --text-sub:#5A6B66; --border:#E0E5E1;
+    --shadow:rgba(11,61,46,.15); --error:#C0392B; --success:#1E7A5A;
+  }
+  [data-theme="dark"] {
+    --primary:#93C4AE; --primary-light:#B9DCCB; --primary-lighter:#DDF0E7;
+    --accent:#93C4AE; --accent-light:#B9DCCB;
+    --bg-page:#0F1B16; --bg-card:#182720; --bg-input:#1E3028;
+    --text-main:#ECE9DF; --text-sub:#A4B6AE; --border:#2A443A;
+    --shadow:rgba(0,0,0,.4); --error:#E74C3C; --success:#2ECC71;
+  }
+  html,body { font-family:'Cairo',sans-serif; overflow-x:hidden; }
+  body { background:var(--bg-page); color:var(--text-main); min-height:100vh; transition:background .4s; }
+  .hidden { display:none !important; }
+
+  .topbar { position:sticky; top:0; z-index:100; background:var(--bg-card); border-bottom:1px solid var(--border); box-shadow:0 4px 20px var(--shadow); }
+  .topbar-inner { max-width:900px; margin:0 auto; padding:12px 20px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .topbar-title { font-size:19px; font-weight:900; color:var(--primary); display:flex; align-items:center; gap:10px; min-width:0; }
+  [data-theme="dark"] .topbar-title { color:var(--accent); }
+  .topbar-title i { color:var(--accent); }
+  [data-theme="dark"] .topbar-title i { color:var(--primary); }
+  .topbar-actions { display:flex; gap:8px; flex-shrink:0; }
+  .icon-btn { height:42px; width:42px; border-radius:12px; background:var(--bg-input); border:2px solid var(--border); color:var(--primary); font-size:15px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:.25s; text-decoration:none; }
+  .icon-btn:hover { background:var(--primary); color:#fff; border-color:var(--primary); transform:translateY(-2px); }
+  [data-theme="dark"] .icon-btn:hover { color:var(--bg-page); }
+
+  .wrap { max-width:900px; margin:0 auto; padding:22px 20px 60px; }
+  .list-head { display:flex; align-items:center; gap:12px; margin-bottom:18px; flex-wrap:wrap; }
+  .list-head h2 { font-size:20px; font-weight:900; flex:1; display:flex; align-items:center; gap:10px; }
+  .count { background:var(--primary); color:#fff; border-radius:20px; font-size:12.5px; padding:2px 11px; }
+  [data-theme="dark"] .count { color:var(--bg-page); }
+  .grade-pill { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:800; background:var(--bg-card); border:2px solid var(--border); padding:6px 14px; border-radius:20px; }
+  .grade-pill i { color:var(--accent); }
+  [data-theme="dark"] .grade-pill i { color:var(--primary); }
+
+  .rows { display:flex; flex-direction:column; gap:12px; }
+  .row { display:flex; align-items:center; gap:14px; background:var(--bg-card); border:2px solid var(--border); border-radius:16px; padding:14px 16px; box-shadow:0 4px 14px var(--shadow); transition:.25s; }
+  .row:hover { border-color:var(--accent); transform:translateY(-2px); }
+  .row-ic { width:46px; height:46px; border-radius:12px; flex-shrink:0; background:linear-gradient(135deg,var(--primary),var(--primary-lighter)); color:#fff; display:flex; align-items:center; justify-content:center; font-size:19px; }
+  [data-theme="dark"] .row-ic { color:var(--bg-page); }
+  .row-main { flex:1; min-width:0; }
+  .row-title { font-size:16px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row-meta { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .badge { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; color:var(--text-sub); background:var(--bg-input); border:1px solid var(--border); padding:2px 9px; border-radius:20px; }
+  .row-actions { display:flex; gap:8px; flex-shrink:0; }
+  .btn { font-family:inherit; font-size:14px; font-weight:800; border:none; border-radius:12px; padding:10px 16px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:.25s; }
+  .btn-primary { background:linear-gradient(135deg,var(--primary),var(--primary-lighter)); color:#fff; box-shadow:0 6px 18px var(--shadow); }
+  [data-theme="dark"] .btn-primary { color:var(--bg-page); }
+  .btn-ghost { background:var(--bg-input); color:var(--text-main); border:2px solid var(--border); }
+  .btn-ghost:hover { border-color:var(--accent); }
+  .btn:hover { transform:translateY(-2px); }
+  .btn:disabled { opacity:.6; cursor:wait; transform:none; }
+
+  .empty-state { background:var(--bg-card); border:2px dashed var(--border); border-radius:20px; padding:60px 24px; text-align:center; color:var(--text-sub); }
+  .empty-state i { font-size:48px; color:var(--accent); display:block; margin-bottom:14px; opacity:.7; }
+  .empty-state h3 { color:var(--text-main); font-weight:800; margin-bottom:6px; }
+
+  /* ===== Modals ===== */
+  .ed-meta{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:6px;font-size:12px;color:var(--text-sub)}
+.ed-meta #mCount{font-variant-numeric:tabular-nums}
+.overlay { position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .modal { background:var(--bg-card); border:2px solid var(--border); border-radius:20px; padding:22px; width:100%; max-width:420px; box-shadow:0 20px 60px rgba(0,0,0,.4); }
+  .modal h3 { font-size:17px; font-weight:900; margin-bottom:4px; display:flex; align-items:center; gap:8px; }
+  .modal p.sub { font-size:12.5px; color:var(--text-sub); font-weight:600; margin-bottom:14px; }
+  .modal label { display:block; font-size:13px; font-weight:800; margin:12px 0 6px; }
+  .field { width:100%; padding:12px 14px; border-radius:12px; border:2px solid var(--border); background:var(--bg-input); color:var(--text-main); font-family:inherit; font-size:15px; font-weight:600; }
+  .field:focus { outline:none; border-color:var(--accent); }
+  .modal-actions { display:flex; gap:10px; margin-top:18px; }
+  .modal-actions .btn-primary { flex:1; }
+  .view-modal { max-width:760px; max-height:92vh; display:flex; flex-direction:column; padding:14px; }
+  .view-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  .view-bar h3 { margin:0; font-size:15.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .view-body { overflow:auto; border-radius:12px; background:#cfd5d2; padding:10px; }
+  [data-theme="dark"] .view-body { background:#06100c; }
+
+
+  .view-body .pv-page { display:block; width:100%; aspect-ratio:794/1123; background:#fff; margin:0 auto 12px; box-shadow:0 8px 28px rgba(0,0,0,.28); position:relative; }
+  .view-body .pv-page canvas { display:block; width:100%; height:100%; }
+  .view-body .pv-page .pv-wait { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#888; font-size:22px; }
+  .view-body .pv-info { text-align:center; font-size:12.5px; font-weight:700; color:#555; margin-bottom:10px; }
+  [data-theme="dark"] .view-body .pv-info { color:#A4B6AE; }
+  .view-actions { display:flex; gap:8px; }
+
+/* ================= PAPER ================= */
+  .paper {
+    --lh:36px; --fs:24px; --ink:#1b3a9c;
+    position:relative; width:100%; min-height:560px;
+    padding:var(--pt,var(--lh)) 30px var(--lh) 30px;
+    padding-inline-start:46px;
+    background:#fff; color:var(--ink);
+    box-shadow:0 8px 28px rgba(0,0,0,.28);
+    overflow:hidden;
+  }
+  .paper.export { width:794px; min-height:1123px; box-shadow:none; }
+  .paper.export .p-text { mix-blend-mode:normal; }
+  .paper.export .w { vertical-align:top; }
+  /* طبقة النص فقط للتصدير: الخلفية والسطور تترسم بالكانفاس */
+  .paper.layer { background:transparent !important; box-shadow:none !important; }
+  .paper.layer .p-lines, .paper.layer .p-margin, .paper.layer .p-hdr { display:none !important; }
+  .p-lines,.p-margin,.p-hdr { position:absolute; pointer-events:none; display:none; }
+  .p-lines { inset-inline:0; bottom:0; top:0; }
+  .p-text { position:relative; z-index:2; font-size:var(--fs); line-height:var(--lh); color:var(--ink); white-space:pre-wrap; word-break:break-word; mix-blend-mode:multiply; }
+  .p-line { min-height:var(--lh); }
+  .p-line .w { display:inline-block; white-space:pre; }
+  .p-title { text-align:center; font-size:1.12em; text-decoration:underline; text-underline-offset:5px; text-decoration-thickness:1px; }
+  .p-date { text-align:end; font-size:.82em; }
+  .p-ph { opacity:.4; }
+
+  .fx-ball { text-shadow:0 0 .6px var(--ink); }
+  .fx-gel { text-shadow:0 0 1px var(--ink), 0 0 .3px var(--ink); }
+  .fx-fountain { text-shadow:0 0 1.4px var(--ink); }
+  .fx-pencil { opacity:.82; text-shadow:0 0 1.3px var(--ink), 0 0 .3px #000; filter:contrast(1.1); }
+  .fx-marker { text-shadow:0 0 1.6px var(--ink); }
+
+  /* white */
+  .paper[data-paper="white"] { padding-inline-start:40px; background:#fff linear-gradient(135deg,#fff,#fbfbfa); }
+  /* lined */
+  .paper[data-paper="lined"] .p-lines { display:block; background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--lh) - 1px),#b6cfe6 calc(var(--lh) - 1px),#b6cfe6 var(--lh)); }
+  .paper[data-paper="lined"] { padding-inline-start:36px; }
+  /* notebook */
+  .paper[data-paper="notebook"] { padding-inline-start:84px; background:#fffefb; }
+  .paper[data-paper="notebook"] .p-lines { display:block; background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--lh) - 1px),#a5c8e8 calc(var(--lh) - 1px),#a5c8e8 var(--lh)); }
+  .paper[data-paper="notebook"] .p-margin { display:block; top:0; bottom:0; inset-inline-start:62px; width:2px; background:#e58a8a; }
+  /* foolscap */
+  .paper[data-paper="foolscap"] { --pt:calc(var(--lh)*2); padding-inline-start:84px; background:#fff; }
+  .paper[data-paper="foolscap"] .p-lines { display:block; top:calc(var(--lh)*2); background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--lh) - 1px),#b4c3d6 calc(var(--lh) - 1px),#b4c3d6 var(--lh)); }
+  .paper[data-paper="foolscap"] .p-margin { display:block; top:0; bottom:0; inset-inline-start:56px; width:6px; border-inline:1px solid #d9534f; }
+  .paper[data-paper="foolscap"] .p-hdr { display:block; inset-inline:0; top:calc(var(--lh)*2 - 6px); height:6px; border-block:1px solid #d9534f; }
+  /* graph */
+  .paper[data-paper="graph"] { padding-inline-start:40px; background:#fff; }
+  .paper[data-paper="graph"] .p-lines { display:block; background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--lh) - 1px),#a9cdb4 calc(var(--lh) - 1px),#a9cdb4 var(--lh)),repeating-linear-gradient(to right,transparent 0,transparent calc(var(--lh) - 1px),#a9cdb4 calc(var(--lh) - 1px),#a9cdb4 var(--lh)); }
+  /* yellow */
+  .paper[data-paper="yellow"] { padding-inline-start:84px; background:#fff3a8; }
+  .paper[data-paper="yellow"] .p-lines { display:block; background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--lh) - 1px),#7fa6cf calc(var(--lh) - 1px),#7fa6cf var(--lh)); }
+  .paper[data-paper="yellow"] .p-margin { display:block; top:0; bottom:0; inset-inline-start:58px; width:6px; border-inline:1px solid #d9534f; }
+  /* aged */
+  .paper[data-paper="aged"] { padding-inline-start:50px; background:radial-gradient(ellipse at center,#f6ead0 40%,#e3cf9f 100%); }
+  .paper[data-paper="aged"] .p-lines { display:block; background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--lh) - 1px),rgba(139,105,60,.35) calc(var(--lh) - 1px),rgba(139,105,60,.35) var(--lh)); }
+
+  .paper-opt .paper[data-paper] { padding:0 !important; }
+
+  
+
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(120px); background:var(--bg-card); color:var(--text-main); padding:13px 22px; border-radius:14px; box-shadow:0 12px 40px rgba(0,0,0,.3); border:1px solid var(--border); font-weight:700; font-size:14px; display:flex; align-items:center; gap:10px; z-index:99999; transition:transform .4s, opacity .3s; opacity:0; max-width:calc(100vw - 32px); }
+  .toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+  .toast.success { border-color:var(--success); } .toast.success i { color:var(--success); }
+  .toast.error { border-color:var(--error); } .toast.error i { color:var(--error); }
+
+  /* ===== تكاليفي الشخصية ===== */
+  .my-head { margin-top:34px; }
+  .row-actions { flex-wrap:wrap; }
+  .btn-del { background:rgba(192,57,43,.08); color:var(--error); border:2px solid rgba(192,57,43,.3); }
+  .btn-del:hover { background:var(--error); color:#fff; border-color:var(--error); }
+  .ed-modal { max-width:560px; max-height:92vh; overflow:auto; }
+  .ed-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .fgroup { font-size:12px; font-weight:800; color:var(--text-sub); margin:12px 0 6px; }
+  .fgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .fopt { text-align:center; padding:10px 6px; border-radius:12px; border:2px solid var(--border); background:var(--bg-input); cursor:pointer; color:var(--text-main); transition:.2s; min-width:0; }
+  .fopt:hover { border-color:var(--accent); }
+  .fopt.sel { border-color:var(--primary); box-shadow:0 0 0 2px var(--primary) inset; }
+  .fopt .fs { display:block; font-size:20px; line-height:1.5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fopt .fn { display:block; font-size:11px; color:var(--text-sub); font-weight:700; }
+  .sws { display:flex; gap:10px; flex-wrap:wrap; }
+  .sw { width:34px; height:34px; border-radius:50%; border:3px solid var(--bg-card); box-shadow:0 0 0 2px var(--border); cursor:pointer; transition:.2s; }
+  .sw.sel { box-shadow:0 0 0 3px var(--primary); transform:scale(1.1); }
+  textarea.field { min-height:200px; resize:vertical; line-height:1.9; }
+  .ck { display:flex; gap:16px; flex-wrap:wrap; margin-top:12px; }
+  .modal .ck label { display:flex; align-items:center; gap:6px; margin:0; font-weight:700; }
+  .ck input { width:18px; height:18px; accent-color:var(--primary); }
+
+  @media (max-width:600px) {
+    .wrap { padding:16px 12px 50px; }
+    .topbar-inner { padding:10px 12px; }
+    .topbar-title { font-size:15px; }
+    .row { flex-wrap:wrap; }
+    .row-ic { display:none; }
+    .row-actions { width:100%; }
+    .row-actions .btn { flex:1; }
+    .paper { padding-inline-end:16px; }
+    .paper[data-paper="notebook"],.paper[data-paper="foolscap"],.paper[data-paper="yellow"] { padding-inline-start:64px; }
+    .paper[data-paper="notebook"] .p-margin { inset-inline-start:44px; }
+    .paper[data-paper="foolscap"] .p-margin { inset-inline-start:38px; }
+    .paper[data-paper="yellow"] .p-margin { inset-inline-start:40px; }
+  }
+
+/* ===== MEEZAN: راحة العين ولمسة حديثة ===== */
+:root{color-scheme:light}
+[data-theme="dark"],[data-theme=dark]{color-scheme:dark}
+html{-webkit-tap-highlight-color:transparent}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transition:background-color .3s ease,color .3s ease}
+::selection{background:rgba(201,169,97,.35)}[data-theme="dark"] ::selection,[data-theme=dark] ::selection{background:rgba(147,196,174,.35)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border,var(--bd,rgba(140,150,145,.5)));border-radius:8px;border:2px solid var(--bg-page,var(--bg,transparent))}
+</style>
+<link rel="stylesheet" href="mizan.css">
+<style id="mz-unify">
+/* ===== توحيد الألوان على تصميم C (الرئيسية) — بتوصل متغيّرات الصفحة القديمة بمتغيّرات mizan.css ===== */
+:root{
+  --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
+  --accent:var(--c-ink); --accent-light:var(--c-ink2);
+  --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
+  --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
+}
+html[data-theme="dark"]{
+  --primary:var(--c-strong); --primary-light:var(--c-ink); --primary-lighter:var(--c-ink);
+  --accent:var(--c-ink); --accent-light:var(--c-ink2);
+  --bg-page:var(--c-bg); --bg-card:var(--c-card); --bg-input:var(--c-gi);
+  --text-main:var(--c-ink); --text-sub:var(--c-ink2); --border:var(--c-line);
+  --warning:var(--c-warn-ink); --info:var(--c-info-ink); --success:var(--c-ok-ink); --error:var(--c-danger-ink);
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-title"><i class="fas fa-file-pen"></i><span>جميع التكليفات</span></div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="themeToggle" title="الوضع الليلي/النهاري"><i class="fas fa-moon" id="themeIcon"></i></button>
+      <a href="index.html" class="icon-btn" title="الرئيسية"><i class="fas fa-house"></i></a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="list-head">
+    <h2><i class="fas fa-folder-open"></i> تكليفاتك <span class="count" id="countBadge">0</span></h2>
+    <button class="btn btn-primary" id="dlAllBtn"><i class="fas fa-download"></i> تحميل الكل</button>
+    <span class="grade-pill"><i class="fas fa-graduation-cap"></i><span id="gradeText">—</span></span>
+  </div>
+  <div class="empty-state" id="loadingState">
+    <i class="fas fa-spinner fa-spin"></i>
+    <h3>جاري التحميل...</h3>
+  </div>
+  <div class="rows" id="rows"></div>
+  <div class="empty-state hidden" id="emptyList">
+    <i class="fas fa-file-pen"></i>
+    <h3>لا توجد تكليفات لفرقتك حالياً</h3>
+    <p>ستظهر هنا فور إضافة تكليف جديد.</p>
+  </div>
+
+  <div class="list-head my-head">
+    <h2><i class="fas fa-pen-nib"></i> تكليفاتي الشخصية <span class="count" id="myCount">0</span></h2>
+    <button class="btn btn-primary" id="myNewBtn"><i class="fas fa-plus"></i> إنشاء تكليف</button>
+  </div>
+  <div class="rows" id="myRows"></div>
+  <div class="empty-state hidden" id="myEmpty" style="padding:34px 20px">
+    <i class="fas fa-pen-nib"></i>
+    <h3>لم تنشئ أي تكليف بعد</h3>
+    <p>اضغط «إنشاء تكليف» واكتب تكليفك بخط اليد. لا يراه غيرك.</p>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:28px 0 8px">
+    <h2 style="font-size:18px;font-weight:800;margin:0"><i class="fas fa-font"></i> خطوطي <span class="count" id="fCount">0</span></h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-primary" href="khat.html"><i class="fas fa-pen-nib"></i> أنشئ خطاً بيدك</a>
+      <button class="btn btn-ghost" id="fUp"><i class="fas fa-upload"></i> رفع خط</button>
+      <input type="file" id="fFile" accept=".ttf,.otf,.woff,.woff2" hidden>
+    </div>
+  </div>
+  <p class="sub" id="fLim" style="margin:0 0 10px"></p>
+  <div id="fList" style="display:grid;gap:10px"></div>
+  <p class="sub" id="fEmpty">لا توجد خطوط بعد. الخط الذي تنشئه أو ترفعه يُحفظ تلقائياً ويظهر هنا وعند الأدمن.</p>
+</main>
+
+<!-- نافذة الاسم والكود -->
+<div class="overlay hidden" id="dlOverlay">
+  <div class="modal">
+    <h3><i class="fas fa-file-pdf" id="dlIcon"></i> <span id="dlHead">تحميل التكليف PDF</span></h3>
+    <p class="sub" id="dlSub"></p>
+    <label for="dlName">الاسم</label>
+    <input class="field" id="dlName" placeholder="اكتب اسمك" autocomplete="off">
+    <label for="dlCode">الكود</label>
+    <input class="field" id="dlCode" placeholder="اكتب الكود" autocomplete="off" dir="ltr" style="text-align:right">
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="dlGo"><i class="fas fa-download" id="dlGoIcon"></i> <span id="dlGoText">تحميل</span></button>
+      <button class="btn btn-ghost" id="dlCancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة إنشاء / تعديل تكليفي -->
+<div class="overlay hidden" id="mOverlay">
+  <div class="modal ed-modal">
+    <h3><i class="fas fa-pen-nib"></i> <span id="mEdHead">إنشاء تكليف جديد</span></h3>
+    <p class="sub">هذا التكليف يظهر لك أنت فقط.</p>
+    <div class="ed-grid2">
+      <div><label for="mName">الاسم</label><input class="field" id="mName" placeholder="اكتب اسمك" autocomplete="off"></div>
+      <div><label for="mCode">الكود</label><input class="field" id="mCode" placeholder="اكتب الكود" autocomplete="off" dir="ltr" style="text-align:right"></div>
+    </div>
+    <div class="ed-grid2">
+      <div><label for="mTitle">اسم التكليف</label><input class="field" id="mTitle" placeholder="مثال: تكليف الرياضيات" autocomplete="off"></div>
+      <div><label for="mSubject">المادة</label><input class="field" id="mSubject" placeholder="مثال: الرياضيات" autocomplete="off"></div>
+    </div>
+    <label>الخط</label>
+    <div class="fgroup" style="margin-top:0">عربي بخط اليد</div>
+    <div class="fgrid" id="mFontAr"></div>
+    <div class="fgroup">English handwriting</div>
+    <div class="fgrid" id="mFontEn"></div>
+    <div class="fgroup">خطوطي (التي أنشأتها أو رفعتها)</div>
+    <div class="fgrid" id="mFontMine"></div>
+    <p class="sub" id="mFontMineEmpty" style="margin:6px 0 0">لا توجد لديك خطوط بعد. أنشئ خطاً أو ارفع خطاً من قسم «خطوطي».</p>
+    <label for="mPaper">نوع الورقة</label>
+    <select class="field" id="mPaper"></select>
+    <label>لون الكتابة</label>
+    <div class="sws" id="mInks"></div>
+    <div class="ck">
+      <label><input type="checkbox" id="mShowTitle" checked> إظهار الاسم على الورقة</label>
+      <label><input type="checkbox" id="mShowDate" checked> إظهار التاريخ</label>
+    </div>
+    <label for="mContent">محتوى التكليف</label>
+    <textarea class="field" id="mContent" placeholder="اكتب أو الصق محتوى التكليف هنا..."></textarea>       <div class="ed-meta"><span id="mCount">0 حرف · 0 كلمة</span><span id="mDraftState"></span></div>
+    <div class="modal-actions" style="flex-wrap:wrap">
+      <button class="btn btn-primary" id="mSave"><i class="fas fa-floppy-disk"></i> حفظ</button>
+      <button class="btn btn-ghost" id="mPreview"><i class="fas fa-eye"></i> معاينة</button>
+      <button class="btn btn-ghost" id="mCancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة العرض -->
+<div class="overlay hidden" id="viewOverlay">
+  <div class="modal view-modal">
+    <div class="view-bar">
+      <h3 id="viewTitle"></h3>
+      <div class="view-actions">
+        <button class="btn btn-primary" id="viewDl"><i class="fas fa-download"></i> تحميل PDF</button>
+        <button class="btn btn-ghost" id="viewClose"><i class="fas fa-xmark"></i> إغلاق</button>
+      </div>
+    </div>
+    <div class="view-body" id="viewBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><i class="fas fa-check-circle" id="toastIcon"></i><span id="toastText"></span></div>
+
+<script src="mz-auth-boot.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, getDocs, query, where, setDoc, increment, addDoc, updateDoc, deleteDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",
+  authDomain: "qanon-c716d.firebaseapp.com",
+  projectId: "qanon-c716d",
+  storageBucket: "qanon-c716d.firebasestorage.app",
+  messagingSenderId: "757756130875",
+  appId: "1:757756130875:web:63c53534c6843e2a29ce1e",
+  measurementId: "G-8FZGTC779Y"
+};
+const app = initializeApp(firebaseConfig);
+await window.__mzAuthReady;
+/* كاش دائم داخل المتصفح (IndexedDB): البيانات تظهر فوراً من الكاش وتتحدث بالخلفية */
+let db;
+try {
+  db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+} catch (e) {
+  db = getFirestore(app);
+}
+const $ = (id) => document.getElementById(id);
+
+/* ---------- حماية الدخول ---------- */
+if (sessionStorage.getItem('meezan_logged_in') !== 'true') window.location.replace('login.html');
+
+/* ---------- الثيم ---------- */
+(function(){
+  const t = localStorage.getItem('meezan_theme') || 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  $('themeIcon').className = t === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+})();
+$('themeToggle').addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('meezan_theme', next);
+  $('themeIcon').className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+});
+
+let tt;
+function toast(text, type='success'){
+  $('toastText').textContent = text;
+  $('toast').className = 'toast show ' + type;
+  $('toastIcon').className = type === 'error' ? 'fas fa-times-circle' : 'fas fa-check-circle';
+  clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('show'), 2600);
+}
+
+/* ---------- الخطوط + رسم الورقة (نفس نسخة الأدمن) ---------- */
+const loadedFonts = {};
+const registeredCustom = new Set();
+const customReady = {};
+const ufReady = {};
+function famOf(key){
+  if (!key) return 'Cairo';
+  if (key.startsWith('custom:')) return 'cf_' + key.slice(7);
+  if (key.startsWith('uf:')) return 'uf_' + key.slice(3);
+  return key;
+}
+function ensureFont(key){
+  if (!key) return Promise.resolve();
+  if (key.startsWith('custom:')) {
+    const id = key.slice(7);
+    if (customReady[id]) return customReady[id];
+    return new Promise((res) => { let n = 0; const iv = setInterval(() => { if (customReady[id] || ++n > 30) { clearInterval(iv); res(customReady[id]); } }, 100); });
+  }
+  if (key.startsWith('uf:')) {
+    const id = key.slice(3);
+    if (ufReady[id]) return ufReady[id];
+    return new Promise((res) => { let n = 0; const iv = setInterval(() => { if (ufReady[id] || ++n > 30) { clearInterval(iv); res(ufReady[id]); } }, 100); });
+  }
+  if (loadedFonts[key]) return loadedFonts[key];
+  loadedFonts[key] = new Promise((resolve) => {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + key.replace(/ /g, '+') + '&display=swap';
+    l.onload = () => resolve(); l.onerror = () => resolve();
+    document.head.appendChild(l);
+  });
+  return loadedFonts[key];
+}
+
+
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function hashStr(s){ let h=2166136261; for (let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619);} return h>>>0; }
+
+function renderText(el, text, seed, j, fx){
+  const rnd = mulberry32(seed); const jf = j / 5;
+  el.textContent = '';
+  String(text).split('\n').forEach(line => {
+    const d = document.createElement('div');
+    d.className = 'p-line'; d.dir = 'auto';
+    if (!line.trim()) { d.innerHTML = '&nbsp;'; el.appendChild(d); return; }
+    if (jf > 0) d.style.transform = `rotate(${((rnd()-.5)*.5*jf).toFixed(3)}deg)`;
+    line.split(/(\s+)/).forEach(part => {
+      if (!part) return;
+      if (/^\s+$/.test(part)) { d.appendChild(document.createTextNode(part)); return; }
+      const s = document.createElement('span'); s.className = 'w'; s.textContent = part;
+      if (jf > 0) {
+        s.style.transform = `translateY(${((rnd()-.5)*2.4*jf).toFixed(2)}px) rotate(${((rnd()-.5)*2.8*jf).toFixed(2)}deg)`;
+        s.style.fontSize = (100 + (rnd()-.5)*7*jf).toFixed(1) + '%';
+        if (fx === 'ball' || fx === 'pencil' || fx === 'gel') s.style.opacity = (0.86 + rnd()*0.14).toFixed(2);
+      }
+      d.appendChild(s);
+    });
+    el.appendChild(d);
+  });
+}
+
+function fmtDate(iso){
+  if (!iso) return '';
+  const [y,m,d] = iso.split('-'); return `${d}/${m}/${y}`;
+}
+
+function isRtlData(d){
+  const probe = (d.content || '') + (d.title || '');
+  return /[\u0600-\u06FF]/.test(probe) || !/[A-Za-z]/.test(probe);
+}
+
+function paperBase(d){
+  const p = document.createElement('div');
+  p.className = 'paper'; p.dataset.paper = d.paper;
+  p.dir = isRtlData(d) ? 'rtl' : 'ltr';
+  p.style.setProperty('--lh', d.lh + 'px');
+  p.style.setProperty('--fs', d.fs + 'px');
+  p.style.setProperty('--ink', d.ink.c);
+  p.style.fontFamily = `'${famOf(d.font)}', 'Cairo', cursive`;
+  return p;
+}
+
+/* النص نفسه (البيانات اختيارية: تُكتب داخل الورقة بنفس الخط واللون) */
+function buildText(d, header){
+  const t = document.createElement('div');
+  t.className = 'p-text fx-' + (d.ink.fx || 'ball');
+  const seed = d.seed || 1;
+  if (header && header.length) {
+    const hb = document.createElement('div');
+    renderText(hb, header.map(([k, v]) => k + ': ' + v).join('\n'), seed + 7, d.jitter, d.ink.fx);
+    t.appendChild(hb);
+    const gap = document.createElement('div'); gap.className = 'p-line'; gap.innerHTML = '&nbsp;'; t.appendChild(gap);
+  }
+  if (d.showDate && d.date) { const x = document.createElement('div'); x.className = 'p-date'; x.dir = 'auto'; x.textContent = fmtDate(d.date); t.appendChild(x); }
+  if (d.showTitle && d.title) { const x = document.createElement('div'); x.className = 'p-title'; x.dir = 'auto'; x.textContent = d.title; t.appendChild(x); }
+  const body = document.createElement('div');
+  if (d.content && d.content.trim()) renderText(body, d.content, seed, d.jitter, d.ink.fx);
+  else { body.className = 'p-ph'; renderText(body, 'ابدأ بكتابة تكليفك وسيظهر هنا بخط اليد...', seed, d.jitter, d.ink.fx); }
+  t.appendChild(body);
+  return t;
+}
+
+function buildPaper(d){
+  const p = paperBase(d);
+  ['p-lines','p-margin','p-hdr'].forEach(c => { const x = document.createElement('div'); x.className = c; p.appendChild(x); });
+  p.appendChild(buildText(d));
+  return p;
+}
+
+
+
+const todayDMY = () => { const n = new Date(); return `${String(n.getDate()).padStart(2,'0')}/${String(n.getMonth()+1).padStart(2,'0')}/${n.getFullYear()}`; };
+
+/* ============================================================
+   المستخدم (نفس مسار index.html: users/all → items[] → grade)
+   ============================================================ */
+const role = sessionStorage.getItem('meezan_role') || 'student';
+const sessId = sessionStorage.getItem('meezan_user_id') || '';
+const sessName = (sessionStorage.getItem('meezan_username') || '').trim().toLowerCase();
+let me = null;
+try { const raw = sessionStorage.getItem('meezan_user_data'); if (raw) me = { ...JSON.parse(raw), id: sessId }; } catch(e){}
+let assignments = [];
+let customFonts = [];
+let ready = false;
+
+/* ---------- كاش البيانات (localStorage) لعرض فوري عند كل دخول ---------- */
+const CK = 'meezan_cache_v1:';
+const meKey = sessId || sessName || 'anon';
+function cacheGet(k){ try { const r = localStorage.getItem(CK + k); return r ? JSON.parse(r) : null; } catch(e){ return null; } }
+function cacheSet(k, v){ try { localStorage.setItem(CK + k, JSON.stringify(v)); } catch(e){} }
+(function(){
+  const cA = cacheGet('assignments');
+  if (Array.isArray(cA)) { assignments = cA; ready = true; }
+  const cG = cacheGet('grade:' + meKey);
+  if (cG && cG.grade) me = { ...(me || {}), grade: cG.grade };
+})();
+setTimeout(() => { if (!ready) { ready = true; renderList(); } }, 6000);
+
+function myGrade(){ return String((me && me.grade) || '').trim(); }
+
+function findMe(items){
+  let u = null;
+  if (sessId) u = items.find(x => x.id === sessId);
+  if (!u && sessName) u = items.find(x => String(x.username || '').toLowerCase() === sessName);
+  return u || null;
+}
+onSnapshot(doc(db, role === 'teacher' ? 'teachers' : 'users', 'all'), (snap) => {
+  const items = snap.exists() ? (snap.data().items || []) : [];
+  const u = findMe(items);
+  if (u) { me = u; if (u.grade) cacheSet('grade:' + meKey, { grade: String(u.grade) }); }
+  renderList();
+}, () => {});
+
+onSnapshot(collection(db, 'assignments'), (snap) => {
+  if (snap.metadata.fromCache && snap.empty && !ready) return;
+  assignments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  ready = true;
+  if (!(snap.metadata.fromCache && snap.empty)) cacheSet('assignments', assignments);
+  renderList();
+}, (err) => { ready = true; renderList(); if (!assignments.length) toast('تعذر تحميل التكليفات: ' + err.message, 'error'); });
+
+onSnapshot(collection(db, 'customFonts'), (snap) => {
+  customFonts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  customFonts.forEach(c => {
+    if (registeredCustom.has(c.id)) return;
+    registeredCustom.add(c.id);
+    customReady[c.id] = new FontFace('cf_' + c.id, `url(${c.data})`).load().then(ff => document.fonts.add(ff)).catch(() => {});
+  });
+}, () => {});
+
+/* ============================================================
+   القائمة — تظهر فقط تكليفات فرقة المستخدم (+ الموجهة للجميع)
+   ============================================================ */
+function visibleAssignments(){
+  if (role === 'teacher') return assignments;
+  const g = myGrade();
+  return assignments.filter(a => { const ag = String(a.grade || '').trim(); return !ag || (g && ag === g); });
+}
+function badge(ic, t){
+  const s = document.createElement('span'); s.className = 'badge';
+  const i = document.createElement('i'); i.className = 'fas ' + ic;
+  s.appendChild(i); s.appendChild(document.createTextNode(t)); return s;
+}
+function renderList(){
+  $('gradeText').textContent = role === 'teacher' ? 'حساب معلم' : (myGrade() || 'غير محدد');
+  const items = sortedItems();
+  $('countBadge').textContent = items.length;
+  $('dlAllBtn').classList.toggle('hidden', items.length === 0);
+  $('loadingState').classList.toggle('hidden', ready);
+  $('emptyList').classList.toggle('hidden', !ready || items.length > 0);
+  const box = $('rows'); box.innerHTML = '';
+  items.forEach(a => {
+    const row = document.createElement('div'); row.className = 'row';
+    const ic = document.createElement('div'); ic.className = 'row-ic'; ic.innerHTML = '<i class="fas fa-file-lines"></i>';
+    const main = document.createElement('div'); main.className = 'row-main';
+    const t = document.createElement('div'); t.className = 'row-title'; t.textContent = a.title || 'بدون اسم';
+    const meta = document.createElement('div'); meta.className = 'row-meta';
+    if (a.subject) meta.appendChild(badge('fa-book', a.subject));
+    meta.appendChild(badge('fa-graduation-cap', a.grade || 'كل الفرق'));
+    if (a.date) meta.appendChild(badge('fa-calendar', fmtDate(a.date)));
+    main.appendChild(t); main.appendChild(meta);
+    const acts = document.createElement('div'); acts.className = 'row-actions';
+    const v = document.createElement('button'); v.className = 'btn btn-primary'; v.innerHTML = '<i class="fas fa-eye"></i> عرض'; v.onclick = () => openView(a);
+    const d = document.createElement('button'); d.className = 'btn btn-ghost'; d.innerHTML = '<i class="fas fa-file-pdf"></i> تحميل PDF'; d.onclick = () => openDownload(a);
+    acts.appendChild(v); acts.appendChild(d);
+    row.appendChild(ic); row.appendChild(main); row.appendChild(acts);
+    box.appendChild(row);
+  });
+}
+
+/* ============================================================
+   محرك الرسم المباشر بالكانفاس (بدون html2canvas)
+   كل صفحة ترسم كلماتها فقط → السرعة ثابتة حتى مع عشرات آلاف الكلمات
+   ونفس المحرك يُستخدم في العرض والتحميل، فاللي تشوفه هو اللي يتحمّل
+   ============================================================ */
+const PAGE_W = 794, PAGE_H = 1123;
+const PAPER_START = { white:40, lined:36, notebook:84, foolscap:84, graph:40, yellow:84, aged:50 };
+const FX_SHADOW = { ball:[[.6]], gel:[[1],[.3]], fountain:[[1.4]], pencil:[[1.3],[.3,'#000']], marker:[[1.6]] };
+const tick = () => new Promise(r => setTimeout(r, 0));
+const mctx = document.createElement('canvas').getContext('2d');
+
+function normAssign(a){
+  return { ...a, ink: a.ink || { c:'#1b3a9c', fx:'ball' }, paper: a.paper || 'lined', lh: parseFloat(a.lh) || 36, fs: parseFloat(a.fs) || 24 };
+}
+function headerFor(a, name, code){
+  const rows = [['الاسم', name], ['الكود', code], ['الفرقة', a.grade || myGrade() || '—'], ['المادة', a.subject || '—']];
+  if (!(a.grade === 'الفرقه الثانيه' && a.hideIdentityDate === true)) rows.splice(3, 0, ['التاريخ', todayDMY()]);
+  return rows;
+}
+function pdfLayout(d){
+  const lh = d.lh;
+  const pt = d.paper === 'foolscap' ? lh * 2 : lh;
+  return { lh, pt, start: PAPER_START[d.paper] || 46, rows: Math.max(1, Math.floor((PAGE_H - pt - lh) / lh)), rtl: isRtlData(d) };
+}
+function strongDir(t){
+  const m = /[A-Za-z\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.exec(t);
+  return (m && !/[A-Za-z]/.test(m[0])) ? 'rtl' : 'ltr';
+}
+const fontFam = (d) => `'${famOf(d.font)}', 'Cairo', sans-serif`;
+
+/* تجهيز الخطوط قبل الرسم */
+async function prepFonts(list){
+  await Promise.all(list.map(d => ensureFont(d.font)));
+  const seen = new Set();
+  for (const d of list) {
+    const fam = famOf(d.font);
+    if (seen.has(fam)) continue; seen.add(fam);
+    const sample = Array.from(new Set(((d.content || '') + (d.title || '') + 'أبجد الاسم الكود الفرقة التاريخ المادة0123456789').split(''))).join('');
+    try { await document.fonts.load(`${d.fs}px "${fam}"`, sample); } catch(e){}
+  }
+  try { await document.fonts.ready; } catch(e){}
+}
+
+/* ---------- التخطيط: تحويل النص كله لصفوف (كل صف = سطر واحد في الورقة) ---------- */
+function layoutDoc(d, header){
+  const L = pdfLayout(d);
+  const fam = fontFam(d);
+  const left = L.rtl ? 30 : L.start;
+  const right = PAGE_W - (L.rtl ? L.start : 30);
+  const availW = right - left;
+  const rawFx = d.ink.fx;
+  const jf = (parseFloat(d.jitter) || 0) / 5;
+  const cache = new Map();
+  const measure = (t, mult) => {
+    const k = mult + '|' + t; let w = cache.get(k);
+    if (w === undefined) { mctx.font = `${d.fs * mult}px ${fam}`; w = mctx.measureText(t).width; cache.set(k, w); }
+    return w;
+  };
+  mctx.font = `100px ${fam}`;
+  const mt = mctx.measureText('Hg');
+  const asc = (mt.fontBoundingBoxAscent || 80) / 100, desc = (mt.fontBoundingBoxDescent || 20) / 100;
+
+  const rows = [];
+  function addBlock(text, o){
+    const mult = o.mult || 1;
+    const rnd = o.jitter ? mulberry32(o.seed) : null;
+    const spaceW = measure(' ', mult);
+    String(text).split('\n').forEach(line => {
+      if (!line.trim()) { rows.push({ words: [], dir: 'ltr', blank: true }); return; }
+      const dir = strongDir(line);
+      const lineRot = (rnd && jf > 0) ? (rnd() - .5) * .5 * jf : 0;
+      let cur = { words: [], dir, lineRot, shift: 0, end: 0, alpha: o.alpha || 1, underline: !!o.underline, small: mult < 1 };
+      let cx = 0;
+      const commit = () => {
+        if (o.align === 'center') cur.shift = (availW - cur.end) / 2;
+        else if (o.align === 'end') cur.shift = availW - cur.end;
+        rows.push(cur);
+      };
+      const newRow = () => { commit(); cur = { words: [], dir, lineRot, shift: 0, end: 0, alpha: o.alpha || 1, underline: !!o.underline, small: mult < 1 }; cx = 0; };
+      const addWord = (t, w, v) => { cur.words.push({ t, o: cx, w, pct: v.pct, dy: v.dy, rot: v.rot, alpha: v.alpha }); cx += w; cur.end = cx; };
+      line.split(/(\s+)/).forEach(part => {
+        if (!part) return;
+        if (/^\s+$/.test(part)) { cx += spaceW * part.length; return; }
+        const v = { pct: 100, dy: 0, rot: 0, alpha: 1 };
+        if (rnd && jf > 0) {
+          v.dy = (rnd() - .5) * 2.4 * jf;
+          v.rot = (rnd() - .5) * 2.8 * jf;
+          v.pct = 100 + (rnd() - .5) * 7 * jf;
+          if (rawFx === 'ball' || rawFx === 'pencil' || rawFx === 'gel') v.alpha = 0.86 + rnd() * 0.14;
+        }
+        const w = measure(part, mult) * v.pct / 100;
+        if (w > availW) {                       // كلمة أطول من السطر: تتقطع
+          if (cur.words.length) newRow();
+          let chunk = '';
+          const flush = () => { if (chunk) { addWord(chunk, measure(chunk, mult) * v.pct / 100, v); chunk = ''; } };
+          for (const ch of Array.from(part)) {
+            const t2 = chunk + ch;
+            if (chunk && measure(t2, mult) * v.pct / 100 > availW) { flush(); newRow(); chunk = ch; } else chunk = t2;
+          }
+          flush();
+          return;
+        }
+        if (cx + w > availW + .01 && cur.words.length) newRow();
+        addWord(part, w, v);
+      });
+      commit();
+    });
+  }
+
+  const seed = d.seed || 1;
+  if (header && header.length) {
+    addBlock(header.map(([k, v]) => k + ': ' + v).join('\n'), { seed: seed + 7, jitter: true });
+    rows.push({ words: [], dir: 'ltr', blank: true });
+  }
+  if (d.showDate && d.date) addBlock(fmtDate(d.date), { mult: .82, align: 'end' });
+  if (d.showTitle && d.title) addBlock(d.title, { mult: 1.12, align: 'center', underline: true });
+  if (d.content && d.content.trim()) addBlock(d.content, { seed, jitter: true });
+  else addBlock('ابدأ بكتابة تكليفك وسيظهر هنا بخط اليد...', { seed, jitter: true, alpha: .4 });
+
+  return { d, L, rows, left, right, availW, asc, desc, fam, pages: Math.max(1, Math.ceil(rows.length / L.rows)) };
+}
+
+/* ---------- رسم خلفية الورقة (السطور والهوامش) ---------- */
+function drawPaperBg(ctx, d, L){
+  const W = PAGE_W, H = PAGE_H, lh = L.lh, type = d.paper;
+  const fill = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const hLines = (c, from) => { for (let y = from + lh - 1; y < H; y += lh) fill(c, 0, y, W, 1); };
+  const vx = (off, w) => L.rtl ? W - off - w : off;
+  const redDouble = (off) => { const x = vx(off, 6); fill('#d9534f', x, 0, 1, H); fill('#d9534f', x + 5, 0, 1, H); };
+
+  if (type === 'yellow') fill('#fff3a8', 0, 0, W, H);
+  else if (type === 'notebook') fill('#fffefb', 0, 0, W, H);
+  else if (type === 'aged') {
+    const rx = W * Math.SQRT1_2, ry = H * Math.SQRT1_2;
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(rx, ry);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0.4, '#f6ead0'); g.addColorStop(1, '#e3cf9f');
+    ctx.fillStyle = g; ctx.fillRect(-W / 2 / rx, -H / 2 / ry, W / rx, H / ry);
+    ctx.restore();
+  } else {
+    fill('#fff', 0, 0, W, H);
+    if (type === 'white') {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#fff'); g.addColorStop(1, '#fbfbfa');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+  }
+  switch (type) {
+    case 'lined': hLines('#b6cfe6', 0); break;
+    case 'notebook': hLines('#a5c8e8', 0); fill('#e58a8a', vx(62, 2), 0, 2, H); break;
+    case 'foolscap':
+      hLines('#b4c3d6', lh * 2);
+      fill('#d9534f', 0, lh * 2 - 6, W, 1); fill('#d9534f', 0, lh * 2 - 1, W, 1);
+      redDouble(56); break;
+    case 'graph':
+      hLines('#a9cdb4', 0);
+      for (let x = lh - 1; x < W; x += lh) fill('#a9cdb4', x, 0, 1, H);
+      break;
+    case 'yellow': hLines('#7fa6cf', 0); redDouble(58); break;
+    case 'aged': hLines('rgba(139,105,60,.35)', 0); break;
+  }
+}
+
+/* ---------- رسم كلمات صفحة واحدة ---------- */
+function drawRows(ctx, lay, pageIdx, scale){
+  const { d, L, rows, left, right, availW, asc, desc, fam } = lay;
+  const fx = d.ink.fx || 'ball';
+  const shadows = FX_SHADOW[fx] || [];
+  const baseAlpha = fx === 'pencil' ? .82 : 1;
+  const ink = d.ink.c;
+  const start = pageIdx * L.rows, end = Math.min(rows.length, start + L.rows);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = ink;
+  for (let r = start; r < end; r++) {
+    const row = rows[r];
+    if (!row.words.length) continue;
+    const y0 = L.pt + (r - start) * L.lh;
+    ctx.save();
+    if (row.lineRot) {
+      const cx = left + availW / 2, cy = y0 + L.lh / 2;
+      ctx.translate(cx, cy); ctx.rotate(row.lineRot * Math.PI / 180); ctx.translate(-cx, -cy);
+    }
+    ctx.direction = row.dir;
+    const mult = row.mult || 1;
+    let lastSize = 0;
+    for (const w of row.words) {
+      const size = d.fs * (row.underline ? 1.12 : (row.small ? .82 : 1)) * w.pct / 100;
+      if (size !== lastSize) { ctx.font = `${size}px ${fam}`; lastSize = size; }
+      const off = w.o + row.shift;
+      const x = row.dir === 'rtl' ? right - off - w.w : left + off;
+      const base = y0 + (L.lh - (asc + desc) * size) / 2 + asc * size + w.dy;
+      ctx.globalAlpha = baseAlpha * w.alpha * row.alpha;
+      if (w.rot) {
+        const cx = x + w.w / 2, cy = y0 + L.lh / 2 + w.dy;
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(w.rot * Math.PI / 180); ctx.translate(-cx, -cy);
+        paintWord(ctx, w.t, x, base, shadows, ink, scale);
+        ctx.restore();
+      } else paintWord(ctx, w.t, x, base, shadows, ink, scale);
+    }
+    if (row.underline) {
+      const f = row.words[0], l = row.words[row.words.length - 1];
+      const a = f.o + row.shift, b = l.o + l.w + row.shift;
+      const x1 = row.dir === 'rtl' ? right - b : left + a;
+      const size = d.fs * 1.12;
+      const base = y0 + (L.lh - (asc + desc) * size) / 2 + asc * size;
+      ctx.globalAlpha = baseAlpha; ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+      ctx.fillRect(x1, base + 5, b - a, 1);
+    }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+}
+function paintWord(ctx, t, x, y, shadows, ink, scale){
+  if (!shadows.length) { ctx.fillText(t, x, y); return; }
+  for (const s of shadows) {
+    ctx.shadowBlur = s[0] * scale; ctx.shadowColor = s[1] || ink;
+    ctx.fillText(t, x, y);
+  }
+  ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+}
+
+function renderPage(lay, i, scale){
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(PAGE_W * scale); cv.height = Math.round(PAGE_H * scale);
+  const ctx = cv.getContext('2d');
+  ctx.scale(scale, scale);
+  drawPaperBg(ctx, lay.d, lay.L);
+  drawRows(ctx, lay, i, scale);
+  return cv;
+}
+
+
+/* ============================================================
+   العشوائي: كل مستخدم يأخذ خطاً مختلفاً (يُحفظ له فيظل ثابتاً في العرض والتحميل)
+   + تسجيل التحميلات ليراها الأدمن
+   ============================================================ */
+const userKey = String(sessId || sessName || 'anon').replace(/[\/\s]/g, '_');
+const claimCache = {};
+const userInfo = () => ({ userId: sessId || '', username: String((me && me.username) || sessName || '') });
+async function resolveFont(a){
+  const list = Array.isArray(a.randomList) ? a.randomList : [];
+  if (!a.randomFonts || !list.length) return a;
+  const id = a.id + '__' + userKey;
+  if (claimCache[id] && list.includes(claimCache[id])) return { ...a, font: claimCache[id] };
+  try {
+    const snaps = await getDocs(query(collection(db, 'taklifDownloads'), where('assignmentId', '==', a.id)));
+    let mine = null; const used = {};
+    snaps.forEach(sn => {
+      const x = sn.data(); if (!x.font) return;
+      if (sn.id === id) mine = x.font; else used[x.font] = (used[x.font] || 0) + 1;
+    });
+    if (mine && list.includes(mine)) { claimCache[id] = mine; return { ...a, font: mine }; }
+    const min = Math.min(...list.map(f => used[f] || 0));
+    const cands = list.filter(f => (used[f] || 0) === min);
+    const pick = cands[hashStr(userKey + a.id) % cands.length];
+    await setDoc(doc(db, 'taklifDownloads', id), { assignmentId: a.id, title: a.title || '', userKey, ...userInfo(), font: pick }, { merge: true });
+    claimCache[id] = pick;
+    return { ...a, font: pick };
+  } catch (e) {
+    return { ...a, font: list[hashStr(userKey + a.id) % list.length] };
+  }
+}
+async function recordDownloads(list, name, code){
+  for (const a of list) {
+    if (a.personal) continue;
+    try {
+      await setDoc(doc(db, 'taklifDownloads', a.id + '__' + userKey), {
+        assignmentId: a.id, title: a.title || '', userKey, ...userInfo(), name, code,
+        grade: String(a.grade || myGrade() || ''), count: increment(1), lastAt: Date.now()
+      }, { merge: true });
+    } catch (e) {}
+  }
+}
+
+/* ============================================================
+   الاسم والكود: يُطلبان في العرض والتحميل وتحميل الكل
+   ============================================================ */
+let dlMode = 'download', dlTarget = null, working = false;
+const MODES = {
+  view:     { head:'عرض التكليف',        icon:'fa-eye',      go:'عرض',        sub:(a) => (a ? a.title || '' : '') + ' — اكتب اسمك وكودك لتشوف التكليف كما سيظهر في التحميل' },
+  download: { head:'تحميل التكليف PDF',  icon:'fa-file-pdf', go:'تحميل',      sub:(a) => (a ? a.title || '' : '') },
+  all:      { head:'تحميل كل التكليفات', icon:'fa-download', go:'تحميل الكل', sub:() => 'كل التكليفات في ملف PDF واحد، كل تكليف يبدأ في صفحة جديدة' }
+};
+function openAsk(mode, a){
+  dlMode = mode; dlTarget = a || null;
+  const m = MODES[mode];
+  $('dlHead').textContent = m.head;
+  $('dlIcon').className = 'fas ' + m.icon;
+  $('dlGoIcon').className = 'fas ' + m.icon;
+  $('dlGoText').textContent = m.go;
+  $('dlSub').textContent = m.sub(a);
+  $('dlName').value = ''; $('dlCode').value = '';
+  $('dlOverlay').classList.remove('hidden');
+  setTimeout(() => $('dlName').focus(), 50);
+}
+function openDownload(a){ openAsk('download', a); }
+function openView(a){ openAsk('view', a); }
+function sortedItems(){ return visibleAssignments().sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0)); }
+
+$('dlAllBtn').onclick = () => { if (sortedItems().length) openAsk('all'); };
+$('dlCancel').onclick = () => { if (!working) $('dlOverlay').classList.add('hidden'); };
+$('dlOverlay').addEventListener('click', (e) => { if (e.target === $('dlOverlay') && !working) $('dlOverlay').classList.add('hidden'); });
+
+$('dlGo').addEventListener('click', async () => {
+  const name = $('dlName').value.trim(), code = $('dlCode').value.trim();
+  if (!name) { toast('اكتب الاسم أولاً', 'error'); $('dlName').focus(); return; }
+  if (!code) { toast('اكتب الكود أولاً', 'error'); $('dlCode').focus(); return; }
+  if (working) return;
+  if (dlMode === 'view') { $('dlOverlay').classList.add('hidden'); openPreview(dlTarget, name, code); return; }
+  const list = dlMode === 'all' ? sortedItems() : [dlTarget];
+  const file = dlMode === 'all' ? 'كل التكليفات' : (dlTarget.title || 'assignment');
+  working = true; $('dlGo').disabled = true; $('dlCancel').disabled = true;
+  const label = MODES[dlMode].go;
+  try {
+    await exportPdf(list, name, code, file, (done, total) => { $('dlGoText').textContent = `جاري التجهيز ${done}/${total}`; });
+    $('dlOverlay').classList.add('hidden'); toast('تم تحميل الملف');
+  } catch (err) { toast(err.message || 'تعذر إنشاء الملف', 'error'); }
+  working = false; $('dlGo').disabled = false; $('dlCancel').disabled = false; $('dlGoText').textContent = label;
+});
+
+/* ============================================================
+   العرض: صفحات الـ PDF نفسها، تُرسم عند الاقتراب منها فقط (فتح فوري حتى لو التكليف ضخم)
+   ============================================================ */
+let pvToken = 0, pvObserver = null, pvCtx = null;
+async function openPreview(a, name, code){
+  const token = ++pvToken;
+  pvCtx = { a, name, code };
+  $('viewTitle').textContent = a.title || '';
+  const body = $('viewBody');
+  body.innerHTML = '<div class="pv-info"><i class="fas fa-spinner fa-spin"></i> جاري التجهيز...</div>';
+  $('viewOverlay').classList.remove('hidden');
+  a = await resolveFont(a);
+  if (token !== pvToken) return;
+  pvCtx.a = a;
+  const d = normAssign(a);
+  await prepFonts([d]);
+  if (token !== pvToken) return;
+  const lay = layoutDoc(d, headerFor(a, name, code));
+  body.innerHTML = '';
+  const info = document.createElement('div'); info.className = 'pv-info';
+  info.textContent = lay.pages + (lay.pages === 1 ? ' صفحة' : ' صفحات') + ' — هكذا سيظهر الملف عند التحميل';
+  body.appendChild(info);
+  if (pvObserver) pvObserver.disconnect();
+  const SC = 1.5;
+  pvObserver = new IntersectionObserver((ents) => {
+    ents.forEach(en => {
+      if (!en.isIntersecting) return;
+      const el = en.target; pvObserver.unobserve(el);
+      requestAnimationFrame(() => {
+        if (token !== pvToken) return;
+        el.innerHTML = ''; el.appendChild(renderPage(lay, +el.dataset.i, SC));
+      });
+    });
+  }, { root: body, rootMargin: '700px 0px' });
+  for (let i = 0; i < lay.pages; i++) {
+    const pg = document.createElement('div'); pg.className = 'pv-page'; pg.dataset.i = i;
+    pg.innerHTML = '<div class="pv-wait"><i class="fas fa-spinner fa-spin"></i></div>';
+    body.appendChild(pg); pvObserver.observe(pg);
+  }
+}
+function closePreview(){
+  pvToken++; if (pvObserver) { pvObserver.disconnect(); pvObserver = null; }
+  $('viewOverlay').classList.add('hidden'); $('viewBody').innerHTML = '';
+}
+$('viewClose').onclick = closePreview;
+$('viewOverlay').addEventListener('click', (e) => { if (e.target === $('viewOverlay')) closePreview(); });
+$('viewDl').onclick = async () => {
+  if (!pvCtx || working) return;
+  const btn = $('viewDl'); working = true; btn.disabled = true;
+  const old = btn.innerHTML;
+  try {
+    await exportPdf([pvCtx.a], pvCtx.name, pvCtx.code, pvCtx.a.title || 'assignment', (done, total) => { btn.textContent = `${done}/${total}`; });
+    toast('تم تحميل الملف');
+  } catch (err) { toast(err.message || 'تعذر إنشاء الملف', 'error'); }
+  btn.innerHTML = old; btn.disabled = false; working = false;
+};
+
+/* ============================================================
+   إنشاء الـ PDF (تكليف واحد أو الكل في ملف واحد)
+   ============================================================ */
+const libCache = {};
+function loadScript(src, test){
+  if (test()) return Promise.resolve();
+  if (libCache[src]) return libCache[src];
+  libCache[src] = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src;
+    s.onload = res; s.onerror = () => { delete libCache[src]; rej(new Error('تعذر تحميل مكتبة التصدير')); };
+    document.head.appendChild(s);
+  });
+  return libCache[src];
+}
+const JSPDF_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+const loadJsPdf = () => loadScript(JSPDF_SRC, () => !!(window.jspdf && window.jspdf.jsPDF));
+
+async function exportPdf(list, name, code, fileName, onProgress){
+  await loadJsPdf();
+  const orig = list;
+  list = await Promise.all(list.map(resolveFont));
+  const ds = list.map(normAssign);
+  await prepFonts(ds);
+  const lays = ds.map((d, i) => layoutDoc(d, headerFor(list[i], name, code)));
+  const total = lays.reduce((n, l) => n + l.pages, 0);
+  const scale = total <= 20 ? 2 : total <= 60 ? 1.5 : 1.25;
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF('p', 'pt', 'a4');
+  const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+  let done = 0;
+  if (onProgress) onProgress(0, total);
+  for (const lay of lays) {
+    for (let i = 0; i < lay.pages; i++) {
+      const cv = renderPage(lay, i, scale);
+      if (done > 0) pdf.addPage();
+      pdf.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, pw, ph);
+      cv.width = 0; done++;
+      if (onProgress) onProgress(done, total);
+      await tick();           // يترك المتصفح يتنفس ويحدّث العداد
+    }
+  }
+  pdf.save(String(fileName || 'assignment').replace(/[\\/:*?"<>|]/g, '_') + '.pdf');
+  recordDownloads(orig, name, code);
+}
+
+/* تحميل مسبق للمكتبة وقت الفراغ */
+(window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => { loadJsPdf().catch(() => {}); });
+
+
+/* ============================================================
+   تكاليفي الشخصية: ينشئها المستخدم بنفسه ولا يراها غيره
+   (الخطوط المرفوعة من الأدمن لا تظهر هنا — ثلاثة عربية وثلاثة إنجليزية فقط)
+   ============================================================ */
+const MY_FONTS = {
+  ar: [['بلاي بن', 'Playpen Sans Arabic'], ['كاتبة', 'Katibeh'], ['عارف رقعة', 'Aref Ruqaa']],
+  en: [['Caveat', 'Caveat'], ['Kalam', 'Kalam'], ['Patrick Hand', 'Patrick Hand']]
+};
+const MY_PAPERS = [['white','ورقة بيضاء'],['lined','ورقة مسطرة'],['notebook','ورقة كراسة'],['foolscap','فلوس كاب'],['graph','كراسة مربعات'],['yellow','ورقة صفراء'],['aged','ورقة قديمة']];
+const MY_INKS = [['أزرق','#1b3a9c','ball'],['أسود','#17171c','ball'],['أحمر','#c4161c','ball'],['أخضر','#1b7a3a','ball'],['بنفسجي','#5b2a8c','ball'],['رصاص','#55555a','pencil']];
+const myFontName = (k) => { if (String(k).startsWith('uf:')) { const u = myFonts.find(x => x.id === k.slice(3)); return u ? u.name : 'خط محذوف'; }
+  const f = [...MY_FONTS.ar, ...MY_FONTS.en].find(x => x[1] === k); return f ? f[0] : k; };
+const localISO = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`; };
+let myAssignments = [];
+let ed = null;
+
+onSnapshot(query(collection(db, 'userAssignments'), where('ownerKey', '==', userKey)), (snap) => {
+  myAssignments = snap.docs.map(d => ({ id: d.id, ...d.data(), personal: true }));
+  renderMine();
+}, () => {});
+
+function renderMine(){
+  const items = myAssignments.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  $('myCount').textContent = items.length;
+  $('myEmpty').classList.toggle('hidden', items.length > 0);
+  const box = $('myRows'); box.innerHTML = '';
+  items.forEach(a => {
+    const row = document.createElement('div'); row.className = 'row';
+    const ic = document.createElement('div'); ic.className = 'row-ic'; ic.innerHTML = '<i class="fas fa-pen-nib"></i>';
+    const main = document.createElement('div'); main.className = 'row-main';
+    const t = document.createElement('div'); t.className = 'row-title'; t.textContent = a.title || 'بدون اسم';
+    const meta = document.createElement('div'); meta.className = 'row-meta';
+    if (a.subject) meta.appendChild(badge('fa-book', a.subject));
+    if (a.date) meta.appendChild(badge('fa-calendar', fmtDate(a.date)));
+    meta.appendChild(badge('fa-font', myFontName(a.font)));
+    main.appendChild(t); main.appendChild(meta);
+    const acts = document.createElement('div'); acts.className = 'row-actions';
+    const mk = (cls, icon, text, fn) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.innerHTML = `<i class="fas ${icon}"></i> ${text}`; b.onclick = () => fn(b); acts.appendChild(b); };
+    mk('btn-primary', 'fa-eye', 'عرض', () => openPreview(a, a.ownerName || '', a.ownerCode || ''));
+    mk('btn-ghost', 'fa-file-pdf', 'PDF', (b) => mineDownload(a, b));
+    mk('btn-ghost', 'fa-pen', 'تعديل', () => openMine(a));
+    mk('btn-del', 'fa-trash', 'حذف', () => removeMine(a));
+    row.appendChild(ic); row.appendChild(main); row.appendChild(acts);
+    box.appendChild(row);
+  });
+}
+
+async function mineDownload(a, btn){
+  if (working) return;
+  working = true; btn.disabled = true; const old = btn.innerHTML;
+  try {
+    await exportPdf([a], a.ownerName || '', a.ownerCode || '', a.title || 'assignment', (d, t) => { btn.textContent = `${d}/${t}`; });
+    toast('تم تحميل الملف');
+  } catch (err) { toast(err.message || 'تعذر إنشاء الملف', 'error'); }
+  btn.innerHTML = old; btn.disabled = false; working = false;
+}
+async function removeMine(a){
+  if (!confirm(`حذف التكليف «${a.title}»؟ لا يمكن التراجع.`)) return;
+  try { await deleteDoc(doc(db, 'userAssignments', a.id)); toast('تم الحذف'); }
+  catch (err) { toast('تعذر الحذف: ' + err.message, 'error'); }
+}
+
+/* ---------- المحرر ---------- */
+function renderEdFonts(){
+  [['ar', 'mFontAr'], ['en', 'mFontEn']].forEach(([lang, id]) => {
+    const g = $(id); g.innerHTML = '';
+    MY_FONTS[lang].forEach(([name, key]) => {
+      ensureFont(key);
+      const b = document.createElement('div'); b.className = 'fopt' + (ed.font === key ? ' sel' : '');
+      b.setAttribute('role', 'button'); b.tabIndex = 0;
+      const sm = document.createElement('span'); sm.className = 'fs'; sm.style.fontFamily = `'${key}','Cairo',cursive`;
+      sm.dir = lang === 'en' ? 'ltr' : 'rtl'; sm.textContent = lang === 'en' ? 'Hello Abc' : 'أبجد هوز';
+      const nm = document.createElement('span'); nm.className = 'fn'; nm.textContent = name;
+      b.appendChild(sm); b.appendChild(nm);
+      b.onclick = () => { ed.font = key; renderEdFonts(); };
+      g.appendChild(b);
+    });
+  });
+}
+function renderEdInks(){
+  const g = $('mInks'); g.innerHTML = '';
+  MY_INKS.forEach(([n, c, fx]) => {
+    const b = document.createElement('div'); b.className = 'sw' + (ed.ink.c === c ? ' sel' : '');
+    b.style.background = c; b.title = n; b.setAttribute('role', 'button'); b.tabIndex = 0;
+    b.onclick = () => { ed.ink = { n, c, fx }; renderEdInks(); };
+    g.appendChild(b);
+  });
+}
+const DRAFT_KEY='taklif_draft_v1',DFIELDS=['mName','mCode','mTitle','mSubject','mContent'];
+function saveDraft(){try{const d={};DFIELDS.forEach(k=>{const el=$(k);if(el)d[k]=el.value});localStorage.setItem(DRAFT_KEY,JSON.stringify({...d,at:Date.now()}))}catch(e){}}
+function loadDraft(){try{return JSON.parse(localStorage.getItem(DRAFT_KEY)||'null')}catch(e){return null}}
+function clearDraft(){try{localStorage.removeItem(DRAFT_KEY)}catch(e){}}
+function countContent(){const el=$('mContent'),out=$('mCount');if(!el||!out)return;const v=el.value;const w=v.trim()?v.trim().split(/\s+/).length:0;out.textContent=v.length+' حرف · '+w+' كلمة'}
+function showDraftState(dr){const out=$('mDraftState');if(!out)return;if(!dr){out.innerHTML='';return}out.innerHTML='<span style="color:var(--primary);font-weight:700">مسودة محفوظة '+new Date(dr.at).toLocaleString('ar-EG-u-nu-latn',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span> <button type="button" class="btn btn-ghost" id="mDraftClear" style="padding:2px 8px;font-size:12px">مسح</button>';const c=$('mDraftClear');if(c)c.onclick=()=>{clearDraft();showDraftState(null)}}
+function openMine(a){
+  ed = a
+    ? { id: a.id, font: a.font, paper: a.paper || 'lined', ink: a.ink || { n: MY_INKS[0][0], c: MY_INKS[0][1], fx: MY_INKS[0][2] }, date: a.date || localISO(), seed: a.seed || Math.floor(Math.random() * 1e9) }
+    : { id: null, font: MY_FONTS.ar[0][1], paper: 'lined', ink: { n: MY_INKS[0][0], c: MY_INKS[0][1], fx: MY_INKS[0][2] }, date: localISO(), seed: Math.floor(Math.random() * 1e9) };
+  const sel = $('mPaper');
+  if (!sel.options.length) MY_PAPERS.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); });
+  sel.value = ed.paper;
+  let ln = '', lc = '';
+  try { ln = localStorage.getItem('meezan_my_name') || ''; lc = localStorage.getItem('meezan_my_code') || ''; } catch (e) {}
+  $('mName').value = a ? (a.ownerName || '') : ln;
+  $('mCode').value = a ? (a.ownerCode || '') : lc;
+  $('mTitle').value = a ? (a.title || '') : '';
+  $('mSubject').value = a ? (a.subject || '') : '';
+  $('mContent').value = a ? (a.content || '') : '';
+  if(!a){const dr=loadDraft();if(dr){DFIELDS.forEach(k=>{if(dr[k]){const el=$(k);if(el)el.value=dr[k]}});showDraftState(dr)}}else{showDraftState(null)}
+  countContent();
+  $('mShowTitle').checked = a ? a.showTitle !== false : true;
+  $('mShowDate').checked = a ? a.showDate !== false : true;
+  $('mEdHead').textContent = a ? 'تعديل التكليف' : 'إنشاء تكليف جديد';
+  renderEdFonts(); renderEdInks();
+  $('mOverlay').classList.remove('hidden');
+  setTimeout(() => $('mName').focus(), 50);
+}
+function readMine(){
+  return {
+    ...ed, ownerName: $('mName').value.trim(), ownerCode: $('mCode').value.trim(),
+    title: $('mTitle').value.trim(), subject: $('mSubject').value.trim(), content: $('mContent').value,
+    paper: $('mPaper').value, showTitle: $('mShowTitle').checked, showDate: $('mShowDate').checked,
+    fs: 24, lh: 36, jitter: 5, grade: myGrade()
+  };
+}
+function checkMine(d, needAll){
+  if (!d.ownerName) { toast('اكتب الاسم أولاً', 'error'); $('mName').focus(); return false; }
+  if (!d.ownerCode) { toast('اكتب الكود أولاً', 'error'); $('mCode').focus(); return false; }
+  if (needAll && !d.title) { toast('اكتب اسم التكليف أولاً', 'error'); $('mTitle').focus(); return false; }
+  if (needAll && !d.content.trim()) { toast('اكتب محتوى التكليف أولاً', 'error'); $('mContent').focus(); return false; }
+  return true;
+}
+$('myNewBtn').onclick = () => { const m = LIM.maxAssignments | 0; if (m > 0 && myAssignments.length >= m) return toast(`وصلت للحد الأقصى لعدد التكليفات (${m})`, 'error'); openMine(null); };
+['mName','mCode','mTitle','mSubject','mContent'].forEach(k=>{const el=$(k);if(el)el.addEventListener('input',()=>{saveDraft();countContent()})});
+$('mCancel').onclick = () => $('mOverlay').classList.add('hidden');
+$('mOverlay').addEventListener('click', (e) => { if (e.target === $('mOverlay')) $('mOverlay').classList.add('hidden'); });
+$('mPreview').onclick = () => {
+  const d = readMine(); if (!checkMine(d, false)) return;
+  openPreview({ ...d, id: d.id || 'draft', personal: true }, d.ownerName, d.ownerCode);
+};
+$('mSave').onclick = async () => {
+  const d = readMine(); if (!checkMine(d, true)) return;
+  const p = {
+    ownerKey: userKey, ownerId: sessId || '', ownerUsername: String((me && me.username) || sessName || ''),
+    ownerName: d.ownerName, ownerCode: d.ownerCode, title: d.title, subject: d.subject, content: d.content,
+    font: d.font, paper: d.paper, ink: d.ink, fs: d.fs, lh: d.lh, jitter: d.jitter,
+    showTitle: d.showTitle, showDate: d.showDate, date: d.date, seed: d.seed, grade: d.grade, updatedAt: Date.now()
+  };
+  const btn = $('mSave'); btn.disabled = true;
+  try {
+    if (d.id) await updateDoc(doc(db, 'userAssignments', d.id), p);
+    else {
+      const mx = LIM.maxAssignments | 0;
+      if (mx > 0 && (await getDocs(query(collection(db, 'userAssignments'), where('ownerKey', '==', userKey)))).size >= mx) { toast(`وصلت للحد الأقصى لعدد التكليفات (${mx})`, 'error'); btn.disabled = false; return; }
+      await addDoc(collection(db, 'userAssignments'), { ...p, createdAt: Date.now() });
+    }
+    try { localStorage.setItem('meezan_my_name', d.ownerName); localStorage.setItem('meezan_my_code', d.ownerCode); } catch (e) {}
+    clearDraft();showDraftState(null);$('mOverlay').classList.add('hidden'); toast(d.id ? 'تم حفظ التعديلات' : 'تم إنشاء التكليف');
+  } catch (err) { toast('تعذر الحفظ: ' + err.message, 'error'); }
+  btn.disabled = false;
+};
+/* ============================================================
+   خطوطي: ما أنشأه المستخدم من مصنع الخط أو رفعه — يُحفظ تلقائياً ويظهر عند الأدمن
+   الحدود (من الأدمن): settings/limits → maxFonts / maxDownloads / maxAssignments
+   ============================================================ */
+let myFonts = [], LIM = {};
+const fOwner = () => ({ ownerKey: userKey, userName: String((me && (me.name || me.username)) || sessName), userCode: String((me && (me.code || me.userCode)) || localStorage.getItem('meezan_my_code') || '') });
+const freshLim = async () => { try { return (await getDoc(doc(db, 'settings', 'limits'))).data() || {}; } catch (e) { return LIM; } };
+const toB64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
+const fromB64 = (b) => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+const fontsCount = async () => (await getDocs(query(collection(db, 'userFonts'), where('ownerKey', '==', userKey)))).size;
+cfgWatch(db, 'settings/limits', (s) => { LIM = s.data() || {}; renderFonts(); }, () => {});
+onSnapshot(query(collection(db, 'userFonts'), where('ownerKey', '==', userKey)), (snap) => {
+  myFonts = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  myFonts.forEach(f => {
+    if (!f.ttf || ufReady[f.id]) return;
+    ufReady[f.id] = new FontFace('uf_' + f.id, fromB64(f.ttf).buffer).load().then(ff => { document.fonts.add(ff); renderFonts(); }).catch(() => {});
+  });
+  renderFonts(); renderMine();
+}, () => {});
+function el(tag, css, text) { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
+function renderFonts(){
+  const box = $('fList'); if (!box) return;
+  $('fCount').textContent = myFonts.length; $('fEmpty').classList.toggle('hidden', myFonts.length > 0); box.innerHTML = '';
+  const mf = LIM.maxFonts | 0, md = LIM.maxDownloads | 0;
+  $('fLim').textContent = (mf > 0 ? `الحد الأقصى للخطوط: ${myFonts.length} / ${mf}` : '') + (mf > 0 && md > 0 ? ' · ' : '') + (md > 0 ? `الحد الأقصى لتحميل الخط الواحد: ${md} مرات` : '');
+  myFonts.forEach(f => {
+    const c = el('div', 'background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:14px');
+    const top = el('div', 'display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center');
+    top.appendChild(el('b', 'font-size:15px', f.name));
+    top.appendChild(el('span', 'font-size:12px;color:var(--text-sub);font-weight:700', (f.uploaded ? 'مرفوع' : 'من مصنع الخط') + ' · تحميلات: ' + (f.downloads || 0) + (md > 0 ? ' / ' + md : '')));
+    const pv = el('div', "margin:10px 0;padding:10px;border-radius:12px;background:#fff;color:#000;min-height:56px;font-size:30px;line-height:1.5;overflow:auto;font-family:'uf_" + f.id + "','Cairo',sans-serif", f.ttf ? 'بسم الله الرحمن الرحيم Hello' : 'لم يُبنَ ملف الخط بعد — افتح مصنع الخط واضغط «تنزيل الخط» مرة.');
+    pv.dir = 'auto'; if (!f.ttf) pv.style.fontSize = '13px';
+    const inp = document.createElement('input'); inp.className = 'field'; inp.placeholder = 'اكتب أي كلمة لمعاينتها'; inp.value = '';
+    inp.oninput = () => { pv.textContent = inp.value || 'بسم الله الرحمن الرحيم Hello'; };
+    const row = el('div', 'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px');
+    const dl = document.createElement('button'); dl.className = 'btn btn-primary'; dl.innerHTML = '<i class="fas fa-download"></i> تحميل الخط'; dl.onclick = () => downloadFont(f, dl);
+    row.appendChild(dl);
+    c.append(top, pv, inp, row); box.appendChild(c);
+  });
+  renderMineFonts();
+}
+async function downloadFont(f, btn){
+  if (!f.ttf) return toast('لم يُبنَ ملف هذا الخط بعد', 'error');
+  btn.disabled = true;
+  try {
+    const ref = doc(db, 'userFonts', f.id), cur = (await getDoc(ref)).data() || {}, l = await freshLim(), n = cur.downloads || 0;
+    if ((l.maxDownloads | 0) > 0 && n >= (l.maxDownloads | 0)) { toast(`وصلت للحد الأقصى لتحميل هذا الخط (${l.maxDownloads})`, 'error'); btn.disabled = false; return; }
+    await updateDoc(ref, { downloads: increment(1) });
+    const u = URL.createObjectURL(new Blob([fromB64(cur.ttf || f.ttf)], { type: 'font/' + (f.ext || 'ttf') })), a = document.createElement('a');
+    a.href = u; a.download = String(f.name || 'font').replace(/\s+/g, '-') + '.' + (f.ext || 'ttf'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+    toast('تم تحميل الخط');
+  } catch (err) { toast('تعذر التحميل: ' + err.message, 'error'); }
+  btn.disabled = false;
+}
+$('fUp').onclick = () => $('fFile').click();
+$('fFile').onchange = async (e) => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['ttf', 'otf', 'woff', 'woff2'].includes(ext)) return toast('الصيغة غير مدعومة (ttf / otf / woff / woff2)', 'error');
+  if (file.size > 700 * 1024) return toast('حجم الخط كبير، الحد الأقصى 700 ك.ب', 'error');
+  try {
+    const l = await freshLim(), mx = l.maxFonts | 0;
+    if (mx > 0 && (await fontsCount()) >= mx) return toast(`وصلت للحد الأقصى لعدد الخطوط (${mx})`, 'error');
+    const buf = await file.arrayBuffer();
+    try { await new FontFace('chk', buf.slice(0)).load(); } catch (_) { return toast('ملف الخط غير صالح', 'error'); }
+    const name = (prompt('اسم الخط', file.name.replace(/\.[^.]+$/, '')) || '').trim(); if (!name) return;
+    await addDoc(collection(db, 'userFonts'), { ...fOwner(), name: name.slice(0, 40), uploaded: true, ext, ttf: toB64(buf), downloads: 0, createdAt: Date.now(), updatedAt: Date.now() });
+    toast('تم رفع الخط وحفظه');
+  } catch (err) { toast('تعذر الرفع: ' + err.message, 'error'); }
+};
+function renderMineFonts(){
+  const g = $('mFontMine'); if (!g) return;
+  g.innerHTML = ''; $('mFontMineEmpty').classList.toggle('hidden', myFonts.length > 0);
+  myFonts.filter(f => f.ttf).forEach(f => {
+    const key = 'uf:' + f.id;
+    const b = document.createElement('div'); b.className = 'fopt' + (ed && ed.font === key ? ' sel' : ''); b.setAttribute('role', 'button'); b.tabIndex = 0;
+    const sm = document.createElement('span'); sm.className = 'fs'; sm.style.fontFamily = `'uf_${f.id}','Cairo',cursive`; sm.dir = 'auto'; sm.textContent = 'أبجد Abc';
+    const nm = document.createElement('span'); nm.className = 'fn'; nm.textContent = f.name;
+    b.append(sm, nm); b.onclick = () => { ed.font = key; renderEdFonts(); }; g.appendChild(b);
+  });
+}
+const _red = renderEdFonts; renderEdFonts = function(){ _red(); renderMineFonts(); };
+renderFonts();
+
+renderMine();
+
+renderList();
+</script>
+<script>
+(function(){var done={};function pf(h){try{if(!h)return;if(!/\.html(\?|#|$)/.test(h))return;if(/^(https?:)?\/\//i.test(h)&&h.indexOf(location.origin)!==0)return;if(done[h])return;done[h]=1;var l=document.createElement('link');l.rel='prefetch';l.href=h;l.as='document';document.head.appendChild(l);}catch(e){}}
+function onEv(e){var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;var h=a.getAttribute('href');if(!h||h.charAt(0)==='#'||h.indexOf('javascript:')===0)return;pf(h);}
+document.addEventListener('touchstart',onEv,{passive:true,capture:true});document.addEventListener('pointerdown',onEv,{passive:true,capture:true});document.addEventListener('mouseover',onEv,{passive:true,capture:true});})();
+</script>
+</body>
+</html>
+
