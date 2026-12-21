@@ -60,7 +60,12 @@ export async function fetchLoginUser(db, col, username, encryptedPassword) {
     }
   }
 
-  const snap = await getDoc(doc(db, col, 'all'));
+  // The fallback is the slow read, and it must not hang the form forever on a
+  // weak connection: give it 25s and then a message the page can show.
+  const snap = await Promise.race([
+    getDoc(doc(db, col, 'all')),
+    new Promise((_, rej) => setTimeout(() => rej(new Error('تعذّر تحميل البيانات — تحقق من الإنترنت')), 25000))
+  ]);
   const items = snap.exists() ? (snap.data().items || []) : [];
 
   if (key && col === 'users') {
