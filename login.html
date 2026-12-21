@@ -3214,6 +3214,7 @@ $('loginForm').addEventListener('submit', async (e) => {
       if (__hits.length > 1) throw new Error('الرقم ده مسجل لأكتر من حساب — ادخل باسم المستخدم');
       username = __hits[0].username;
       $('loginUsername').value = username;
+      try { writeUserIndexes(db, __hits[0]).catch(() => {}); } catch (e) {}
       }
     }
 
