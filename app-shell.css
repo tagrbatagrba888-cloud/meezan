@@ -1,0 +1,39 @@
+/* ============================================================
+   app-shell.css — إحساس التطبيق على صفحات ميزان (22 ديسمبر 2026)
+   - الانتقال بين الصفحات بلا شاشة فاضية: cross-document view transition.
+   - الشريط السفلي والهيدر يفضلوا ثابتين أثناء الانتقال.
+   - لمس أنعم: touch-action: manipulation (بيلغي الـ300ms والزوم بالدبل تاب).
+   - احترام safe-area ومنع السحب الأفقي.
+   مفيش أي قراءة إضافية من Firestore: الملف CSS بس.
+   ============================================================ */
+@view-transition { navigation: auto; }
+
+::view-transition-old(root) {
+  animation: mz-page-out .16s ease both;
+}
+::view-transition-new(root) {
+  animation: mz-page-in .24s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes mz-page-out { to { opacity: 0; transform: translateY(6px) scale(.994); } }
+@keyframes mz-page-in  { from { opacity: 0; transform: translateY(10px) scale(.994); } }
+
+/* الهيدر والشريط السفلي: أسماء انتقال ثابتة = مابيتحركوش مع الصفحة */
+.topbar, .tb { view-transition-name: mz-topbar; }
+.c-tabbar { view-transition-name: mz-tabbar; }
+
+/* لمس سريع ومحسوس على الموبايل */
+a, button, .c-tab, .icon-btn, .ib, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* الشاشة كلها للصفحة، ومن غير سحب أفقي */
+html { -webkit-text-size-adjust: 100%; }
+body { min-height: 100dvh; overscroll-behavior-x: none; }
+html, body { max-width: 100%; overflow-x: hidden; }
+
+/* احترام الشاشات اللي فيها notch */
+.c-tabbar { padding-bottom: calc(9px + env(safe-area-inset-bottom, 0px)); }
+
+/* اللي بيكره الحركة: مفيش أنيميشن */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+  * { scroll-behavior: auto !important; }
+}
