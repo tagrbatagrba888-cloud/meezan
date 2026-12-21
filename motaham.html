@@ -80,7 +80,9 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clea
 let real='لاعب';try{real=JSON.parse(ss.getItem('meezan_user_data')||'{}').fullName||ss.getItem('meezan_username')||real}catch(e){}
 const pk=(ss.getItem('meezan_user_id')||ss.getItem('meezan_username')||'u'+uid()).replace(/[.\/~*\[\]`]/g,'_');
 let ud={};try{ud=JSON.parse(ss.getItem('meezan_user_data')||'{}')}catch(e){}
-const myCode=String(ud.code||ud.userCode||ud.studentCode||ud.uid||ss.getItem('meezan_user_code')||ss.getItem('meezan_user_id')||ss.getItem('meezan_username')||pk).trim();
+let myCode='';
+/* كود اللعب الحقيقي من users/<id>.code (USR-xxxxxx). لو مفيش كود مش بنعرض الـuid ولا بنخترع كود. */
+async function loadMyCode(){try{const s=await getDoc(doc(db,'users',pk));const d=s.exists()?s.data():{};const c=String(d.code||ud.code||ud.userCode||ud.studentCode||'').trim();if(c){myCode=c;startInvites();render()}}catch(e){}}
 const th=()=>{$('#th').innerHTML=`<i class="fas fa-${document.documentElement.dataset.theme==='dark'?'sun':'moon'}"></i>`};th();
 $('#th').onclick=()=>{const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;localStorage.setItem('meezan_theme',n);th()};
 
@@ -128,11 +130,11 @@ function draw(c){const L=c.characters||[];let k=c.killerId,a=c.accusedId,pct=c.i
  return {killerId:k,accusedId:a,innocencePct:pct}}
 /* ===== اللعب مع الأصدقاء بالكود ===== */
 const inpSt='padding:9px;border-radius:10px;border:2px solid var(--border);background:var(--bg-input);color:var(--text-main);font:600 13px Cairo';
-const inviteBox=()=>`<div class="note">🔒 غرفة خاصة لك ولأصدقائك فقط. كودك: <b dir="ltr" style="user-select:all">${esc(myCode)}</b></div><div class="chips"><input id="fc" placeholder="كود صديقك" dir="ltr" autocomplete="off" style="flex:1;min-width:130px;${inpSt}"><button class="btn sm p" data-a="invite"><i class="fas fa-paper-plane"></i> دعوة صديق</button></div>`;
-const friendsUI=()=>{const op=S.servers.filter(s=>s.status==='open');return `<div class="sec"><h3><i class="fas fa-user-group"></i> العب مع صديق</h3><p class="sub">كودك: <b dir="ltr" style="user-select:all">${esc(myCode)}</b> — أعطه لصديقك ليدعوك، أو اكتب كود صديقك لتدعوه إلى غرفة خاصة بكما.</p>
+const inviteBox=()=>`<div class="note">🔒 غرفة خاصة لك ولأصدقائك فقط. ${myCode?`كودك: <b dir="ltr" style="user-select:all">${esc(myCode)}</b>`:''}</div><div class="chips"><input id="fc" placeholder="كود صديقك" dir="ltr" autocomplete="off" style="flex:1;min-width:130px;${inpSt}"><button class="btn sm p" data-a="invite"><i class="fas fa-paper-plane"></i> دعوة صديق</button></div>`;
+const friendsUI=()=>{const op=S.servers.filter(s=>s.status==='open');return `<div class="sec"><h3><i class="fas fa-user-group"></i> العب مع صديق</h3><p class="sub">${myCode?`كودك: <b dir="ltr" style="user-select:all">${esc(myCode)}</b> — أعطه لصديقك ليدعوك، أو اكتب كود صديقك لتدعوه إلى غرفة خاصة بكما.`:'اكتب كود صديقك لتدعوه إلى غرفة خاصة بكما.'}</p>
 ${S.inv.map(x=>`<div class="note">🎮 <b>${esc(x.fromName)}</b> يدعوك للعب في «${esc(x.serverName||'قضية')}»<div class="chips" style="margin-top:6px"><button class="btn sm p" data-a="accept" data-id="${x.id}">قبول</button><button class="btn sm" data-a="decline" data-id="${x.id}">رفض</button></div></div>`).join('')}
 ${op.length?`<div class="chips"><input id="fc" placeholder="كود صديقك" dir="ltr" autocomplete="off" style="flex:1;min-width:130px;${inpSt}"><select id="fsv" style="${inpSt}">${op.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><button class="btn sm p" data-a="invite"><i class="fas fa-paper-plane"></i> أرسل دعوة</button></div>`:'<p class="sub">لا توجد سيرفرات مفتوحة لإرسال دعوة.</p>'}</div>`};
-async function invite(){const code=($('#fc')?.value||'').trim();if(!code)return toast('اكتب كود صديقك');if(code===myCode)return toast('هذا كودك أنت 😄');
+async function invite(){if(!myCode)return toast('كودك لم يُحمَّل بعد — حاول بعد لحظة');const code=($('#fc')?.value||'').trim();if(!code)return toast('اكتب كود صديقك');if(code===myCode)return toast('هذا كودك أنت 😄');
  let r=S.room,sid=r?.serverId||$('#fsv')?.value;const sv=S.servers.find(x=>x.id===sid);if(!sv)return toast('اختر السيرفر');
  if(!r){const id=uid();await setDoc(doc(db,'crime_rooms',id),{serverId:sid,host:pk,status:'waiting',phase:'lobby',players:{},chat:[],votes:{},createdAt:Date.now(),joinedAt:Date.now(),private:true});await updateDoc(doc(db,'crime_rooms',id),{['players.'+pk]:{pick:'',real}});r={id,serverId:sid};enter(id)}
  await setDoc(doc(db,'crime_invites',uid()),{toCode:code,fromCode:myCode,fromName:real,fromKey:pk,roomId:r.id,serverId:sid,serverName:sv.name||'',status:'pending',ts:Date.now()});
@@ -142,8 +144,9 @@ async function accept(id){const iv=S.inv.find(x=>x.id===id);if(!iv)return;const 
  const sv=S.servers.find(x=>x.id===iv.serverId)||{maxPlayers:8},pl=rs.data().players||{};if(!pl[pk]&&Object.keys(pl).length>=(sv.maxPlayers||8))return toast('الغرفة ممتلئة');
  await updateDoc(rf,{['players.'+pk]:{pick:'',real}});await updateDoc(doc(db,'crime_invites',id),{status:'accepted',byKey:pk});log('join','قبل دعوة صديق');enter(iv.roomId)}
 const decline=id=>updateDoc(doc(db,'crime_invites',id),{status:'declined'});
-onSnapshot(query(collection(db,'crime_invites'),where('toCode','==',myCode)),s=>{const L=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status==='pending'&&Date.now()-x.ts<9e5).sort((a,b)=>b.ts-a.ts);
- L.forEach(x=>{if(!S.invSeen.has(x.id)){S.invSeen.add(x.id);toast('🎮 '+x.fromName+' يدعوك للعب');bell()}});S.inv=L;if(!S.room)render()},()=>{});
+let invSub=null;
+function startInvites(){if(invSub||!myCode)return;invSub=onSnapshot(query(collection(db,'crime_invites'),where('toCode','==',myCode)),s=>{const L=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status==='pending'&&Date.now()-x.ts<9e5).sort((a,b)=>b.ts-a.ts);
+ L.forEach(x=>{if(!S.invSeen.has(x.id)){S.invSeen.add(x.id);toast('🎮 '+x.fromName+' يدعوك للعب');bell()}});S.inv=L;if(!S.room)render()},()=>{})}
 onSnapshot(query(collection(db,'crime_rooms'),where('status','==','waiting')),s=>{S.wait=s.docs.map(d=>({id:d.id,...d.data()}));if(!S.room)render()},()=>{});
 async function ensureRoom(sid,ex){const sv=S.servers.find(x=>x.id===sid);if(!sv||sv.status!=='open'||sv.mode==='ai')return;
  if(S.wait.some(x=>x.serverId===sid&&x.id!==ex&&!x.private&&Object.keys(x.players||{}).length<sv.maxPlayers))return;
@@ -368,6 +371,6 @@ setInterval(()=>{const r=S.room;if(r&&r.status==='waiting'){waitTick(r);return}i
 onSnapshot(collection(db,'crime_cases'),s=>{S.cases=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>toast('تعذر تحميل القضايا'));
 onSnapshot(collection(db,'crime_servers'),s=>{S.servers=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
 getDoc(doc(db,'crime_settings','roles')).then(r=>{if(r.exists()&&Array.isArray(r.data().items)){const m=new Map(r.data().items.map(x=>[x.key,x]));S.roles=ROLES.map(x=>({...x,...(m.get(x.key)||{})}));render()}}).catch(()=>{});
-const old=ss.getItem('crime_rid');if(old)enter(old);render();
+const old=ss.getItem('crime_rid');if(old)enter(old);render();loadMyCode();
 </script></body></html>
 
