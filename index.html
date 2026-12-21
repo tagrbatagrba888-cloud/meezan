@@ -2107,6 +2107,33 @@ html[data-theme="dark"] .c-cal-d.sel{background:var(--c-accent);color:var(--c-on
 html[data-theme="dark"] .c-cal-d.sel .dot{background:var(--c-onaccent)}
 html[data-theme="dark"] .c-cal-d.today{box-shadow:inset 0 0 0 2px var(--c-accent)}
 </style>
+<style id="mz-streak-css">
+/* ============================================================
+   سلسلة الأيام + هدف يومي — 22 ديسمبر 2026
+   كل الألوان من متغيّرات mizan.css. مفيش قراءة ولا كتابة Firestore:
+   الأيام بتتحسب من تسليمات موجودة أصلاً في الصفحة + سجل محلي على الجهاز.
+   ============================================================ */
+.c-streak{background:var(--c-card);border:1px solid var(--c-line);border-radius:24px;padding:13px;margin-top:12px}
+.c-st-head{display:flex;align-items:center;gap:10px}
+.c-st-flame{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;font-size:16px;flex:none;
+  background:var(--c-orange);color:var(--c-warn-ink)}
+.c-st-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.c-st-t{font-size:14.5px;font-weight:900;line-height:1.35;color:var(--c-ink)}
+.c-st-s{font-size:11.5px;font-weight:700;color:var(--c-mut);line-height:1.4}
+.c-st-best{flex:none;font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:999px;
+  background:var(--c-cream);color:var(--c-gi-ink);white-space:nowrap}
+.c-st-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:11px}
+.c-st-d{aspect-ratio:1/1;border-radius:11px;display:grid;place-items:center;font-size:11.5px;font-weight:800;
+  background:var(--c-bg);color:var(--c-mut)}
+.c-st-d.on{background:var(--c-green);color:var(--c-ok-ink)}
+.c-st-d.today{box-shadow:inset 0 0 0 2px var(--c-strong)}
+.c-st-d.on.today{box-shadow:inset 0 0 0 2px var(--c-strong)}
+.c-st-goal{margin-top:10px;font-size:11.5px;font-weight:800;color:var(--c-ink2);display:flex;align-items:center;gap:6px}
+.c-st-goal i{font-size:11px;color:var(--c-ok-ink)}
+.c-st-goal.done{color:var(--c-ok-ink)}
+html[data-theme="dark"] .c-st-d.today{box-shadow:inset 0 0 0 2px var(--c-accent)}
+html[data-theme="dark"] .c-st-d.on{background:var(--c-green);color:var(--c-ok-ink)}
+</style>
 </head>
 <body>
 <main class="c-home" id="cHome">
@@ -2159,6 +2186,19 @@ html[data-theme="dark"] .c-cal-d.today{box-shadow:inset 0 0 0 2px var(--c-accent
       <button class="c-calbtn" id="cCalBtn" type="button"><i class="fas fa-calendar-days"></i><span>التقويم</span></button>
     </div>
     <div class="c-due-list" id="cDueList"><div class="c-due-empty">…</div></div>
+  </section>
+
+  <section class="c-streak" id="cStreak" aria-label="سلسلة الأيام">
+    <div class="c-st-head">
+      <span class="c-st-flame"><i class="fas fa-fire"></i></span>
+      <span class="c-st-txt">
+        <span class="c-st-t" id="cStT">…</span>
+        <span class="c-st-s" id="cStS"></span>
+      </span>
+      <span class="c-st-best" id="cStBest" hidden></span>
+    </div>
+    <div class="c-st-week" id="cStWeek" aria-hidden="true"></div>
+    <div class="c-st-goal" id="cStGoal"></div>
   </section>
 
   <div class="c-search">
@@ -5271,6 +5311,7 @@ if ('serviceWorker' in navigator) {
       put('cResult', pct === null ? 'لسه' : AR(pct) + '٪', pct === null || pct === 0);
     }
     try { paintDue(); } catch (e) {}
+    try { paintStreak(); } catch (e) {}
   }
 
   function upcomingExams() {
@@ -5624,6 +5665,124 @@ if ('serviceWorker' in navigator) {
   }
   /*MZ-DUE-END*/
 
+/*MZ-STREAK-START*/
+  /* ============================================================
+     سلسلة الأيام + هدف يومي — 22 ديسمبر 2026
+     صفر قراءات وصفر كتابة على Firestore.
+     اليوم بيتحسب نشاط لو: سلّمت واجب/امتحان (موجود أصلاً في S)،
+     أو فتحت قسم مذاكرة من الصفحة (سجل محلي على الجهاز).
+     مفيش عقاب: فراغ يوم أو يومين بيتعدّى لوحده، وأطول سلسلة بتفضل معروضة.
+     ============================================================ */
+  const MZ_ACT_KEY = 'mz_act_' + UID;
+  const MZ_STUDY_HREF = /^(exam|homework|course|qraan|azkar|Kotop|din|hades)\.html/i;
+
+  function mzKeyOf(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function mzActLoad() {
+    try { const a = JSON.parse(localStorage.getItem(MZ_ACT_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => typeof x === 'string') : []; }
+    catch (e) { return []; }
+  }
+  function mzActAdd(k) {
+    const a = mzActLoad();
+    if (a.indexOf(k) < 0) { a.push(k); try { localStorage.setItem(MZ_ACT_KEY, JSON.stringify(a.slice(-400))); } catch (e) {} }
+  }
+  function mzStamp(v) {
+    if (!v) return NaN;
+    if (typeof v === 'number') return v;
+    if (typeof v === 'object' && v.seconds) return v.seconds * 1000;
+    return Date.parse(v);
+  }
+  function mzActiveDays() {
+    const set = {};
+    mzActLoad().forEach((k) => { set[k] = 1; });
+    const add = (s) => { if (!s) return; const ms = mzStamp(s.submittedAt || s.correctedAt || s.createdAt); if (!isNaN(ms)) set[mzKeyOf(new Date(ms))] = 1; };
+    (S.exsubs || []).forEach(add);
+    if (S.hwsubs) Object.keys(S.hwsubs).forEach((k) => { const v = S.hwsubs[k]; if (v && (v.submitted || v.submittedAt)) add(v); });
+    return set;
+  }
+  /* السلسلة الحالية: من النهاردة أو من إمبارح، والفراغ لحد يومين بيتعدّى */
+  function mzRunTo(set, from, maxGap) {
+    let n = 0, gap = 0, d = new Date(from);
+    for (let i = 0; i < 400; i++) {
+      if (set[mzKeyOf(d)]) { n++; gap = 0; }
+      else { gap++; if (gap > maxGap) break; }
+      d = new Date(d.getTime() - 86400000);
+    }
+    return n;
+  }
+  function mzCurrentStreak(set) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (set[mzKeyOf(today)]) return mzRunTo(set, today, 2);
+    const y = new Date(today.getTime() - 86400000);
+    if (set[mzKeyOf(y)]) return mzRunTo(set, y, 2);
+    return 0;
+  }
+  function mzBestStreak(set) {
+    /* الترتيب بالأرقام مش بالنص: المفتاح من غير صفر على الشمال فترتيب النص بيغلط */
+    const ms = Object.keys(set)
+      .map((k) => { const p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).getTime(); })
+      .filter((v) => !isNaN(v))
+      .sort((a, b) => a - b);
+    if (!ms.length) return 0;
+    let best = 1, run = 1;
+    for (let i = 1; i < ms.length; i++) {
+      const diff = Math.round((ms[i] - ms[i - 1]) / 86400000);
+      if (diff <= 3 && diff > 0) run++; else if (diff > 3) run = 1;
+      if (run > best) best = run;
+    }
+    return best;
+  }
+  function mzDaysWord(n) {
+    if (n === 0) return 'لسه مفيش';
+    if (n === 1) return 'يوم واحد';
+    if (n === 2) return 'يومين';
+    if (n <= 10) return AR(n) + ' أيام';
+    return AR(n) + ' يوم';
+  }
+  function paintStreak() {
+    const box = $c('cStreak'); if (!box) return;
+    if (S.exams === null && S.hw === null && !mzActLoad().length) { $c('cStT').textContent = '…'; return; }
+    const set = mzActiveDays();
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const tk = mzKeyOf(today);
+    const cur = mzCurrentStreak(set);
+    const best = Math.max(mzBestStreak(set), cur);
+    const doneToday = !!set[tk];
+
+    const t = $c('cStT'), s = $c('cStS'), b = $c('cStBest'), w = $c('cStWeek'), g = $c('cStGoal');
+    if (t) t.textContent = cur > 0 ? mzDaysWord(cur) + (cur === 1 ? ' — بداية' : ' متتالية') : 'لسه مفيش سلسلة';
+    if (s) s.textContent = cur > 0 ? (doneToday ? 'كمّل كده' : 'لسه فاضل خطوة النهاردة') : 'أول خطوة النهاردة وتبدأ';
+    if (b) { if (best > 1 && best > cur) { b.hidden = false; b.textContent = 'أطول: ' + AR(best); } else b.hidden = true; }
+    if (w) {
+      let h = '';
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(today.getTime() - i * 86400000);
+        const k = mzKeyOf(d);
+        h += '<span class="c-st-d' + (set[k] ? ' on' : '') + (i === 0 ? ' today' : '') + '">' + AR(d.getDate()) + '</span>';
+      }
+      w.innerHTML = h;
+    }
+    if (g) {
+      g.className = 'c-st-goal' + (doneToday ? ' done' : '');
+      g.innerHTML = doneToday
+        ? '<i class="fas fa-circle-check"></i> فتحت النهاردة'
+        : '<i class="fas fa-circle-dot"></i> لسه مفتحتش النهاردة';
+    }
+  }
+  function wireStreak() {
+    /* أي فتح لقسم مذاكرة من الصفحة = نشاط اليوم (محلي، صفر كتابة على السيرفر) */
+    document.addEventListener('click', (e) => {
+      const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      const href = String(a.getAttribute('href') || '').replace(/^\.\//, '');
+      if (!MZ_STUDY_HREF.test(href)) return;
+      mzActAdd(mzKeyOf(new Date()));
+      paintStreak();
+    }, true);
+  }
+  /*MZ-STREAK-END*/
+
   /* ---------- تشغيل ---------- */
   document.body.classList.add('c-body');
   renderGroups();
@@ -5631,6 +5790,7 @@ if ('serviceWorker' in navigator) {
   paintWallet();
   paintStats();
   wireDue();
+  wireStreak();
   startData();
 
   try {
