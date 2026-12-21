@@ -453,6 +453,7 @@ html[data-theme="dark"]{
 
 <div class="toast" id="toast"><i class="fas fa-check-circle" id="toastIcon"></i><span id="toastText"></span></div>
 
+<script src="mz-auth-boot.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, getDocs, query, where, setDoc, increment, addDoc, updateDoc, deleteDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -467,6 +468,7 @@ const firebaseConfig = {
   measurementId: "G-8FZGTC779Y"
 };
 const app = initializeApp(firebaseConfig);
+await window.__mzAuthReady;
 /* كاش دائم داخل المتصفح (IndexedDB): البيانات تظهر فوراً من الكاش وتتحدث بالخلفية */
 let db;
 try {
