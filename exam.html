@@ -679,7 +679,7 @@
   .ex-next-name{ font-size:17px; font-weight:900; margin:6px 0 4px; }
   .ex-next-meta{ font-size:12.5px; font-weight:700; opacity:.85; display:flex; gap:12px; flex-wrap:wrap; }
   .ex-next-btn{ margin-top:12px; width:100%; border:0; border-radius:12px; padding:12px; background:#F5F1E8; color:#0B3D2E; font-size:14px; font-weight:900; font-family:inherit; }
-  .ex-when{ display:inline-flex; align-items:center; gap:6px; margin-bottom:10px; padding:6px 10px; border-radius:999px; background:rgba(41,128,185,.10); border:1px solid rgba(41,128,185,.35); color:var(--info); font-size:11.5px; font-weight:800; }
+  .ex-when{ display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px 6px; margin-bottom:10px; padding:7px 11px; border-radius:14px; line-height:1.5; background:rgba(41,128,185,.10); border:1px solid rgba(41,128,185,.35); color:var(--info); font-size:11.5px; font-weight:800; }
   .ex-score-bar{ margin-top:10px; height:6px; border-radius:999px; background:var(--bg-input); overflow:hidden; }
   .ex-score-bar span{ display:block; height:100%; border-radius:999px; }
   .ex-score-bar span.pass{ background:var(--success); }
@@ -2926,13 +2926,10 @@ function exVisibleExams() {
 }
 
 function exWhenLabel(startAt) {
+  // رقم واحد لوقت الفتح في كل حتة: نفس الدالة اللي كارت العدّاد بيستخدمها
   const ms = new Date(startAt) - new Date();
   if (!(ms > 0)) return '';
-  const m = Math.round(ms / 60000);
-  if (m < 60) return `بيفتح بعد ${m} دقيقة`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `بيفتح بعد ${h} ساعة`;
-  return `بيفتح بعد ${Math.round(h / 24)} يوم`;
+  return `بيفتح بعد ${formatCountdownArabic(ms)}`;
 }
 
 function exDateTime(startAt) {
@@ -3136,7 +3133,7 @@ function createExamCard(exam) {
   }
 
   const whenChipHTML = (status === 'upcoming' && exam.startAt)
-    ? `<div class="ex-when"><i class="far fa-clock"></i> ${exWhenLabel(exam.startAt)} · ${exDateTime(exam.startAt)}</div>`
+    ? `<div class="ex-when" data-ex-when="${exam.startAt}"><i class="far fa-clock"></i> <span class="ex-when-txt">${exWhenLabel(exam.startAt)}</span> · ${exDateTime(exam.startAt)}</div>`
     : '';
 
   const exTotal = (sub && sub.totalScore) || totalScore || 0;
@@ -3313,6 +3310,12 @@ function startCountdowns() {
   if (countdownInterval) clearInterval(countdownInterval);
 
   countdownInterval = setInterval(() => {
+    document.querySelectorAll('[data-ex-when]').forEach(el => {
+      const txt = el.querySelector('.ex-when-txt');
+      if (!txt) return;
+      const ms = new Date(el.dataset.exWhen) - new Date();
+      txt.textContent = ms > 0 ? `بيفتح بعد ${formatCountdownArabic(ms)}` : 'بدأ الآن';
+    });
     document.querySelectorAll('[data-countdown-exam]').forEach(el => {
       const examId = parseInt(el.dataset.countdownExam);
       const exam = allExams.find(e => e.id === examId);
