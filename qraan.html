@@ -122,6 +122,7 @@ body{background:var(--bg-page);color:var(--text-main);min-height:100dvh}
 .tabs{display:flex;gap:6px;margin:16px 0 10px}
 .tabs button{flex:1;padding:10px;border:2px solid var(--border);background:var(--bg-card);color:var(--text-main);border-radius:12px;font:800 14px 'Cairo';cursor:pointer}
 .tabs button.on{background:var(--primary);color:var(--bg-card);border-color:var(--accent)}
+[data-theme="dark"] .tabs button.on{background:#EAF3EE;color:#0B1310;border-color:#EAF3EE}
 #sq{width:100%;padding:11px 14px;border:2px solid var(--border);border-radius:12px;background:var(--bg-input);color:var(--text-main);font:600 14px 'Cairo';margin-bottom:10px}
 .li{display:flex;align-items:center;gap:12px;background:var(--bg-card);border:2px solid var(--border);border-right:4px solid var(--accent);border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer;box-shadow:0 3px 10px var(--shadow)}
 .li:active{transform:scale(.98)}
@@ -268,6 +269,33 @@ html[data-theme="dark"]{
   .ib{min-width:44px!important;height:44px!important}
   button[aria-label="إغلاق"]{min-width:44px!important;min-height:44px!important}
 }
+
+/* ===== خريطة التقدم + بحث الآيات ===== */
+.qstats{background:var(--bg-card);border:2px solid var(--border);border-right:4px solid var(--accent);border-radius:14px;padding:12px 14px;margin:14px 0 2px;box-shadow:0 3px 10px var(--shadow)}
+.qstats .qsh{display:flex;align-items:baseline;gap:8px;margin-bottom:9px}
+.qstats .qsh b{font-size:14px;font-weight:900}
+.qstats .qsh small{color:var(--text-sub);font-size:11px;font-weight:700;margin-right:auto}
+.qsb{height:8px;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.qsb i{display:block;height:100%;background:linear-gradient(90deg,var(--primary),var(--primary-lighter));border-radius:8px;min-width:2px}
+[data-theme="dark"] .qsb i{background:linear-gradient(90deg,#1E7A5A,#93C4AE)}
+.qsg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:11px;text-align:center}
+.qsg div b{display:block;font-size:16px;font-weight:900;color:var(--primary)}
+[data-theme="dark"] .qsg div b{color:#ECE9DF}
+[data-theme="dark"] .qstats{border-right-color:#2A443A}
+.qsg div small{font-size:10.5px;color:var(--text-sub);font-weight:700;display:block;margin-top:2px}
+.qpbar{height:4px;max-width:170px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;margin-top:7px;overflow:hidden}
+.qpbar i{display:block;height:100%;background:var(--accent);border-radius:6px}
+[data-theme="dark"] .qpbar{background:#1E3028;border-color:#2A443A}
+.qnow{display:inline-block;font-size:10px;font-weight:800;padding:1px 8px;border-radius:20px;background:var(--c-strong,#0E3B2E);color:var(--c-onstrong,#fff);margin-left:6px;vertical-align:2px}
+.qsec{display:flex;align-items:center;gap:8px;margin:16px 2px 8px;font-size:12px;font-weight:900;color:var(--text-sub)}
+.qsec::after{content:"";flex:1;height:1px;background:var(--border)}
+.qhit b{font-family:'Amiri Quran','Traditional Arabic',serif;font-size:16px;line-height:1.95;font-weight:400}
+.qhit mark{background:rgba(201,169,97,.42);color:inherit;border-radius:4px;padding:0 2px}
+.qhit .num{width:46px;height:46px;border-radius:14px;font-size:10px;letter-spacing:0}
+/* hero + number circles: surfaces that stay dark in both themes */
+.hero{background:linear-gradient(160deg,#0E3B2E 0%,#14503C 100%);color:#fff}
+[data-theme="dark"] .hero{background:linear-gradient(160deg,#16221D 0%,#1B2A23 100%);color:#EAF3EE;border-color:#2A443A}
+[data-theme="dark"] .num{background:var(--c-strong,#0B1310);color:var(--c-onstrong,#EAF3EE);border-color:#24322B}
 </style>
 </head>
 <body>
@@ -281,8 +309,9 @@ html[data-theme="dark"]{
 <div class="cont" id="cont"><i class="fas fa-bookmark"></i><span id="contT">ابدأ القراءة</span></div>
 <div class="cont" id="dl" style="margin-top:8px"><i class="fas fa-file-pdf"></i><span>تحميل المصحف (PDF) أو صفحة منفردة</span></div>
 <div class="pbar"><i id="pg" style="width:0"></i></div><div class="stt" id="stt">جاري التحميل...</div><div class="stt" id="khs"></div></div>
+<div class="qstats" id="qStats"></div>
 <div class="tabs" id="tabs"><button class="on" data-t="s">السور</button><button data-t="l">🎧 الاستماع</button><button data-t="j">الأجزاء</button><button data-t="h">الأحزاب</button><button data-t="k">الختمة</button><button data-t="b">العلامات</button><button data-t="d">📚 الدروس</button></div>
-<input id="sq" placeholder="ابحث عن سورة...">
+<input id="sq" placeholder="ابحث عن سورة أو كلمة في آية...">
 <div id="list"></div>
 </main>
 
@@ -758,7 +787,7 @@ async function dlPage(p){if(!PGs||!Q)return toast('بيانات الصفحات �
   try{const cv=await pageCanvas(p);cv.toBlob(bl=>{if(!bl)return toast('تعذّر تجهيز الصورة');const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='quran-page-'+p+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('تم تجهيز صفحة '+ar(p)+' ✓')},'image/png')}
   catch(e){console.error(e);toast('تعذّر تجهيز الصورة')}}
 const pnum=()=>{const v=String($('dpn')?$('dpn').value:'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));return Math.round(+v)};
-const nd2=t=>t.replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g,'').replace(/[ٱأإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
+const nd2=t=>t.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/[\u0671\u0623\u0625\u0622]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647');
 var NQ=null;
 function dpSearch(v){const q=nd2(v.trim()),o=$('dpr');if(!q||!PGs){o.innerHTML='';return}let h='',n=0;
   for(let s=1;s<=114&&n<8;s++)if(nd2(SN[s]).includes(q)){h+=`<button data-sp="${loc(PGs,g(s,1))}">سورة ${SN[s]} • ص ${ar(loc(PGs,g(s,1)))}</button>`;n++}
@@ -768,10 +797,33 @@ function dlMenu(){if(!Q)return;show(`<h4>⬇️ تحميل المصحف والت
 $('shb').addEventListener('input',e=>{if(e.target.id==='dps')dpSearch(e.target.value)});
 $('pdl').onclick=()=>{if(!PGs)return toast('بيانات الصفحات غير متاحة');dlPage(loc(PGs,cur))};
 
+
+/* ===== خريطة التقدم + بحث الآيات ===== */
+let SC=null,QN=null;
+function surCounts(){if(!SC){SC=new Uint16Array(115);for(let i=1;i<=TOTAL;i++)if(seen(i))SC[SI[i]]++;}return SC}
+const surahsDone=()=>{const c=surCounts();let n=0;for(let s=1;s<=114;s++)if(c[s]>=AC[s])n++;return n};
+function qStats(){SC=null;const pct=readTotal*100/TOTAL,o=$('qStats');if(!o)return;
+  o.innerHTML=`<div class="qsh"><b>خريطة تقدمك</b><small>${readTotal?`${ar(readTotal)} آية من ${ar(TOTAL)}`:'لسه ما بدأتش — اضغط «ابدأ القراءة»'}</small></div>
+  <div class="qsb"><i style="width:${pct.toFixed(1)}%"></i></div>
+  <div class="qsg"><div><b>${pct.toFixed(1)}%</b><small>من المصحف</small></div><div><b>${ar(readTotal)}</b><small>آية قرأتها</small></div><div><b>${ar(surahsDone())}</b><small>سورة كاملة</small></div><div><b>${ar(KH&&KH.done?KH.done.length:0)}</b><small>ختمة</small></div></div>`}
+const qProg=s=>{const c=surCounts()[s];if(!c)return'';const w=Math.min(100,Math.round(c*100/AC[s]));
+  return `<div class="qpbar" title="قرأت ${ar(c)} من ${ar(AC[s])}"><i style="width:${w}%"></i></div>`};
+const origIdx=(t,ni)=>{let c=0;for(let k=0;k<t.length;k++){const n=nd2(t[k]);if(!n)continue;if(c>=ni)return k;c+=n.length}return t.length};
+const origEnd=(t,ni,len)=>{let c=0;for(let k=0;k<t.length;k++){const n=nd2(t[k]);if(!n)continue;if(c>=ni+len)return k;c+=n.length}return t.length};
+function qAyahHits(raw){
+  if(!Q)return'';const q=nd2(raw);if(q.length<3)return'';
+  if(!QN){QN=new Array(TOTAL+1);for(let i=1;i<=TOTAL;i++)QN[i]=nd2(Q[i])}
+  let out='',n=0,total=0;
+  for(let i=1;i<=TOTAL;i++){const at=QN[i].indexOf(q);if(at<0)continue;total++;if(n>=12)continue;n++;
+    const t=Q[i],a=origIdx(t,at),b=origEnd(t,at,q.length);
+    const pre=a>22?'…'+t.slice(a-22,a):t.slice(0,a),mid=t.slice(a,b),post=b+55<t.length?t.slice(b,b+55)+'…':t.slice(b);
+    out+=`<div class="li qhit" data-i="${i}"><div class="num">${ar(SI[i])}:${ar(AI[i])}</div><div><b>${esc(pre)}<mark>${esc(mid)}</mark>${esc(post)}</b><small>سورة ${SN[SI[i]]} • آية ${ar(AI[i])}</small></div></div>`}
+  if(!total)return'';
+  return `<div class="qsec">من الآيات · ${ar(total)} نتيجة${total>n?` · أول ${ar(n)}`:''}</div>`+out}
 // ===== الرئيسية =====
 let tab='s';
 function home(){
-  khStat();
+  SC=null;khStat();
   const pct=Math.round(readTotal*1000/TOTAL)/10;$('pg').style.width=pct+'%';
   $('contT').textContent=pos?`تابع القراءة: ${SN[pos.s]} • آية ${ar(pos.a)}`:'ابدأ القراءة من الفاتحة';
   $('stt').textContent=`قرأت ${ar(pct)}% • ${navigator.onLine?'':'بدون إنترنت • '}جاهز للقراءة بدون نت ✓`;
@@ -780,11 +832,12 @@ function home(){
   else if(tab==='b'){const L=BM();h=L.length?L.map((x,k)=>`<div class="li" data-i="${x.i}"><div class="num">${ar(k+1)}</div><div><b>${SN[SI[x.i]]} • آية ${ar(AI[x.i])}</b><small>${esc(Q[x.i].slice(0,60))}…</small></div><span class="x" data-del="${k}"><i class="fas fa-trash"></i></span></div>`).join(''):'<div class="empty">لا توجد علامات بعد. اضغط على رقم أي آية واختر علامة مرجعية</div>'}
   else if(tab==='l'){if(!AU().enabled)h='<div class="empty">الاستماع غير متاح حالياً</div>';else{h=`<div class="kc"><h3>🎧 الاستماع المتواصل</h3><p>اختر الشيخ، ثم اضغط على أي سورة لتسمعها كاملة آية بآية وتنتقل تلقائياً للسورة التي بعدها. الصوت يكمل حتى لو أغلقت المصحف.</p><div class="slot" data-rng="1"><div>🎯 تحديد آيات<small>اختر مقطعاً من آية إلى آية وكرره</small></div></div><div class="slot" data-lk="1"><div>🎙 الشيخ<small>${esc(RECS[apRec()].n)}</small></div><span class="ck"><i class="fas fa-chevron-left"></i></span></div><div class="slot" data-dla="1"><div>⬇️ تحميل التلاوة<small>حمّل أي سورة (أو كل السور) صوتاً بصوت أي شيخ</small></div><span class="ck"><i class="fas fa-chevron-left"></i></span></div></div>`;for(let s=1;s<=114;s++){if(q&&!SN[s].replace(/[أإآ]/g,'ا').includes(q))continue;const air=apOn&&SI[apI]===s;h+=`<div class="li${air?' air':''}" data-ls="${s}"><div class="num">${ar(s)}</div><div><b>${SN[s]}</b><small>${MD.has(s)?'مدنية':'مكية'} • ${ar(AC[s])} آية${air?' • يُسمع الآن':''}</small></div><span class="pl"><i class="fas ${air?'fa-volume-high':'fa-play'}"></i></span></div>`}}}
   else if(tab==='d')h=lessonsH2();
-  else if(tab==='s')for(let s=1;s<=114;s++){if(q&&!SN[s].replace(/[أإآ]/g,'ا').includes(q))continue;h+=`<div class="li" data-i="${g(s,1)}"><div class="num">${ar(s)}</div><div><b>${SN[s]}</b><small>${MD.has(s)?'مدنية':'مكية'} • ${ar(AC[s])} آية • جزء ${ar(loc(JG,g(s,1)))}</small></div></div>`}
+  else if(tab==='s')for(let s=1;s<=114;s++){if(q&&!SN[s].replace(/[أإآ]/g,'ا').includes(q))continue;h+=`<div class="li" data-i="${g(s,1)}"><div class="num">${ar(s)}</div><div><b>${SN[s]}</b><small>${pos&&pos.s===s?`<span class="qnow">واقف عند ${ar(pos.a)}</span>`:''}${MD.has(s)?'مدنية':'مكية'} • ${ar(AC[s])} آية • جزء ${ar(loc(JG,g(s,1)))}</small>${qProg(s)}</div></div>`}
   else if(tab==='j')JG.forEach((x,k)=>h+=`<div class="li" data-i="${x}"><div class="num">${ar(k+1)}</div><div><b>الجزء ${ar(k+1)}</b><small>يبدأ من ${SN[SI[x]]} • آية ${ar(AI[x])}</small></div></div>`);
   else if(HZs)for(let k=0;k<60;k++){const x=HZs[k*4];h+=`<div class="li" data-i="${x}"><div class="num">${ar(k+1)}</div><div><b>الحزب ${ar(k+1)}</b><small>يبدأ من ${SN[SI[x]]} • آية ${ar(AI[x])}</small></div></div>`}
   else h='<div class="empty">بيانات الأحزاب غير متاحة</div>';
-  L.innerHTML=h||'<div class="empty">لا نتائج</div>'}
+  if(tab==='s'&&q.length>=2)h+=qAyahHits(q);
+  L.innerHTML=h||'<div class="empty">لا نتائج</div>';qStats()}
 $('list').onclick=e=>{const lk=e.target.closest('[data-lk]');if(lk){pickSheikh();return}const dla=e.target.closest('[data-dla]');if(dla){dlMenu();return}const ls=e.target.closest('[data-ls]');if(ls){apStartSurah(+ls.dataset.ls);return}const km=e.target.closest('[data-km]');if(km){document.querySelectorAll('[data-km]').forEach(b=>b.classList.toggle('on',b===km));$('khm').dataset.v=km.dataset.km;return}const kt=e.target.closest('[data-kt]');if(kt){kt.classList.toggle('on');return}const kd=e.target.closest('[data-kd]');if(kd){$('khd').value=kd.dataset.kd;return}const kp=e.target.closest('[data-kp]');if(kp){openK(+kp.dataset.kp,+kp.dataset.kto||0);return}const kh=e.target.closest('[data-kh]');if(kh){khAct(kh.dataset.kh,+kh.dataset.n);return}const d=e.target.closest('[data-del]');if(d){const L=BM();L.splice(+d.dataset.del,1);localStorage.setItem('q_bm',JSON.stringify(L));return home()}const l=e.target.closest('.li');if(l)open(+l.dataset.i)};
 $('cont').onclick=()=>open(pos?g(pos.s,pos.a):1);
 $('sq').oninput=home;
@@ -966,6 +1019,18 @@ const lsf=d=>{LF=Math.max(14,Math.min(40,LF+d));localStorage.setItem('q_lf',LF);
 (async()=>{
   if(!await loadQ()){const M={404:'ملف quran.json غير موجود على الموقع. ارفعه في نفس مكان quran.html',bad:'ملف quran.json غير سليم أو ناقص. نزّله من جديد من صفحة الأدمن',net:'اتصل بالإنترنت مرة واحدة على الأقل لتحميل القرآن'};$('stt').textContent='تعذّر تحميل القرآن';$('list').innerHTML='<div class="empty">'+(M[why]||M.net)+'</div>';return}
   boot2();try{restore()}catch(e){}/* secondary content is fetched only when opened */})();
+</script>
+<script type="module">
+import { getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+(function mzAnon(n){
+  const app = getApps().find(a => a.name === '[DEFAULT]');
+  if (!app) { if (n < 40) setTimeout(() => mzAnon(n + 1), 250); return; }
+  try {
+    const auth = getAuth(app);
+    onAuthStateChanged(auth, u => { if (!u) signInAnonymously(auth).catch(() => {}); });
+  } catch (e) {}
+})(0);
 </script>
 </body>
 </html>

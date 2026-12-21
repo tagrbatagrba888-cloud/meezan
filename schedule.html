@@ -18,13 +18,13 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 .top a{color:var(--text);text-decoration:none;font-size:18px;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--border)}
 .top h1{font-size:19px;font-weight:900}
 .top .grade{margin-inline-start:auto;font-size:13px;font-weight:800;padding:6px 12px;border-radius:999px;background:var(--primary);color:#fff}
-[data-theme="dark"] .top .grade{color:#0E1714}
+[data-theme="dark"] .top .grade{background:#EAF3EE;color:#0B1310}
 main{max-width:760px;margin:0 auto;padding:16px}
 .note{font-size:13px;color:var(--sub);margin-bottom:14px;line-height:1.7}
-.tabs{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto}
+.tabs{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-inline-end:18px;scroll-padding-inline-end:18px;-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 18px),transparent)}
 .tab{font:800 13px 'Cairo';padding:8px 16px;border-radius:999px;border:1.5px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;white-space:nowrap}
 .tab.on{background:var(--primary);border-color:var(--primary);color:#fff}
-[data-theme="dark"] .tab.on{color:#0E1714}
+[data-theme="dark"] .tab.on{background:#EAF3EE;border-color:#EAF3EE;color:#0B1310}
 .day{margin:18px 0 8px;font-weight:900;font-size:15px;display:flex;gap:8px;align-items:center;padding-bottom:6px;border-bottom:2px solid var(--accent)}
 .day small{color:var(--sub);font-weight:700;margin-inline-start:auto}
 .day.today{color:var(--ok)}
@@ -38,10 +38,27 @@ main{max-width:760px;margin:0 auto;padding:16px}
 .badge.hw{border-color:var(--warn);color:var(--warn)}
 .badge.auto{border-color:var(--sub);color:var(--sub)}
 .ev a.lnk{display:inline-block;margin-top:6px;font-size:13px;font-weight:800;color:var(--info)}
-.badge.plan{border-color:var(--accent);color:var(--accent);border-style:dashed}
+.badge.plan{border-color:var(--c-line,#E6E1D6);color:var(--c-ink2,#5F6F68);border-style:dashed;background:var(--bg-input);font-size:11.5px;letter-spacing:.2px;padding:3px 10px}
 .wk-note{background:var(--card);border:1px dashed var(--accent);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.8;color:var(--sub)}
 .empty{text-align:center;padding:48px 16px;color:var(--sub);line-height:1.9}
 .empty i{font-size:40px;color:var(--accent);display:block;margin-bottom:12px}
+.nx{background:var(--c-strong);color:var(--c-onstrong);border-radius:18px;padding:14px 16px;margin:0 0 12px;box-shadow:0 8px 22px rgba(0,0,0,.16)}
+.nx[hidden]{display:none}
+[data-theme="dark"] .nx{border:1px solid rgba(255,255,255,.12)}
+[data-theme="dark"] .ev .time{color:var(--c-ink)}
+[data-theme="dark"] .ev .time span{color:var(--c-ink2)}
+.nx-k{font-size:10.5px;font-weight:800;letter-spacing:.4px;color:var(--c-onstrong-soft2,rgba(255,255,255,.7));display:flex;align-items:center;gap:6px}
+.nx-t{font-size:16px;font-weight:900;color:var(--c-onstrong);margin-top:4px;line-height:1.35}
+.nx-m{font-size:12px;font-weight:700;color:var(--c-onstrong-soft,rgba(255,255,255,.82));margin-top:5px;display:flex;flex-wrap:wrap;gap:6px 12px}
+.nx-m span{display:inline-flex;align-items:center;gap:5px}
+.nx-b{display:inline-block;font-size:10.5px;font-weight:900;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.16);color:var(--c-onstrong);margin-top:8px}
+.sch-tools{margin:0 0 10px}
+.sch-q{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--border);background:var(--bg-card);color:var(--text-main);font-family:inherit;font-size:13px;font-weight:700}
+.sch-q:focus{outline:none;border-color:var(--c-strong)}
+.sch-chips{display:flex;gap:8px;overflow-x:auto;padding-block-start:9px;padding-inline-end:18px;scroll-padding-inline-end:18px;scrollbar-width:none;-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 18px),transparent)}
+.sch-chips::-webkit-scrollbar{display:none}
+.sch-chips .chip{flex:0 0 auto;padding:7px 13px;border-radius:11px;background:var(--bg-card);border:2px solid var(--border);color:var(--text-sub);font-family:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.sch-chips .chip.on{background:var(--c-strong);color:var(--c-onstrong);border-color:var(--c-strong)}
 </style>
 <link rel="stylesheet" href="mizan.css">
 <style id="mz-unify">
@@ -66,6 +83,11 @@ html[data-theme="dark"]{
 <div class="top"><a href="index.html" title="الرئيسية"><i class="fas fa-arrow-right"></i></a><h1><i class="fas fa-calendar-days"></i> الجدول</h1><span class="grade" id="gradeTag">—</span></div>
 <main>
   <p class="note">مواعيد فرقتك فقط، بتوقيت القاهرة. الجدول بيتحدث تلقائيًا لما الإدارة تنشر موعد جديد.</p>
+  <div class="nx" id="nextUp" hidden></div>
+  <div class="sch-tools">
+    <input class="sch-q" id="schQ" type="search" placeholder="ابحث عن مادة أو مكان...">
+    <div class="sch-chips" id="schChips"></div>
+  </div>
   <div class="tabs"><button class="tab on" data-f="weekly">الجدول الأسبوعي الثابت</button><button class="tab" data-f="up">المواعيد القادمة</button><button class="tab" data-f="all">الكل</button><button class="tab" data-f="past">السابقة</button></div>
   <div id="list"><div class="empty"><i class="fas fa-spinner fa-spin"></i>جاري التحميل...</div></div>
 </main>
@@ -176,6 +198,7 @@ const norm = g => String(g || '').replace(/[\u064B-\u065F\u0640]/g,'').replace(/
 const t12 = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s||'').trim()); if (!m) return String(s||''); const h = +m[1], mi = m[2]; if (h>23) return String(s); const h12 = h%12===0?12:h%12; const per = h<12?'صباحًا':'مساءً'; return h12+':'+mi+' '+per; };
 const cairoParts = d => { const p = new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).reduce((a,x)=>(a[x.type]=x.value,a),{}); return {date:`${p.year}-${p.month}-${p.day}`,time:`${p.hour}:${p.minute}`}; };
 let myGrade = '', manual = [], exams = [], filter = 'weekly', loaded = {u:false,t:false};
+let schQ = '', schType = 'all';
 try { var __u = sessionStorage.getItem('meezan_user_id') || ''; var __g = (__u && localStorage.getItem('meezan_grade_' + __u)) || ''; if (__g) { myGrade = __g; loaded.u = true; } } catch (e) {}
 function all() {
   const mine = e => myGrade && norm(e.grade) === norm(myGrade);
@@ -206,19 +229,68 @@ const WEEKLY = {
     ['الأربعاء','20:00','الإنجليزي القانوني']
   ]
 };
+function todayNameCairo() {
+  try { return new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',weekday:'long'}).format(new Date()); } catch (e) { return ''; }
+}
+
 function renderWeekly(box) {
   const key = Object.keys(WEEKLY).find(k => norm(k) === norm(myGrade));
   if (!key) { box.innerHTML = '<div class="empty"><i class="fas fa-circle-info"></i>الجدول الأسبوعي متاح لطلاب الفرقة الأولى والثانية. كلّم الإدارة لو فرقتك مش ظاهرة.</div>'; return; }
   let html = '<div class="wk-note">ده جدول ميعاد نزول التلخيص والواجب الأسبوعي المخطط لفرقتك، بتوقيت القاهرة. هو ميعاد مخطط، مش تأكيد إن المحتوى نزل. المحتوى بيظهر في الكتب والتلخيصات والواجبات بعد نشره فعلًا، والمواعيد ممكن تتعدل حسب جاهزية المحتوى.</div>';
+  const rows = WEEKLY[key].filter(r => !schQ || norm(r[2]).includes(norm(schQ)));
+  if (!rows.length) { box.innerHTML = '<div class="empty"><i class="fas fa-magnifying-glass"></i>مفيش مادة بالاسم ده في الجدول الأسبوعي.</div>'; return; }
+  const tName = norm(todayNameCairo());
   let last = '';
-  WEEKLY[key].forEach(r => {
-    if (r[0] !== last) { last = r[0]; html += `<div class="day"><i class="fas fa-calendar-day"></i>${esc(r[0])}<small>كل أسبوع</small></div>`; }
-    html += `<div class="ev"><div class="time">${esc(t12(r[1]))}</div><div><h3>${esc(r[2])}</h3><span class="badge plan">ميعاد نزول مخطط</span><span class="badge">تلخيص وواجب</span></div></div>`;
+  rows.forEach(r => {
+    const isToday = tName && norm(r[0]) === tName;
+    if (r[0] !== last) { last = r[0]; html += `<div class="day ${isToday ? 'today' : ''}"><i class="fas fa-calendar-day"></i>${esc(r[0])}<small>${isToday ? 'النهاردة' : 'كل أسبوع'}</small></div>`; }
+    html += `<div class="ev"><div class="time">${esc(t12(r[1]))}</div><div><h3>${esc(r[2])}</h3><span class="badge plan">موعد مبدئي</span><span class="badge">تلخيص وواجب</span></div></div>`;
   });
   box.innerHTML = html;
 }
+const SCH_TYPES = [['all','الكل'],['exam','امتحان'],['homework','واجب'],['deadline','موعد تسليم'],['lecture','محاضرة'],['review','مراجعة']];
+
+function daysBetween(a, b) {
+  const d1 = new Date(a + 'T00:00:00+02:00').getTime(), d2 = new Date(b + 'T00:00:00+02:00').getTime();
+  return Math.round((d1 - d2) / 86400000);
+}
+
+function renderNextUp() {
+  const box = document.getElementById('nextUp');
+  if (!box) return;
+  const now = cairoParts(new Date());
+  const up = all().filter(e => e.date > now.date || (e.date === now.date && (!e.start || e.start >= now.time)));
+  if (!up.length || !loaded.u) { box.hidden = true; return; }
+  const e = up[0];
+  const d = daysBetween(e.date, now.date);
+  const when = d === 0 ? 'النهاردة' : d === 1 ? 'بكرة' : d === 2 ? 'بعد بكرة' : 'بعد ' + d + ' يوم';
+  const nm = new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long'}).format(new Date(e.date + 'T12:00:00+02:00'));
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="nx-k"><i class="fas fa-bell"></i> أقرب موعد جاي</div>
+    <div class="nx-t">${esc(e.title)}</div>
+    <div class="nx-m">
+      <span><i class="fas fa-calendar-day"></i> ${esc(nm)}</span>
+      <span><i class="fas fa-clock"></i> ${e.start ? esc(t12(e.start)) : 'طوال اليوم'}</span>
+      ${e.location ? `<span><i class="fas fa-location-dot"></i> ${esc(e.location)}</span>` : ''}
+    </div>
+    <span class="nx-b">${esc(TYPES[e.type] || 'موعد')} · ${esc(when)}</span>
+  `;
+}
+
+function renderSchChips() {
+  const box = document.getElementById('schChips');
+  if (!box) return;
+  if (filter === 'weekly') { box.innerHTML = ''; return; }
+  const avail = new Set(all().map(e => e.type));
+  box.innerHTML = SCH_TYPES.filter(([k]) => k === 'all' || avail.has(k))
+    .map(([k, lbl]) => `<button class="chip ${schType === k ? 'on' : ''}" data-t="${k}" type="button">${lbl}</button>`).join('');
+}
+
 function render() {
   const box = document.getElementById('list');
+  renderNextUp();
+  renderSchChips();
   document.getElementById('gradeTag').textContent = myGrade || 'غير محدد';
   if (filter === 'weekly') { if (!loaded.u) return; if (!myGrade) { box.innerHTML = '<div class="empty"><i class="fas fa-circle-info"></i>فرقتك غير محددة في حسابك. كلّم الإدارة.</div>'; return; } renderWeekly(box); return; }
   if (!loaded.u || !loaded.t) return;
@@ -227,7 +299,13 @@ function render() {
   let items = all();
   if (filter === 'up') items = items.filter(e => e.date >= now.date);
   if (filter === 'past') items = items.filter(e => e.date < now.date).reverse();
-  if (!items.length) { box.innerHTML = '<div class="empty"><i class="fas fa-calendar-xmark"></i>' + (filter === 'past' ? 'مفيش مواعيد سابقة.' : 'لسه مفيش مواعيد منشورة لفرقتك.') + '</div>'; return; }
+  if (schType !== 'all') items = items.filter(e => e.type === schType);
+  if (schQ) items = items.filter(e => norm(e.title + ' ' + (e.location || '') + ' ' + (e.note || '')).includes(norm(schQ)));
+  if (!items.length) {
+    const searching = schQ || schType !== 'all';
+    box.innerHTML = '<div class="empty"><i class="fas fa-calendar-xmark"></i>' + (searching ? 'مفيش مواعيد مطابقة للبحث.' : filter === 'past' ? 'مفيش مواعيد سابقة.' : 'لسه مفيش مواعيد منشورة لفرقتك.') + '</div>';
+    return;
+  }
   let html = '', last = '';
   items.forEach(e => {
     if (e.date !== last) {
@@ -243,6 +321,15 @@ function render() {
   box.innerHTML = html;
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); render(); });
+const schQEl = document.getElementById('schQ');
+if (schQEl) schQEl.addEventListener('input', () => { schQ = schQEl.value.trim(); render(); });
+const schChipsEl = document.getElementById('schChips');
+if (schChipsEl) schChipsEl.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-t]');
+  if (!b) return;
+  schType = b.dataset.t;
+  render();
+});
 render();
 onSnapshot(doc(db,'users','all'), s => { const u = (s.exists() ? s.data().items || [] : []).find(x => x.id === userId); myGrade = (u && u.grade) || ''; try { if (myGrade) { var __uk = sessionStorage.getItem('meezan_user_id') || userId || ''; if (__uk) { localStorage.setItem('meezan_grade_' + __uk, myGrade); localStorage.removeItem('meezan_grade'); } } } catch (e) {} loaded.u = true; render(); }, () => { loaded.u = true; render(); });
 cfgWatch(db, 'settings/timetable', s => { manual = s.exists() ? (s.data().items || []) : []; loaded.t = true; render(); }, () => { loaded.t = true; render(); });
@@ -252,6 +339,18 @@ onSnapshot(doc(db,'exams','all'), s => { exams = s.exists() ? (s.data().items ||
 (function(){var done={};function pf(h){try{if(!h)return;if(!/\.html(\?|#|$)/.test(h))return;if(/^(https?:)?\/\//i.test(h)&&h.indexOf(location.origin)!==0)return;if(done[h])return;done[h]=1;var l=document.createElement('link');l.rel='prefetch';l.href=h;l.as='document';document.head.appendChild(l);}catch(e){}}
 function onEv(e){var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;var h=a.getAttribute('href');if(!h||h.charAt(0)==='#'||h.indexOf('javascript:')===0)return;pf(h);}
 document.addEventListener('touchstart',onEv,{passive:true,capture:true});document.addEventListener('pointerdown',onEv,{passive:true,capture:true});document.addEventListener('mouseover',onEv,{passive:true,capture:true});})();
+</script>
+<script type="module">
+import { getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+(function mzAnon(n){
+  const app = getApps().find(a => a.name === '[DEFAULT]');
+  if (!app) { if (n < 40) setTimeout(() => mzAnon(n + 1), 250); return; }
+  try {
+    const auth = getAuth(app);
+    onAuthStateChanged(auth, u => { if (!u) signInAnonymously(auth).catch(() => {}); });
+  } catch (e) {}
+})(0);
 </script>
 </body>
 </html>
