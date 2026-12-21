@@ -433,10 +433,43 @@ html[data-theme="dark"]{
 <div class="toast" id="toast"><i class="fas fa-check-circle" id="toastIc"></i><span id="toastTx"></span></div>
 <input type="file" id="cmFile" accept="image/*" hidden>
 
+<script>
+/* mz-auth-boot: يعرّف __mzAuthReady قبل تشغيل الصفحة، ولا يرفض أبداً */
+(function(){
+  var resolveFn, settled=false;
+  window.__mzAuthReady=new Promise(function(r){ resolveFn=r; });
+  function done(){ if(settled) return; settled=true; try{ resolveFn(); }catch(e){} }
+  setTimeout(done,4000);
+  function tryApp(n){
+    if(settled) return;
+    import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js').then(function(A){
+      var app=(A.getApps()||[]).filter(function(x){return x.name==='[DEFAULT]';})[0];
+      if(!app){ if(n<60) return setTimeout(function(){tryApp(n+1);},100); return done(); }
+      return import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js').then(function(M){
+        var auth=M.getAuth(app), hadUser=!!auth.currentUser;
+        M.onAuthStateChanged(auth,function(u){
+          if(u){ done(); return; }
+          M.signInAnonymously(auth).then(function(){
+            try{
+              if(!hadUser && !sessionStorage.getItem('mz_auth_reloaded')){
+                sessionStorage.setItem('mz_auth_reloaded','1');
+                done(); location.reload(); return;
+              }
+            }catch(e){}
+            done();
+          }).catch(done);
+        });
+      });
+    }).catch(done);
+  }
+  tryApp(0);
+})();
+</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, getDocs, getDoc, onSnapshot, query, orderBy, limit, where, serverTimestamp, increment, deleteField, writeBatch, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const db = getFirestore(initializeApp({apiKey:"AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",authDomain:"qanon-c716d.firebaseapp.com",projectId:"qanon-c716d",storageBucket:"qanon-c716d.firebasestorage.app",messagingSenderId:"757756130875",appId:"1:757756130875:web:63c53534c6843e2a29ce1e"}));
+await window.__mzAuthReady;
 const $ = id => document.getElementById(id);
 
 /* ============ 🔒 الحماية ============ */
@@ -1054,17 +1087,6 @@ paint();
 function onEv(e){var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;var h=a.getAttribute('href');if(!h||h.charAt(0)==='#'||h.indexOf('javascript:')===0)return;pf(h);}
 document.addEventListener('touchstart',onEv,{passive:true,capture:true});document.addEventListener('pointerdown',onEv,{passive:true,capture:true});document.addEventListener('mouseover',onEv,{passive:true,capture:true});})();
 </script>
-<script type="module">
-import { getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-(function mzAnon(n){
-  const app = getApps().find(a => a.name === '[DEFAULT]');
-  if (!app) { if (n < 40) setTimeout(() => mzAnon(n + 1), 250); return; }
-  try {
-    const auth = getAuth(app);
-    onAuthStateChanged(auth, u => { if (!u) signInAnonymously(auth).catch(() => {}); });
-  } catch (e) {}
-})(0);
-</script>
+
 </body>
 </html>
