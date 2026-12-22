@@ -2035,6 +2035,7 @@ html[data-theme="dark"]{
     </div>
     <h2 class="password-title">🎉 تم فتح الامتحان لك</h2>
     <p class="password-message">فتحته لك الإدارة — اقرأ التفاصيل بعناية</p>
+    <p class="password-message" style="margin-top:-6px;font-size:13px;opacity:.85;">اضغط في أي مكان هنا، أو «ابدأ الآن»، للدخول على الامتحان.</p>
 
     <div class="access-info-list">
       <div class="access-info-row">
@@ -3532,6 +3533,14 @@ function showAccessInfoModal(exam) {
   $('accessInfoModal').classList.add('show');
 }
 
+// أي ضغطة جوه الكارت بتدخل الامتحان — مش لازم الطالب يعرف إن فيه زرار اسمه «ابدأ الآن»
+$('accessInfoModal').addEventListener('click', (e) => {
+  if (!e.target.closest('#accessInfoModal .modal-box')) return;
+  if (e.target.closest('#accessInfoLater')) return;
+  if (e.target.closest('#accessInfoStart')) return;
+  const b = $('accessInfoStart');
+  if (b) b.click();
+});
 $('accessInfoStart').addEventListener('click', () => {
   $('accessInfoModal').classList.remove('show');
   const exam = pendingAccessExam;
