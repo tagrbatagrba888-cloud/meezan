@@ -1156,10 +1156,26 @@ const btn=$('send');
 const sync=()=>{if(REC)return;btn.innerHTML=$('txt').value.trim()?'<i class="fas fa-paper-plane"></i>':'<i class="fas fa-microphone"></i>'};
 $('txt').oninput=e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,110)+'px';sync();tyPing(!!e.target.value.trim())};
 ['pointerdown','mousedown'].forEach(ev=>btn.addEventListener(ev,e=>{if($('txt').value.trim()||REC)e.preventDefault()}));
+let __txtSending=false;
 btn.onclick=async()=>{
   if(REC){REC.rec.stop();return}
   const t=$('txt').value.trim();
-  if(t){$('txt').value='';$('txt').style.height='auto';sync();tyPing(false);$('txt').focus();bottomSoon();try{await sendMsg({type:'text',text:t})}catch(e){if(e.message!=='not-allowed'){diag('الإرسال',e);toast('تعذّر الإرسال')}}return}
+  if(t){
+    /* ضغطة تانية والرسالة لسه بتتبعت: ما تتبعتش مرتين، وما نبدأش تسجيل صوتي بالغلط */
+    if(__txtSending)return;
+    __txtSending=true;
+    tyPing(false);
+    try{
+      await sendMsg({type:'text',text:t});
+      /* الخانة تتفضى بعد ما الإرسال ينجح، وبس لو ماكتبش حاجة جديدة في الوقت ده */
+      if($('txt').value.trim()===t){$('txt').value='';$('txt').style.height='auto'}
+      /* من غير نت الرسالة بتتحفظ وتتبعت لوحدها بعدين — نقولها بدل ما يسيبها ساعة صامتة */
+      if(typeof navigator!=='undefined'&&navigator.onLine===false)toast('مفيش نت — الرسالة محفوظة وهتتبعت أول ما النت يرجع');
+    }catch(e){
+      if(e.message!=='not-allowed'){diag('الإرسال',e);toast('الرسالة ما اتبعتتش — النص لسه في الخانة، جرّب تاني')}
+    }finally{__txtSending=false;sync();$('txt').focus();bottomSoon()}
+    return
+  }
   startRec(async(blob,dur,ext)=>{const vo=await askSend('الرسالة الصوتية');if(vo===null)return;up(blob,'voice.'+ext,'audio',vo,{dur})})};
 /* ===== المرفقات والكاميرا بستايل الموقع ===== */
 const permHelp=w=>showD(`<div class="sh-t"><i class="fas fa-lock"></i> السماح بـ ${w}</div><div class="sh-m">لم يتم السماح بالوصول. اضغط على أيقونة القفل بجانب عنوان الصفحة ← الأذونات ← فعّل ${w} ثم أعد المحاولة.</div><div class="btns"><button class="btn" data-v="__no">حسنًا</button></div>`);
