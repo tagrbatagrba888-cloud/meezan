@@ -458,7 +458,7 @@ function txRow(t) {
 }
 const EMPTY = (i, m) => `<div class="empty"><i class="fas fa-${i}"></i>${m}</div>`;
 function renderWallet() {
-  $('balV').textContent = fmt(bal()); $('balV').style.color = bal() < 0 ? '#E74C3C' : '';
+  $('balV').textContent = uid ? fmt(bal()) : '—'; $('balV').style.color = (uid && bal() < 0) ? '#E74C3C' : '';
   $('lastTx').innerHTML = txs.length ? txs.slice(0, 5).map(txRow).join('') : EMPTY('receipt', 'لا توجد معاملات بعد');
   $('stGift').textContent = fmt(txs.filter(isReward).reduce((a, t) => a + num(t.amount), 0));
   $('stSpent').textContent = fmt(txs.filter(isBuy).reduce((a, t) => a + num(t.amount), 0));
