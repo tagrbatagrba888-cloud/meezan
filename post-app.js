@@ -478,7 +478,7 @@ function openComposer({pick=null}={}){
       <textarea class="inp" id="cText" placeholder="بم تفكر يا ${esc(uName(uid).split(' ')[0])}؟"></textarea>
       <div class="bgs" id="cBgs"></div><div class="prev" id="cPrev"></div>
       <div class="emorow" id="cEmo">${EMOJIS.map(e => `<button type="button" data-c="emo" data-e="${e}">${e}</button>`).join('')}</div>
-      <div class="addbar"><span>أضف إلى منشورك</span>${c.allowImages!==false?'<button data-c="pick" data-k="image" title="صور" style="color:#2ECC71"><i class="fas fa-images"></i></button><button data-c="cam" title="كاميرا" style="color:#0284C7"><i class="fas fa-camera"></i></button>':''}${c.allowVideo!==false?'<button data-c="pick" data-k="video" title="فيديو" style="color:#E74C3C"><i class="fas fa-video"></i></button>':''}${c.allowVideoLink!==false?'<button data-c="link" title="رابط فيديو" style="color:#E67E22"><i class="fas fa-link"></i></button><button data-c="liveLink" title="رابط بث مباشر" style="color:#E11D48"><i class="fas fa-tower-broadcast"></i></button>':''}${c.allowAudio!==false?'<button data-c="pick" data-k="audio" title="مقطع صوتي" style="color:#3498DB"><i class="fas fa-microphone"></i></button>':''}<button data-a="newPoll" title="استطلاع" style="color:#9B59B6"><i class="fas fa-square-poll-vertical"></i></button><button data-c="emoT" title="رموز" style="color:#F5B041"><i class="far fa-face-smile"></i></button></div>
+      <div class="addbar"><span>أضف إلى منشورك</span>${c.allowImages!==false?'<button data-c="pick" data-k="image" title="صور" style="color:#2ECC71"><i class="fas fa-images"></i></button><button data-c="cam" title="كاميرا" style="color:#0284C7"><i class="fas fa-camera"></i></button>':''}${c.allowVideo!==false?'<button data-c="pick" data-k="video" title="فيديو" style="color:#E74C3C"><i class="fas fa-video"></i></button>':''}${c.allowVideoLink!==false?'<button data-c="link" title="رابط فيديو" style="color:#E67E22"><i class="fas fa-link"></i></button><button data-c="liveLink" title="رابط بث مباشر" style="color:#E11D48"><i class="fas fa-tower-broadcast"></i></button>':''}${c.allowAudio!==false?'<button data-c="music" title="مكتبة الموسيقى" style="color:#8E44AD"><i class="fas fa-music"></i></button><button data-c="pick" data-k="audio" title="مقطع صوتي" style="color:#3498DB"><i class="fas fa-microphone"></i></button>':''}<button data-a="newPoll" title="استطلاع" style="color:#9B59B6"><i class="fas fa-square-poll-vertical"></i></button><button data-c="emoT" title="رموز" style="color:#F5B041"><i class="far fa-face-smile"></i></button></div>
       <input type="file" id="fimage" accept="image/*" multiple hidden><input type="file" id="fvideo" accept="video/*" hidden><input type="file" id="faudio" accept="audio/*" hidden>
       <div class="prog" id="cProg" hidden><div></div><span></span></div></div>
     <div class="mf"><button class="btn ghost" data-a="closeModal">إلغاء</button><button class="btn primary" id="cGo" style="min-width:150px"><i class="fas fa-paper-plane"></i> نشر</button></div>`, {wide:true});
@@ -505,11 +505,13 @@ function openComposer({pick=null}={}){
     if (k==='e' && String(src).startsWith('fsm:')){ toast('جارٍ تحميل الملف…'); src = await mLoad(src); if (!src) return toast('تعذر تحميل الملف','error'); }
     const blob = it.type==='image' ? await openImageEditor(src) : await openVideoTrimmer(src,{maxLen:c.maxVideoSec||60}); if (!blob) return;
     if (it.type==='video' && blob.size > LIM.video*1048576) return toast(`حجم الفيديو بعد القص أكبر من ${LIM.video}MB`,'error');
-    const file = new File([blob], it.type==='image'?'edit.jpg':'edit.webm', {type:blob.type}), n = {type:it.type, file, url:URL.createObjectURL(file), name:file.name, aud:it.aud, mute:it.mute};
+    const file = new File([blob], it.type==='image'?'edit.jpg':'edit.webm', {type:blob.type}), n = {type:it.type, file, url:URL.createObjectURL(file), name:file.name, aud:it.aud, audUrl:it.audUrl, mute:it.mute};
     if (k==='f'){ URL.revokeObjectURL(it.url); C.files[i] = n; } else { C.existing.splice(i,1); C.files.push(n); } paintC(); toast(it.type==='image'?'تم تعديل الصورة':'تم قص الفيديو'); }
   ['image','video','audio'].forEach(k => $$('#f'+k).addEventListener('change', e => { addFiles(k, [...e.target.files]); e.target.value = ''; }));
   ov.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const k = b.dataset.c;
     if (k==='cam'){ (async () => { const f = await openCamera(); if (f) await addFiles('image', [f]); })(); }
+    else if (k==='music'){ openMusicSheet(tr => { const it = C.files[0]; if (!it) return toast('أضف صورة أو فيديو الأول — الموسيقى بتركب على الوسائط','error');
+      it.audUrl = tr.src; it.aud = null; paintC(); toast(`تمت إضافة «${tr.t}»`); }); }
     else if (k==='pick') $$('#f'+b.dataset.k).click();
     else if (k==='bg'){ C.bg = b.dataset.b; paintC(); }
     else if (k==='link' || k==='liveLink'){ const lv = k==='liveLink'; dialog({title: lv?'رابط بث مباشر':'رابط فيديو', body: lv?'ألصق رابط البث المباشر (يوتيوب أو أي رابط بث)':'ألصق رابط يوتيوب أو رابط فيديو', input:'https://', confirm:'إضافة'}).then(u => { if (!u) return; if (!safe(u)) return toast('الرابط غير صالح','error'); C.existing = C.existing.filter(x => x.type!=='link' || !!x.live !== lv); C.existing.push(lv ? {type:'link',url:u,live:true} : {type:'link',url:u}); paintC(); }); }
@@ -542,7 +544,7 @@ function publishJob(job){
       const n = job.files.length, pr = new Array(n).fill(0), upd = () => set('fa-spinner fa-spin','جاري النشر…', n ? `رفع الملفات ${Math.round(pr.reduce((a,b) => a+b,0)/n*100)}% — يمكنك متابعة التصفح` : 'يمكنك متابعة التصفح', .05+.9*(n?pr.reduce((a,b) => a+b,0)/n:1));
       await Promise.all(job.files.map(async (it,i) => { if (job.up[i]){ pr[i] = 1; return; }
         const d = it.type==='image' ? await shrink(it.file) : await b2d(it.file);
-        const mu = await saveMedia(d, q => { pr[i] = q*.9; upd(); }); const au = it.aud ? await saveMedia(await b2d(it.aud)) : '';
+        const mu = await saveMedia(d, q => { pr[i] = q*.9; upd(); }); const au = it.aud ? await saveMedia(await b2d(it.aud)) : (it.audUrl || '');
         job.up[i] = {type:it.type, url:mu, ...(au?{aud:au}:{}), ...(it.mute&&it.type==='video'?{mute:true}:{})}; pr[i] = 1; upd(); }));
       const media = job.media.concat(job.files.map((_,i) => job.up[i]));
       set('fa-spinner fa-spin','جاري النشر…','لحظات…',.97);
@@ -1086,6 +1088,65 @@ async function gqRun(){ if (GQ.busy) return; GQ.busy = true;
     GQ.list.shift(); GQ.cost = Math.max(0, r2(GQ.cost - j.total)); }
   GQ.busy = false; }
 function giftPop(m){ giftFx({name:m.giftName||'', icon:m.giftIcon, img:m.giftImg}, m.text||'', 0); }
+/* ============ 🎵 مكتبة الموسيقى (ملفات من إنتاجنا — مفيش أغاني تجارية) ============
+   لو فيه كولكشن music في Firestore بيتقرا هو بدل الملفات، من غير أي تغيير في باقي الكود. */
+const MUSIC_LOCAL = [
+  {id:'lofi-study', t:'دراسة هادية', g:'lofi هادي مذاكرة', d:24},
+  {id:'lofi-night', t:'ليل طويل', g:'lofi هادي ليل', d:24},
+  {id:'chill-rain', t:'مطر خفيف', g:'chill هادي مطر', d:22},
+  {id:'focus-drive', t:'تركيز', g:'focus تركيز', d:22},
+  {id:'morning', t:'صباح', g:'صباح هادي morning', d:22},
+  {id:'warm-keys', t:'كيبورد دافي', g:'كيبورد دافي chill', d:24},
+  {id:'study-beat', t:'بيت مذاكرة', g:'بيت مذاكرة beat', d:24},
+  {id:'quiet-room', t:'أوضة هادية', g:'هادي أوضة quiet', d:24}
+];
+let MUSIC = null;
+const arNorm = v => String(v||'').toLowerCase()
+  .replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+  .replace(/\s+/g,' ').trim();
+async function lzMusic(){
+  if (MUSIC) return MUSIC;
+  try { const sn = await getDocs(query(collection(db,'music'), limit(60)));
+    if (!sn.empty){ MUSIC = sn.docs.map(d => { const x = d.data()||{}; return {id:d.id, t:x.title||x.name||'', g:x.tags||x.genre||'', src:x.url||x.src||'', artist:x.artist||''}; }).filter(x => x.src);
+      if (MUSIC.length) return MUSIC; } } catch(_){}
+  MUSIC = MUSIC_LOCAL.map(x => ({...x, src:'music/'+x.id+'.mp3', artist:'ميزان'}));
+  return MUSIC;
+}
+function openMusicSheet(onPick){
+  const ov = openModal(`${mh('مكتبة الموسيقى','fa-music')}<div class="mb">
+    <div class="ms-srch"><i class="fas fa-magnifying-glass"></i><input id="msQ" type="search" placeholder="ابحث باسم التراك أو النوع (lofi، هادي، مذاكرة…)"></div>
+    <div id="msList"><div class="cm-loading"><i class="fas fa-spinner fa-spin"></i> جارٍ تحميل المكتبة…</div></div>
+    <p class="dl-p" id="msN" style="margin-top:10px"></p></div>
+    <div class="mf"><button class="btn ghost" data-a="closeModal">إغلاق</button></div>`, {});
+  const list = ov.querySelector('#msList'), q = ov.querySelector('#msQ'), note = ov.querySelector('#msN');
+  let all = [], audio = null, curId = null, playing = false;
+  const stop = () => { if (audio){ try { audio.pause(); } catch(_){} } playing = false; curId = null; paintRows(); };
+  const row = m => `<div class="msr" data-mid="${esc(m.id)}">
+      <button class="ms-play" data-ms="play" data-id="${esc(m.id)}" aria-label="معاينة"><i class="fas ${curId===m.id&&playing?'fa-pause':'fa-play'}"></i></button>
+      <div class="ms-i"><b>${esc(m.t)}</b><small>${esc(m.g||'')}${m.artist?` · ${esc(m.artist)}`:''}</small></div>
+      <button class="btn xs primary" data-ms="add" data-id="${esc(m.id)}"><i class="fas fa-plus"></i> إضافة</button></div>`;
+  function paintRows(){
+    const k = arNorm(q.value);
+    const res = !k ? all : all.filter(m => arNorm(m.t).includes(k) || arNorm(m.g).includes(k) || arNorm(m.artist||'').includes(k));
+    list.innerHTML = res.length ? res.map(row).join('') : '<p class="dl-p">مفيش تراك بالاسم ده — جرّب كلمة تانية.</p>';
+    note.textContent = res.length ? `${res.length} تراك متاح` : '';
+  }
+  lzMusic().then(m => { all = m; paintRows(); });
+  q.addEventListener('input', paintRows);
+  ov.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ms]'); if (!b) return;
+    const m = all.find(x => x.id === b.dataset.id); if (!m) return;
+    if (b.dataset.ms === 'play'){
+      if (curId === m.id && playing){ stop(); return; }
+      if (audio){ try { audio.pause(); } catch(_){} }
+      audio = audio || new Audio(); audio.src = m.src; curId = m.id; playing = true;
+      try { await audio.play(); } catch(_){ toast('تعذر تشغيل المعاينة','error'); playing = false; }
+      audio.onended = () => { playing = false; paintRows(); };
+      paintRows(); return;
+    }
+    if (b.dataset.ms === 'add'){ stop(); onPick && onPick(m); ov._close && ov._close(); }
+  });
+}
 function giftSheet(o){
   if (!uid) return toast('سجّل الدخول أولاً','error');
   lzGifts();
