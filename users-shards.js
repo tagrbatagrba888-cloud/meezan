@@ -69,22 +69,39 @@ export async function fetchLoginUser(db, col, username, encryptedPassword) {
       // this student's own shard, about 9KB, before the whole 1.3MB array.
       try {
         const sh = await getDoc(doc(db, col, 'all_' + shardOf(key)));
-        const u = sh.exists() ? (sh.data().items || []).find((x) => (x.username || '').toLowerCase() === key) : null;
-        if (u) {
+        const shItems = sh.exists() && Array.isArray((sh.data() || {}).items) ? sh.data().items : [];
+        const u = shItems.find((x) => (x.username || '').toLowerCase() === key) || null;
+        const shCached = !!(sh.metadata && sh.metadata.fromCache);
+        if (u && (u.passwordEncrypted === encryptedPassword || !shCached)) {
           if (u.passwordEncrypted === encryptedPassword) { try { await setDoc(doc(db, LOOKUP, key), u); } catch (e) {} }
           return [u];
         }
+        // The shard came from cache and does not confirm this password: it may be
+        // older than a password change, so fall through to the full read instead of
+        // telling the student their password is wrong.
       } catch (e) {}
     }
   }
 
   // The fallback is the slow read, and it must not hang the form forever on a
   // weak connection: give it 25s and then a message the page can show.
-  const snap = await Promise.race([
-    getDoc(doc(db, col, 'all')),
-    new Promise((_, rej) => setTimeout(() => rej(new Error('تعذّر تحميل البيانات — تحقق من الإنترنت')), 25000))
-  ]);
-  const items = snap.exists() ? (snap.data().items || []) : [];
+  let snap;
+  try {
+    snap = await Promise.race([
+      getDoc(doc(db, col, 'all')),
+      new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('تعذّر تحميل البيانات — تحقق من الإنترنت'), { code: 'mz/net' })), 25000))
+    ]);
+  } catch (e) {
+    throw Object.assign(new Error('تعذّر تحميل البيانات — تحقق من الإنترنت'), { code: 'mz/net', cause: e });
+  }
+  // A missing document, or one whose items field is not a list, is a broken read,
+  // not proof that this account does not exist. It must never reach the caller as
+  // an empty list, because login would read that as "wrong username".
+  if (!snap.exists() || !Array.isArray((snap.data() || {}).items)) {
+    throw Object.assign(new Error('تعذّر تحميل البيانات — تحقق من الإنترنت'), { code: 'mz/bad-shape' });
+  }
+  const items = snap.data().items;
+  try { Object.defineProperty(items, '__mzFromCache', { value: !!(snap.metadata && snap.metadata.fromCache), enumerable: false }); } catch (e) {}
 
   if (key && col === 'users') {
     const u = items.find((x) => (x.username || '').toLowerCase() === key);
