@@ -5764,6 +5764,19 @@ if ('serviceWorker' in navigator) {
       drop.forEach(k => localStorage.removeItem(k));
     } catch (e) {}
   }
+  /* بنحفظ كمان شكل الكارت نفسه، عشان لو الصفحة ما اشتغلتش خالص (فايربيز ما حمّلش)
+     نقدر نعرضه بنفس الشكل من غير ما نعيد كتابة الرسم */
+  function mzOffSaveHtml(html) {
+    const uid = mzUid();
+    if (!uid || !html) return;
+    try {
+      const raw = localStorage.getItem(MZ_OFF_PREFIX + uid);
+      const d = raw ? JSON.parse(raw) : null;
+      if (!d || !Array.isArray(d.items)) return;
+      d.html = html;
+      localStorage.setItem(MZ_OFF_PREFIX + uid, JSON.stringify(d));
+    } catch (e) {}
+  }
   function mzOffSave(items) {
     const uid = mzUid();
     if (!uid) return;
@@ -5857,6 +5870,7 @@ if ('serviceWorker' in navigator) {
       ? items.slice(0, 3).map(mzRow).join('')
       : '<div class="c-due-empty">مفيش حاجة محفوظة على الجهاز</div>';
     box.innerHTML = h;
+    mzOffSaveHtml(h);
   }
 
   function paintDue() {
@@ -5905,6 +5919,7 @@ if ('serviceWorker' in navigator) {
     }
     if (all.length > shown) h += '<button class="c-due-more" id="cDueMore" type="button">و' + AR(all.length - shown) + ' كمان — شوفهم في التقويم</button>';
     box.innerHTML = h;
+    mzOffSaveHtml(h);
     mzSeenArm(freshN);
     const more = $c('cDueMore');
     if (more) more.addEventListener('click', openCal);
@@ -6372,6 +6387,33 @@ var y0=null,dy=0;
 addEventListener('touchstart',function(e){y0=scrollY===0?e.touches[0].clientY:null},{passive:true});
 addEventListener('touchmove',function(e){if(y0===null)return;dy=e.touches[0].clientY-y0;p.style.top=dy>0?Math.min(dy/2,70)-48+'px':'-48px'},{passive:true});
 addEventListener('touchend',function(){if(y0!==null&&dy>130){p.innerHTML='<i class="fas fa-rotate fa-spin"></i>';location.reload()}else p.style.top='-48px';y0=null;dy=0});
+})();
+</script>
+
+<script>
+/* احتياطي مستقل عن الموديول: لو الصفحة نفسها ما اشتغلتش (فايربيز ما حمّلش خالص)
+   نعرض آخر شكل محفوظ لكارت «المطلوب مني» زي ما هو. مش بيعمل أي حاجة لو الصفحة رسمت. */
+(function () {
+  function paint() {
+    try {
+      var uid = '';
+      try { uid = sessionStorage.getItem('meezan_user_id') || localStorage.getItem('meezan_user_id') || ''; } catch (e) {}
+      if (!uid) return;                                   /* مفيش طالب: مفيش رسم */
+      var box = document.getElementById('cDueList');
+      if (!box) return;
+      /* الصفحة الحقيقية لمست الكارت؟ يبقى منقربش */
+      if (!box.querySelector('.c-due-empty')) return;
+      if ((box.textContent || '').replace(/\s+/g, '') !== '…') return;
+      var raw = null;
+      try { raw = localStorage.getItem('mz_off_v1_' + uid); } catch (e) {}
+      if (!raw) return;
+      var d = null;
+      try { d = JSON.parse(raw); } catch (e) {}
+      if (!d || typeof d.html !== 'string' || !d.html) return;
+      box.innerHTML = d.html;
+    } catch (e) {}
+  }
+  setTimeout(paint, 6000);
 })();
 </script>
 </body>
