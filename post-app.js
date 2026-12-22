@@ -467,7 +467,7 @@ function openComposer({pick=null}={}){
       <textarea class="inp" id="cText" placeholder="بم تفكر يا ${esc(uName(uid).split(' ')[0])}؟"></textarea>
       <div class="bgs" id="cBgs"></div><div class="prev" id="cPrev"></div>
       <div class="emorow" id="cEmo">${EMOJIS.map(e => `<button type="button" data-c="emo" data-e="${e}">${e}</button>`).join('')}</div>
-      <div class="addbar"><span>أضف إلى منشورك</span>${c.allowImages!==false?'<button data-c="pick" data-k="image" title="صور" style="color:#2ECC71"><i class="fas fa-images"></i></button>':''}${c.allowVideo!==false?'<button data-c="pick" data-k="video" title="فيديو" style="color:#E74C3C"><i class="fas fa-video"></i></button>':''}${c.allowVideoLink!==false?'<button data-c="link" title="رابط فيديو" style="color:#E67E22"><i class="fas fa-link"></i></button><button data-c="liveLink" title="رابط بث مباشر" style="color:#E11D48"><i class="fas fa-tower-broadcast"></i></button>':''}${c.allowAudio!==false?'<button data-c="pick" data-k="audio" title="مقطع صوتي" style="color:#3498DB"><i class="fas fa-microphone"></i></button>':''}<button data-a="newPoll" title="استطلاع" style="color:#9B59B6"><i class="fas fa-square-poll-vertical"></i></button><button data-c="emoT" title="رموز" style="color:#F5B041"><i class="far fa-face-smile"></i></button></div>
+      <div class="addbar"><span>أضف إلى منشورك</span>${c.allowImages!==false?'<button data-c="pick" data-k="image" title="صور" style="color:#2ECC71"><i class="fas fa-images"></i></button><button data-c="cam" title="كاميرا" style="color:#0284C7"><i class="fas fa-camera"></i></button>':''}${c.allowVideo!==false?'<button data-c="pick" data-k="video" title="فيديو" style="color:#E74C3C"><i class="fas fa-video"></i></button>':''}${c.allowVideoLink!==false?'<button data-c="link" title="رابط فيديو" style="color:#E67E22"><i class="fas fa-link"></i></button><button data-c="liveLink" title="رابط بث مباشر" style="color:#E11D48"><i class="fas fa-tower-broadcast"></i></button>':''}${c.allowAudio!==false?'<button data-c="pick" data-k="audio" title="مقطع صوتي" style="color:#3498DB"><i class="fas fa-microphone"></i></button>':''}<button data-a="newPoll" title="استطلاع" style="color:#9B59B6"><i class="fas fa-square-poll-vertical"></i></button><button data-c="emoT" title="رموز" style="color:#F5B041"><i class="far fa-face-smile"></i></button></div>
       <input type="file" id="fimage" accept="image/*" multiple hidden><input type="file" id="fvideo" accept="video/*" hidden><input type="file" id="faudio" accept="audio/*" hidden>
       <div class="prog" id="cProg" hidden><div></div><span></span></div></div>
     <div class="mf"><button class="btn ghost" data-a="closeModal">إلغاء</button><button class="btn primary" id="cGo" style="min-width:150px"><i class="fas fa-paper-plane"></i> نشر</button></div>`, {wide:true});
@@ -498,7 +498,8 @@ function openComposer({pick=null}={}){
     if (k==='f'){ URL.revokeObjectURL(it.url); C.files[i] = n; } else { C.existing.splice(i,1); C.files.push(n); } paintC(); toast(it.type==='image'?'تم تعديل الصورة':'تم قص الفيديو'); }
   ['image','video','audio'].forEach(k => $$('#f'+k).addEventListener('change', e => { addFiles(k, [...e.target.files]); e.target.value = ''; }));
   ov.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const k = b.dataset.c;
-    if (k==='pick') $$('#f'+b.dataset.k).click();
+    if (k==='cam'){ (async () => { const f = await openCamera(); if (f) await addFiles('image', [f]); })(); }
+    else if (k==='pick') $$('#f'+b.dataset.k).click();
     else if (k==='bg'){ C.bg = b.dataset.b; paintC(); }
     else if (k==='link' || k==='liveLink'){ const lv = k==='liveLink'; dialog({title: lv?'رابط بث مباشر':'رابط فيديو', body: lv?'ألصق رابط البث المباشر (يوتيوب أو أي رابط بث)':'ألصق رابط يوتيوب أو رابط فيديو', input:'https://', confirm:'إضافة'}).then(u => { if (!u) return; if (!safe(u)) return toast('الرابط غير صالح','error'); C.existing = C.existing.filter(x => x.type!=='link' || !!x.live !== lv); C.existing.push(lv ? {type:'link',url:u,live:true} : {type:'link',url:u}); paintC(); }); }
     else if (k==='emoT') $$('#cEmo').classList.toggle('show');
@@ -836,6 +837,100 @@ const tms = x => tsd(x)?.getTime() || 0;
 const clk = sec => `${Math.floor(sec/3600)?Math.floor(sec/3600)+':':''}${String(Math.floor(sec%3600/60)).padStart(2,'0')}:${String(Math.floor(sec%60)).padStart(2,'0')}`;
 const blobToDataUrl = b => new Promise((r,j) => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = j; f.readAsDataURL(b); });
 const loadImg = src => new Promise((res, rej) => { const im = new Image(); if (/^https?:/i.test(src)) im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => rej(new Error('img')); im.src = src; });
+/* ============ 📷 كاميرا من جوه التطبيق (من غير أي خدمة خارجية) ============ */
+function camPickDevice(res){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture','environment');
+  let done = false; const fin = f => { if (done) return; done = true; res(f || null); };
+  inp.onchange = () => fin(inp.files && inp.files[0]);
+  window.addEventListener('focus', () => setTimeout(() => { if (!done && !(inp.files && inp.files.length)) fin(null); }, 900), {once:true});
+  inp.click();
+}
+function openCamera(){
+  return new Promise(resolve => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camPickDevice(resolve);
+    let done = false, stream = null, facing = 'environment', shot = null, pvUrl = null;
+    const ov = document.createElement('div'); ov.className = 'camx';
+    ov.innerHTML = `
+      <div class="cam-top">
+        <button class="cam-ic" data-k="close" title="إغلاق"><i class="fas fa-xmark"></i></button>
+        <div class="cam-t"><i class="fas fa-camera"></i> الكاميرا</div>
+        <button class="cam-ic" data-k="grid" title="خطوط الشبكة"><i class="fas fa-border-all"></i></button>
+      </div>
+      <div class="cam-stage">
+        <video id="camV" autoplay playsinline muted></video>
+        <img id="camP" alt="">
+        <div class="cam-grid" id="camG"></div>
+        <div class="cam-msg" id="camM" hidden></div>
+      </div>
+      <div class="cam-bar" id="camBar">
+        <button class="cam-ic" data-k="flip" title="تبديل الكاميرا"><i class="fas fa-camera-rotate"></i></button>
+        <button class="cam-shutter" data-k="shot" title="التقاط صورة"><span></span></button>
+        <button class="cam-ic" data-k="lib" title="من الجهاز"><i class="fas fa-images"></i></button>
+      </div>
+      <div class="cam-bar" id="camDone" hidden>
+        <button class="btn ghost" data-k="retake"><i class="fas fa-rotate-left"></i> صورة تانية</button>
+        <button class="btn primary" data-k="use"><i class="fas fa-check"></i> استخدام الصورة</button>
+      </div>`;
+    document.body.appendChild(ov);
+    const V = ov.querySelector('#camV'), P = ov.querySelector('#camP'), M = ov.querySelector('#camM'),
+          G = ov.querySelector('#camG'), bar = ov.querySelector('#camBar'), bar2 = ov.querySelector('#camDone');
+    const say = t => { M.innerHTML = t || ''; M.hidden = !t; };
+    const stop = () => { try { if (stream) stream.getTracks().forEach(t => t.stop()); } catch(_){} stream = null; };
+    const fin = f => { if (done) return; done = true; stop(); if (pvUrl) { try { URL.revokeObjectURL(pvUrl); } catch(_){} } ov.remove(); resolve(f || null); };
+    const live = () => { V.style.display = 'block'; P.style.display = 'none'; bar.hidden = false; bar2.hidden = true; say(''); };
+    async function start(f){
+      stop(); say('');
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:{ideal:f}, width:{ideal:1920}, height:{ideal:1080} } });
+      } catch(err){
+        const n = (err && err.name) || '';
+        if (n === 'NotAllowedError' || n === 'SecurityError'){
+          say('<b>المتصفح رفض فتح الكاميرا</b><br>لو ظهر لك طلب إذن اضغط «سماح». ولو رفضته قبل كده، افتحها من إعدادات الموقع (أيقونة القفل جنب العنوان) وحدّث الصفحة.<br><button class="btn xs primary" data-k="lib">صورة من كاميرا الجهاز</button>');
+        } else if (n === 'NotFoundError' || n === 'OverconstrainedError'){
+          say('<b>مفيش كاميرا متاحة على الجهاز</b><br><button class="btn xs primary" data-k="lib">صورة من الجهاز</button>');
+        } else if (n === 'NotReadableError' || n === 'TrackStartError'){
+          say('<b>الكاميرا مستخدمة في تطبيق تاني</b><br>اقفل التطبيق الآخر وجرّب تاني.<br><button class="btn xs primary" data-k="retry">إعادة المحاولة</button>');
+        } else {
+          say('<b>تعذر فتح الكاميرا</b><br><button class="btn xs primary" data-k="lib">صورة من كاميرا الجهاز</button>');
+        }
+        bar.hidden = true; return;
+      }
+      V.srcObject = stream; facing = f;
+      V.style.transform = f === 'user' ? 'scaleX(-1)' : '';
+      live();
+      try { await V.play(); } catch(_){}
+    }
+    async function shoot(){
+      if (!stream) return;
+      const W = V.videoWidth || 1280, H = V.videoHeight || 720;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x = c.getContext('2d');
+      if (facing === 'user'){ x.translate(W, 0); x.scale(-1, 1); }
+      try { x.drawImage(V, 0, 0, W, H); } catch(_){ return say('تعذر التقاط الصورة — جرّب تاني'); }
+      const b = await new Promise(r => { try { c.toBlob(r, 'image/jpeg', .92); } catch(_){ r(null); } });
+      if (!b) return say('تعذر التقاط الصورة — جرّب تاني');
+      if (pvUrl) { try { URL.revokeObjectURL(pvUrl); } catch(_){} }
+      pvUrl = URL.createObjectURL(b);
+      shot = new File([b], 'camera-' + Date.now() + '.jpg', { type:'image/jpeg' });
+      P.src = pvUrl; P.style.display = 'block'; V.style.display = 'none';
+      bar.hidden = true; bar2.hidden = false; say('');
+      stop();
+    }
+    ov.addEventListener('click', async e => {
+      const b = e.target.closest('[data-k]'); if (!b) return;
+      const k = b.dataset.k;
+      if (k === 'close') fin(null);
+      else if (k === 'grid') G.classList.toggle('on');
+      else if (k === 'flip') start(facing === 'environment' ? 'user' : 'environment');
+      else if (k === 'retake'){ shot = null; start(facing); }
+      else if (k === 'shot') shoot();
+      else if (k === 'use'){ if (shot) fin(shot); }
+      else if (k === 'lib'){ stop(); camPickDevice(f => fin(f)); }
+      else if (k === 'retry') start(facing);
+    });
+    start(facing);
+  });
+}
 async function openImageEditor(src){
   let im; try { im = await loadImg(src); } catch(_){ toast('تعذر فتح الصورة للتعديل','error'); return null; }
   return new Promise(resolve => {
