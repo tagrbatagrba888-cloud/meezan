@@ -2111,6 +2111,9 @@ html[data-theme="dark"] .c-cal-d.today{box-shadow:inset 0 0 0 2px var(--c-accent
 .c-off{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border-radius:12px;margin-bottom:8px;
   background:rgba(201,169,97,.16);border:1px solid var(--c-accent);color:var(--c-ink);font-size:11.5px;font-weight:700;line-height:1.6}
 .c-off i{color:var(--c-accent);font-size:13px;margin-top:2px}
+.c-due-urg-h{font-size:11.5px;font-weight:900;color:var(--c-danger-ink);margin:2px 2px 6px;display:flex;align-items:center;gap:6px}
+.c-due-urg-h i{font-size:12px}
+.c-due-sep{height:1px;background:var(--c-line);margin:9px 2px}
 html[data-theme="dark"] .c-off{background:rgba(201,169,97,.18);color:var(--c-ink)}
 </style>
 <style id="mz-streak-css">
@@ -5735,8 +5738,26 @@ if ('serviceWorker' in navigator) {
       box.innerHTML = '<div class="c-due-empty">مفيش مطلوب منك دلوقتي 👌<br>أي امتحان أو واجب ينزل هيظهر هنا أول ما ينزل</div>';
       return;
     }
-    let h = all.slice(0, 3).map(mzRow).join('');
-    if (all.length > 3) h += '<button class="c-due-more" id="cDueMore" type="button">و' + AR(all.length - 3) + ' كمان — شوفهم في التقويم</button>';
+    /* المستعجل أولاً: اللي فات موعده أو بينتهي النهاردة — قبل أي حاجة تانية ومفيش سقف يخفيه */
+    const endToday = (() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); })();
+    const urgent = all.filter(i => i.dl && i.at <= endToday);
+    const rest = all.filter(i => !(i.dl && i.at <= endToday));
+    let h = '', shown = 0;
+    if (urgent.length) {
+      const u = urgent.slice(0, 5);
+      h += '<div class="c-due-urg-h"><i class="fas fa-circle-exclamation"></i>مستعجل — فات موعده أو بينتهي النهاردة</div>' + u.map(mzRow).join('');
+      shown += u.length;
+      if (rest.length) {
+        const r = rest.slice(0, 2);
+        h += '<div class="c-due-sep"></div>' + r.map(mzRow).join('');
+        shown += r.length;
+      }
+    } else {
+      const r = rest.slice(0, 3);
+      h += r.map(mzRow).join('');
+      shown += r.length;
+    }
+    if (all.length > shown) h += '<button class="c-due-more" id="cDueMore" type="button">و' + AR(all.length - shown) + ' كمان — شوفهم في التقويم</button>';
     box.innerHTML = h;
     const more = $c('cDueMore');
     if (more) more.addEventListener('click', openCal);
