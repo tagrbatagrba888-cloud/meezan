@@ -309,6 +309,12 @@ function statusBar(p){ const st = p.status||'published';
   if (st==='rejected') return `<div class="st-bar r"><i class="fas fa-ban"></i> مرفوض${p.rejectReason?` — ${esc(p.rejectReason)}`:''}</div>`;
   return ''; }
 
+function blockedModal(){
+  const m = blkMap(), ids = Object.keys(m).filter(k => m[k]);
+  const rows = ids.length ? ids.map(id => `<div data-brow="1" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">${avatar(uAvatar(S.users[id]||{}),uName(id),'av34')}<b style="flex:1;font-size:14px;color:var(--text-main)">${esc(uName(id))}</b><button class="btn xs" data-a="unblock" data-id="${esc(id)}"><i class="fas fa-rotate-left"></i> إلغاء الحظر</button></div>`).join('')
+    : '<p class="dl-p">مفيش حد محظور. لو حظرت حد، مش هتشوف منشوراته ولا تعليقاته.</p>';
+  openModal(`${mh('المحظورين','fa-ban')}<div class="mb">${rows}</div><div class="mf"><button class="btn ghost" data-a="closeModal">إغلاق</button></div>`, {});
+}
 const giftBtn = (p, id) => { const a = authorOf(p); if (p.isAd || a.official || !p.authorId || p.authorId === uid) return '';
   return `<button class="act" data-a="pgift" data-id="${id}" style="color:var(--gold)"><i class="fas fa-gift"></i>هدية</button>`; };
 const giftStat = p => { const n = Number(p.giftsCount) || 0; if (!(n > 0)) return ''; const t = Number(p.giftsTotal) || 0;
@@ -316,7 +322,7 @@ const giftStat = p => { const n = Number(p.giftsCount) || 0; if (!(n > 0)) retur
 function card(p){
   const id = p.id, a = authorOf(p), off = a.official, own = !off && p.authorId === uid, rs = rsum(p), st = p.status||'published', open = S.open.has(id);
   const hasMedia = (p.media||[]).length > 0, bg = (!hasMedia && p.bg && !p.sharedPost && (p.text||'').length < 140) ? p.bg : '', cat = CMAP[p.category], canF = !off && !own, fol = followersOf(a.id);
-  const menu = [['copy','fa-link','نسخ رابط المنشور'], (p.media||[]).some(dlOk) ? ['download','fa-download','تحميل'] : null, own&&!p.isAd ? ['edit','fa-pen','تعديل المنشور'] : null, own&&!p.isAd&&st==='published' ? ['boost','fa-rectangle-ad','ترويج كإعلان ممول'] : null, (!off&&!own&&p.authorId) ? ['pgift','fa-gift','إرسال هدية'] : null, (!off&&!own) ? ['report','fa-flag','إبلاغ عن المنشور'] : null]
+  const menu = [['copy','fa-link','نسخ رابط المنشور'], (p.media||[]).some(dlOk) ? ['download','fa-download','تحميل'] : null, own&&!p.isAd ? ['edit','fa-pen','تعديل المنشور'] : null, own&&!p.isAd&&st==='published' ? ['boost','fa-rectangle-ad','ترويج كإعلان ممول'] : null, (!off&&!own&&p.authorId) ? ['pgift','fa-gift','إرسال هدية'] : null, (!off&&!own&&p.authorId&&!isBlocked(p.authorId)) ? ['block','fa-ban','حظر هذا المستخدم'] : null, (!off&&!own&&p.authorId&&isBlocked(p.authorId)) ? ['unblock','fa-ban','إلغاء حظر هذا المستخدم'] : null, (!off&&!own) ? ['report','fa-flag','إبلاغ عن المنشور'] : null]
     .filter(Boolean).map(([k,ic,t]) => `<button data-a="${k}" data-id="${id}"><i class="fas ${ic}"></i>${t}</button>`).join('') + (own ? `<button class="d" data-a="del" data-id="${id}"><i class="fas fa-trash"></i>حذف المنشور</button>` : '');
   const ad = p.ad||{}, adFollow = p.isAd && ad.goal==='followers' && canF;
   return `<article class="post ${off?'official':''} ${p.isAd?'ad':''}" data-post="${id}">
@@ -353,7 +359,7 @@ const pgRows = p => { const real = (S.cgifts[p.id]||[]).filter(x => !x.cid), tmp
 const giftRow = x => { const a = authorOf({authorId:x.from}), to = authorOf({authorId:x.to});
   return `<div class="cm" data-d="0">${avatarLink(a,'av34')}<div class="cm-body"><div class="cm-bub" style="background:linear-gradient(135deg,rgba(201,169,97,.28),rgba(201,169,97,.08));border:1px solid var(--gold)"><div class="cm-name">${nameLink(a)}${badge(a)}</div><div class="cm-text"><span class="cgi">${giftIco({img:x.giftImg,icon:x.giftIcon})}<b>×${ar(x.qty||1)}</b></span> أرسل <b>${esc(x.giftName||'هدية')}</b> هدية إلى <b>${esc(to.name)}</b></div></div><div class="cm-acts"><span>${ago(x.createdAt)}</span></div></div></div>`; };
 function commentsBlock(p){ const list = S.comments[p.id], gr = pgRows(p);
-  const shown = (list||[]).filter(c => !c.hidden || c.authorId === uid);
+  const shown = (list||[]).filter(c => (!c.hidden || c.authorId === uid) && !isBlocked(c.authorId));
   return `<div class="cm-wrap">${list===undefined?'<div class="cm-loading"><i class="fas fa-spinner fa-spin"></i> جارٍ تحميل التعليقات…</div>':(shown.length||gr.length)?`<div class="cm-list" data-n="${shown.length+gr.length}">`+threadOrder(shown).map(({c,d}) => commentHtml(p,c,d)).join('')+gr.map(giftRow).join('')+'</div>':'<div class="cm-empty">لا توجد تعليقات بعد</div>'}${commentBox(p)}</div>`; }
 function threadOrder(list){ const byId = new Map(list.map(c => [c.id,c])), kids = new Map(), roots = [];
   list.forEach(c => { if (c.parentId && byId.has(c.parentId)){ if (!kids.has(c.parentId)) kids.set(c.parentId,[]); kids.get(c.parentId).push(c); } else roots.push(c); });
@@ -676,7 +682,12 @@ const H = {
   more:() => { S.limit += 20; loadOlderFeed(); draw(); },
   myAds:myAdsModal,
   refreshFeed:() => { S.order = null; scrollTo({top:0, behavior:'smooth'}); draw(); },
-  home: () => { location.href = 'index.html'; }, newPost:t => openComposer({pick:t.dataset.t||null}), verifyReq:verifyModal,
+  home: () => { location.href = 'index.html'; }, newPost:t => openComposer({pick:t.dataset.t||null}), verifyReq:verifyModal, blocked:blockedModal,
+  block: async t => { const p = P(t.dataset.id); if (!p) return; const a = authorOf(p); if (!a.id) return;
+    const yes = await dialog({title:`حظر ${a.name}`, body:`مش هتشوف منشورات ${esc(a.name)} ولا تعليقاته. تقدر ترجع عن الحظر في أي وقت من قائمة «المحظورين».`, confirm:'حظر', danger:true});
+    if (!yes) return;
+    try { await setBlock(a.id, true); toast(`تم حظر ${a.name} — مش هتشوف منشوراته تاني`); } catch(e){ toast('تعذر الحظر','error'); } },
+  unblock: async t => { const id = t.dataset.id; try { await setBlock(id, false); toast(`تم إلغاء حظر ${uName(id)} — هتشوف منشوراته تاني`); const row = t.closest('[data-brow]'); if (row) row.remove(); } catch(e){ toast('تعذر إلغاء الحظر','error'); } },
   copy:async t => { await navigator.clipboard.writeText(postUrl(t.dataset.id)).catch(() => {}); toast('تم نسخ رابط المنشور'); },
   edit:t => { const p = P(t.dataset.id); if (p) editPost(p); }, boost:t => { const p = P(t.dataset.id); if (p) boost(p); }, report:t => { const p = P(t.dataset.id); if (p) reportModal(p); },
   del:async t => { const p = P(t.dataset.id); if (!p || !(await dialog({title:'حذف المنشور', body:'سيتم حذف المنشور مع جميع تعليقاته نهائياً ولا يمكن التراجع.', confirm:'حذف نهائي', danger:true}))) return;
@@ -750,7 +761,16 @@ async function loadCache(){ if (S.one) return; const raw = await IDB.get('kv','f
     
     S.posts = [...new Map([...S.feed, ...S.adP, ...S.myAdP].map(p => [p.id,p])).values()].filter(ok); S.loaded.posts = true; $('bal').textContent = ar(c.wal||0); updAdCnt(); paint();
   } catch(e){} }
-const ok = p => (p.status||'published') === 'published' || p.authorId === uid;
+/* ============ 🚫 الحظر: على العميل بس — القائمة جاية مع user_social، مفيش أي قراءة زيادة ============ */
+const blkMap = () => (S.soc[uid] && S.soc[uid].blocked) || {};
+const isBlocked = id => !!(id && blkMap()[id]);
+async function setBlock(target, on){
+  if (!target || target === uid || target === ADMIN) return;
+  await setDoc(doc(db,'user_social',uid), { blocked: { [target]: on ? true : deleteField() } }, { merge:true });
+  S.soc[uid] = S.soc[uid] || {}; S.soc[uid].blocked = S.soc[uid].blocked || {};
+  if (on) S.soc[uid].blocked[target] = true; else delete S.soc[uid].blocked[target];
+  rebuild(); }
+const ok = p => ((p.status||'published') === 'published' || p.authorId === uid) && !isBlocked(p.authorId);
 function safeStories(){ try { return storiesBar(); } catch (e) { return ''; } }
 loadCache();
 const FEED_PAGE = 25;
