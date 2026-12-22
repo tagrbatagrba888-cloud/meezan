@@ -2114,6 +2114,8 @@ html[data-theme="dark"] .c-cal-d.today{box-shadow:inset 0 0 0 2px var(--c-accent
 .c-due-urg-h{font-size:11.5px;font-weight:900;color:var(--c-danger-ink);margin:2px 2px 6px;display:flex;align-items:center;gap:6px}
 .c-due-urg-h i{font-size:12px}
 .c-due-sep{height:1px;background:var(--c-line);margin:9px 2px}
+.c-due-new-h{font-size:11.5px;font-weight:900;color:var(--c-gi-ink);background:var(--c-gi);border-radius:10px;padding:7px 10px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.c-di-new{display:inline-block;flex:none;align-self:flex-start;margin:3px 0 0 0;font-size:9.5px;font-weight:900;color:var(--c-onaccent);background:var(--c-accent);border-radius:6px;padding:1px 7px;line-height:1.5;width:auto}
 html[data-theme="dark"] .c-off{background:rgba(201,169,97,.18);color:var(--c-ink)}
 </style>
 <style id="mz-streak-css">
@@ -5566,11 +5568,11 @@ if ('serviceWorker' in navigator) {
       const s = item.startAt ? Date.parse(item.startAt) : NaN;
       if (!isNaN(d)) {
         if (d < now - 3 * MZ_DAY) return;                    /* فات من أكتر من 3 أيام */
-        out.push({ k: k, id: id, name: name, at: d, dl: true, href: href });
+        out.push({ k: k, id: id, name: name, at: d, dl: true, href: href, cr: (item.createdAt ? Date.parse(item.createdAt) : NaN) });
       } else if (!isNaN(s)) {
-        out.push({ k: k, id: id, name: name, at: s, dl: false, href: href });
+        out.push({ k: k, id: id, name: name, at: s, dl: false, href: href, cr: (item.createdAt ? Date.parse(item.createdAt) : NaN) });
       } else {
-        out.push({ k: k, id: id, name: name, at: MAXT, dl: false, href: href });
+        out.push({ k: k, id: id, name: name, at: MAXT, dl: false, href: href, cr: (item.createdAt ? Date.parse(item.createdAt) : NaN) });
       }
     };
 
@@ -5639,7 +5641,7 @@ if ('serviceWorker' in navigator) {
 
   function mzRow(it) {
     const icon = '<span class="c-di-ic"><i class="fas ' + (it.k === 'x' ? 'fa-calendar-check' : 'fa-clipboard-list') + '"></i></span>';
-    const name = '<span class="c-di-n">' + esc(it.name) + '</span>';
+    const name = '<span class="c-di-n">' + esc(it.name) + '</span>' + (it.isNew ? '<span class="c-di-new">جديد</span>' : '');
     const kind = it.k === 'x' ? 'امتحان' : 'واجب';
     let sub, tag, cls = 'c-di ' + it.k;
     if (!it.dl) {
@@ -5698,6 +5700,57 @@ if ('serviceWorker' in navigator) {
       return d;
     } catch (e) { return null; }
   }
+  /* ===== الجديد من آخر زيارة ===== */
+  const MZ_SEEN_PREFIX = 'mz_seen_v1_';
+  function mzSeenKey() { const u = mzUid(); return u ? MZ_SEEN_PREFIX + u : ''; }
+  function mzSeenGet() {
+    const k = mzSeenKey();
+    if (!k) return 0;
+    try { return Number(localStorage.getItem(k) || 0) || 0; } catch (e) { return 0; }
+  }
+  function mzSeenSet(ms) {
+    const k = mzSeenKey();
+    if (!k) return;
+    try { localStorage.setItem(k, String(ms)); } catch (e) {}
+  }
+  /* العلامة بتتشال لما الطالب يبص على القائمة فعلاً — مش بمجرد فتح الصفحة */
+  function mzSeenArm(freshN) {
+    if (mzSeenGet() === 0) { mzSeenSet(Date.now()); return; }   /* أول زيارة: نبدأ العدّ من دلوقتي، ومفيش علامات */
+    if (!freshN) return;                                        /* مفيش جديد: نسيب العلامة القديمة زي ما هي */
+    const box = $c('cDueList');
+    if (!box) return;
+    let done = false;
+    const mark = () => {
+      if (done) return;
+      done = true;
+      mzSeenSet(Date.now());
+      const nh = box.querySelector('.c-due-new-h');
+      if (nh && nh.parentNode) nh.parentNode.removeChild(nh);
+      box.querySelectorAll('.c-di-new').forEach(t => { if (t.parentNode) t.parentNode.removeChild(t); });
+    };
+    box.addEventListener('click', mark, { once: true });
+    if (typeof IntersectionObserver === 'function') {
+      const io = new IntersectionObserver((es) => {
+        es.forEach(e => {
+          if (e.isIntersecting && e.intersectionRatio >= 0.6) { setTimeout(mark, 3000); io.disconnect(); }
+        });
+      }, { threshold: [0.6] });
+      io.observe(box);
+    }
+  }
+
+  function mzSeenPrune() {
+    const keep = mzSeenKey();
+    try {
+      const drop = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf(MZ_SEEN_PREFIX) === 0 && k !== keep) drop.push(k);
+      }
+      drop.forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
+  }
+
   function mzAgo(ms) {
     const m = Math.floor((Date.now() - ms) / 60000);
     if (m < 1) return 'دلوقتي';
@@ -5738,11 +5791,19 @@ if ('serviceWorker' in navigator) {
       box.innerHTML = '<div class="c-due-empty">مفيش مطلوب منك دلوقتي 👌<br>أي امتحان أو واجب ينزل هيظهر هنا أول ما ينزل</div>';
       return;
     }
+    /* الجديد من آخر زيارة — علامة محلية بحتة، مفيش أي كتابة على السيرفر */
+    const seenAt = mzSeenGet();
+    let freshN = 0;
+    if (seenAt > 0) {
+      all.forEach(i => { if (isFinite(i.cr) && i.cr > seenAt) { i.isNew = true; freshN++; } });
+    }
+
     /* المستعجل أولاً: اللي فات موعده أو بينتهي النهاردة — قبل أي حاجة تانية ومفيش سقف يخفيه */
     const endToday = (() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); })();
     const urgent = all.filter(i => i.dl && i.at <= endToday);
     const rest = all.filter(i => !(i.dl && i.at <= endToday));
     let h = '', shown = 0;
+    if (freshN > 0) h += '<div class="c-due-new-h"><i class="fas fa-wand-magic-sparkles"></i>' + (freshN === 1 ? 'حاجة جديدة' : mzSpan(freshN, 'حاجة', 'حاجتين', 'حاجات', 'حاجة')) + ' من آخر زيارة</div>';
     if (urgent.length) {
       const u = urgent.slice(0, 5);
       h += '<div class="c-due-urg-h"><i class="fas fa-circle-exclamation"></i>مستعجل — فات موعده أو بينتهي النهاردة</div>' + u.map(mzRow).join('');
@@ -5759,6 +5820,7 @@ if ('serviceWorker' in navigator) {
     }
     if (all.length > shown) h += '<button class="c-due-more" id="cDueMore" type="button">و' + AR(all.length - shown) + ' كمان — شوفهم في التقويم</button>';
     box.innerHTML = h;
+    mzSeenArm(freshN);
     const more = $c('cDueMore');
     if (more) more.addEventListener('click', openCal);
   }
@@ -5814,6 +5876,7 @@ if ('serviceWorker' in navigator) {
   /* أول ما الصفحة تفتح: امسح أي نسخة محفوظة لطالب تاني، وجرّب ترسم تاني لو النت رجع */
   if (!window.__mzBootAt) window.__mzBootAt = Date.now();
   mzOffPrune();
+  mzSeenPrune();
   window.addEventListener('offline', () => { try { paintDue(); } catch (e) {} });
   window.addEventListener('online', () => { try { paintDue(); } catch (e) {} });
   setTimeout(() => { try { if (S.exams === null && S.hw === null) paintDue(); } catch (e) {} }, 6500);
