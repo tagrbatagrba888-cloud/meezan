@@ -2271,7 +2271,7 @@ html[data-theme="dark"]{
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { 
-  getFirestore, doc, onSnapshot, setDoc, getDoc, serverTimestamp, updateDoc, deleteField, collection, query, where
+  getFirestore, doc, onSnapshot, setDoc, getDoc, getDocs, serverTimestamp, updateDoc, deleteField, collection, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { mirrorUserPublic } from "./user_public.js";
 
@@ -3007,7 +3007,7 @@ function renderNextExam() {
       <span><i class="fas fa-clock"></i> ${isActive ? 'مفتوح دلوقتي' : exDateTime(e.startAt)}</span>
       ${dur ? `<span><i class="fas fa-hourglass-half"></i> ${dur}</span>` : ''}
     </div>
-    <button class="ex-next-btn" data-next-open="${e.id}">${isActive ? 'ابدأ الامتحان' : 'افتح الامتحان'}</button>
+    <button class="ex-next-btn" data-next-open="${e.id}"${(!mzSubsReady && mzSubsState === 'loading') ? ' disabled' : ''}>${(!mzSubsReady && mzSubsState === 'loading') ? 'بيتحمّل...' : (isActive ? 'ابدأ الامتحان' : 'افتح الامتحان')}</button>
   `;
   const btn = box.querySelector('[data-next-open]');
   if (btn) btn.addEventListener('click', () => {
@@ -3376,6 +3376,23 @@ function startOpenAccessCountdowns() {
 // 🎯 Start Exam
 // ============================================================
 async function handleStartExam(exam) {
+  /* فرع الفشل: مش بنفتح محاولة جديدة وإحنا مش عارفين تسليماته —
+     بس «لسه بيحمّل» مش «فشل»، والفرق بينهم هو اللي بيخلي الطالب ياخد قرار صح. */
+  if (!mzSubsReady && !(mySubs && mySubs[exam.id])) {
+    if (mzSubsState === 'loading') {
+      return showToast('لسه بنحمّل بيانات تسليماتك، ثانية واحدة وجرّب تاني', 'info');
+    }
+    /* ضغطة واحدة بتحاول تصلّح — بس ما نسيبهاش معلّقة: فايربيز بيعيد المحاولة لوحده
+       وممكن تاخد ثواني طويلة، والطالب واقف مستني. بعد ٤ ثواني بنرد عليه. */
+    const ok = await Promise.race([
+      mzRetrySubs(),
+      new Promise((r) => setTimeout(() => r(false), 4000))
+    ]);
+    if (!ok && !(mySubs && mySubs[exam.id])) {
+      return showToast('مش قادرين نحمّل بيانات تسليماتك دلوقتي. مفتحتش أي محاولة ومفيش حاجة اتضاعت — المحاولة هتفتح لوحدها أول ما البيانات توصل. جرّب تاني بعد شوية.', 'error');
+    }
+  }
+
   const status = getExamStatus(exam);
 
   if (status === 'blocked') {
@@ -4227,6 +4244,20 @@ async function autoSubmit(reason) {
 // محاولة انتهى وقتها والطالب مش موجود: تتسلم بإجاباتها المحفوظة بدل ما تفضل معلقة
 let mzSweepDone = false;
 let mzSubsReady = false;
+/* حالة قراءة تسليمات الطالب: loading / ready / failed.
+   «لسه بيحمّل» مش «فشل»: زرار البدء بيعرف يفرّق بينهم. */
+let mzSubsState = 'loading';
+setTimeout(function () {
+  try {
+    if (mzSubsState !== 'loading') return;
+    mzSubsState = 'failed';
+    /* الزرار ما يفضلش مقفول للأبد: نرجّعه يتفعّل مباشرة، والضغطة بعدها بتعيد المحاولة */
+    var b = document.querySelector('.ex-next-btn[data-next-open]');
+    if (b) { b.disabled = false; b.textContent = 'ابدأ الامتحان'; }
+    try { renderNextExam(); } catch (e) {}
+    try { scheduleRender(true); } catch (e) {}
+  } catch (e) {}
+}, 8000);
 async function mzSweepExpiredAttempts() {
   if (mzSweepDone) return;
   if (!mzSubsReady) { setTimeout(() => { mzSweepExpiredAttempts(); }, 4000); return; } // ما نسلمش قبل ما نعرف تسليمات الطالب
@@ -4640,6 +4671,8 @@ document.querySelectorAll('[data-filter]').forEach(btn => {
 // ============================================================
 function startExamsListener() {
   onSnapshot(doc(db, 'exams', 'all'), (snap) => {
+    /* فرع الفشل: لقطة فاضية من الكاش المحلي مش إجابة — ما نمسحش بيها المحفوظ */
+    if (snap.metadata && snap.metadata.fromCache && !snap.exists()) return;
     __examsFromServer = true;
     if (snap.exists()) {
       allExams = snap.data().items || [];
@@ -4668,16 +4701,37 @@ function startSubsListener() {
   })();
   // ثم نتابع مستندات هذا الطالب فقط، بدل قراءة مصفوفة كل الطلبة مع كل تسليم
   onSnapshot(query(collection(db, 'exam_subs'), where('userId', '==', userId)), (qs) => {
+    /* نفس القاعدة: لقطة فاضية من الكاش مش «الطالب ماسلّمش» */
+    if (qs.metadata && qs.metadata.fromCache && qs.empty) return;
     mzSubsReady = true;
+    mzSubsState = 'ready';
     liveSubs = {};
     qs.forEach((d) => { const sub = d.data(); if (sub && sub.examId) liveSubs[sub.examId] = sub; });
     mySubs = { ...legacySubs, ...liveSubs };
     saveCache(CACHE_KEYS.examSubs, mySubs);
     markFirstSnapshot();
     scheduleRender();
-  }, (err) => console.log('subs error:', err.message));
+  }, (err) => { mzSubsState = 'failed'; try { renderNextExam(); } catch (e) {} try { scheduleRender(true); } catch (e) {} console.log('subs error:', err.message); });
 }
 let legacySubs = {}, liveSubs = {};
+
+/* محاولة قراءة واحدة عند الطلب: ضغطة واحدة تصلّح بدل ما نقول للطالب حدّث الصفحة */
+async function mzRetrySubs() {
+  try {
+    const qs = await getDocs(query(collection(db, 'exam_subs'), where('userId', '==', userId)));
+    liveSubs = {};
+    qs.forEach((d) => { const sub = d.data(); if (sub && sub.examId) liveSubs[sub.examId] = sub; });
+    mySubs = { ...legacySubs, ...liveSubs };
+    mzSubsReady = true;
+    mzSubsState = 'ready';
+    saveCache(CACHE_KEYS.examSubs, mySubs);
+    scheduleRender();
+    return true;
+  } catch (e) {
+    mzSubsState = 'failed';
+    return false;
+  }
+}
 
 function startUserAccessListener() {
   if (!userId) return;
@@ -4686,6 +4740,9 @@ function startUserAccessListener() {
 
   userAccessUnsub = onSnapshot(doc(db, 'user_access', userId), (snap) => {
     const previousAccess = myUserAccess;
+
+    /* فشل/كاش فاضي مش «مفيش صلاحية» */
+    if (snap.metadata && snap.metadata.fromCache && !snap.exists()) return;
 
     if (snap.exists()) {
       myUserAccess = snap.data();
@@ -4736,6 +4793,7 @@ function startUserGradeListener() {
   }
 
   onSnapshot(doc(db, 'users', 'all'), (snap) => {
+    if (snap.metadata && snap.metadata.fromCache && !snap.exists()) return;
     if (!snap.exists()) return;
     const items = snap.data().items || [];
     const user = items.find(u => u.id === userId);
@@ -4764,6 +4822,7 @@ function startUserGradeListener() {
 
 function startHiddenResultsListener() {
   onSnapshot(doc(db, 'settings', 'hidden_results'), (snap) => {
+    if (snap.metadata && snap.metadata.fromCache && !snap.exists()) return;
     if (!snap.exists()) return;
     const data = snap.data();
 
