@@ -810,6 +810,7 @@
   .rs-rev-row.right { background: rgba(30, 122, 90, .10); }
   .rs-rev-next { width: 100%; margin-top: 6px; padding: 9px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg-input); color: var(--text-main); font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
   .rs-rev-next:hover { border-color: #C9A961; }
+  .rs-rev-hint { font-size: 11.5px; font-weight: 700; color: var(--text-sub); margin-bottom: 8px; }
 
   .item-actions {
     display: grid;
@@ -2904,12 +2905,22 @@ function renderReview() {
     <div class="rs-rev-h"><i class="fas fa-rotate-left"></i> مراجعة أخطائي</div>
     <div class="rs-rev-src">${escapeHtml(pick.itemName)} · ${pick.type === 'homework' ? 'واجب' : 'امتحان'} · فيه ${pool.length} سؤال محتاج مراجعة</div>
     <div class="rs-rev-q">${escapeHtml(pick.qText || 'سؤال')}</div>
-    <div class="rs-rev-row mine"><span class="lb">إجابتك</span><span class="val">${pick.mine ? escapeHtml(pick.mine) : 'سبتها فاضية'}</span></div>
-    <div class="rs-rev-row right"><span class="lb">الصح</span><span class="val">${pick.right ? escapeHtml(pick.right) : '—'}</span></div>
-    <button class="rs-rev-next" type="button" id="rsRevNext"><i class="fas fa-arrow-rotate-right"></i> سؤال تاني</button>
+    <div class="rs-rev-hint" id="rsRevHint">جرّب تفتكر الإجابة الأول — بعدين شوفها.</div>
+    <div id="rsRevAns" hidden>
+      <div class="rs-rev-row mine"><span class="lb">إجابتك</span><span class="val">${pick.mine ? escapeHtml(pick.mine) : 'سبتها فاضية'}</span></div>
+      <div class="rs-rev-row right"><span class="lb">الصح</span><span class="val">${pick.right ? escapeHtml(pick.right) : '—'}</span></div>
+    </div>
+    <button class="rs-rev-next" type="button" id="rsRevShow"><i class="fas fa-eye"></i> ورّيني الإجابة</button>
+    <button class="rs-rev-next" type="button" id="rsRevNext" hidden><i class="fas fa-arrow-rotate-right"></i> سؤال تاني</button>
   `;
-  const btn = $('rsRevNext');
-  if (btn) btn.addEventListener('click', renderReview);
+  const show = $('rsRevShow'), next = $('rsRevNext'), ans = $('rsRevAns'), hint = $('rsRevHint');
+  if (show) show.addEventListener('click', () => {
+    if (ans) ans.hidden = false;
+    if (hint) hint.hidden = true;
+    show.hidden = true;
+    if (next) next.hidden = false;
+  });
+  if (next) next.addEventListener('click', renderReview);
 }
 
 // ============================================================
@@ -4862,4 +4873,5 @@ document.addEventListener('touchstart',onEv,{passive:true,capture:true});documen
 </script>
 </body>
 </html>
+
 
