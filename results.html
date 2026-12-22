@@ -797,6 +797,19 @@
   .rs-subj-v { font-size: 11.5px; font-weight: 900; color: var(--text-sub); direction: ltr; unicode-bidi: isolate; }
   .rs-subj-bar { height: 6px; border-radius: 99px; background: var(--c-line, var(--border)); overflow: hidden; }
   .rs-subj-bar span { display: block; height: 100%; border-radius: 99px; background: #C9A961; }
+  .rs-rev { background: var(--bg-card); border: 2px solid var(--border); border-radius: 16px; padding: 12px 14px; margin-bottom: 14px; }
+  .rs-rev[hidden] { display: none; }
+  .rs-rev-h { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 900; color: var(--text-main); }
+  .rs-rev-h i { color: #C9A961; }
+  .rs-rev-src { font-size: 11px; font-weight: 700; color: var(--text-sub); margin: 4px 0 10px; }
+  .rs-rev-q { font-size: 13.5px; font-weight: 800; line-height: 1.7; color: var(--text-main); margin-bottom: 10px; }
+  .rs-rev-row { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; font-weight: 700; line-height: 1.6; padding: 8px 10px; border-radius: 10px; margin-bottom: 6px; }
+  .rs-rev-row .lb { flex: none; font-size: 10.5px; font-weight: 900; color: var(--text-sub); }
+  .rs-rev-row .val { color: var(--text-main); font-weight: 800; }
+  .rs-rev-row.mine { background: rgba(192, 57, 43, .08); }
+  .rs-rev-row.right { background: rgba(30, 122, 90, .10); }
+  .rs-rev-next { width: 100%; margin-top: 6px; padding: 9px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg-input); color: var(--text-main); font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+  .rs-rev-next:hover { border-color: #C9A961; }
 
   .item-actions {
     display: grid;
@@ -1959,6 +1972,7 @@ html[data-theme="dark"]{
   <div class="rs-sum" id="rsSummary" hidden></div>
   <div class="rs-pend" id="rsPending"></div>
   <div class="rs-subj" id="rsSubjects" hidden></div>
+  <div class="rs-rev" id="rsReview" hidden></div>
 
   <div class="stats-grid">
     <div class="stat-card">
@@ -2821,6 +2835,81 @@ function renderResultsSummary() {
   });
 
   renderSubjectBars();
+  renderReview();
+}
+
+// ============================================================
+// 🔁 مراجعة أخطائي — أسئلة غلطت فيها، من بيانات الصفحة نفسها
+// ============================================================
+function rsWrongPool() {
+  const out = [];
+  const add = (type, item, sub) => {
+    const corr = sub.correction || {};
+    const ans = sub.answers || {};
+    (item.questions || []).forEach(q => {
+      if (corr[q.id] !== 'wrong') return;
+      const a = ans[q.id] || {};
+      let mine = '', right = '';
+      if (q.type === 'mcq') {
+        const sel = a.selectedIndices || [];
+        mine = sel.map(i => (q.options && q.options[i] ? q.options[i].text : '')).filter(Boolean).join(' • ');
+        right = (q.options || []).filter(o => o && o.correct).map(o => o.text || '').filter(Boolean).join(' • ');
+      } else {
+        mine = a.text || '';
+        right = q.correctEssayAnswer || '';
+      }
+      out.push({
+        key: type + ':' + item.id + ':' + q.id,
+        type: type,
+        itemName: item.name || '',
+        qText: q.text || q.question || '',
+        mine: mine,
+        right: right
+      });
+    });
+  };
+  Object.values(myHWSubs).forEach(s => {
+    if (!s.submitted || !s.corrected) return;
+    const it = myHomeworksAll.find(x => String(x.id) === String(s.homeworkId));
+    if (it) add('homework', it, s);
+  });
+  Object.values(myExamSubs).forEach(s => {
+    if (!s.submitted || !s.corrected) return;
+    const it = myExamsAll.find(x => String(x.id) === String(s.examId));
+    if (it) add('exam', it, s);
+  });
+  return out;
+}
+
+function rsReviewPick(pool) {
+  let last = '', idx = 0;
+  try { last = localStorage.getItem('mz_review_last') || ''; idx = parseInt(localStorage.getItem('mz_review_i') || '0', 10) || 0; } catch (e) {}
+  let pick = pool[idx % pool.length];
+  if (pool.length > 1 && pick.key === last) {
+    idx++;
+    pick = pool[idx % pool.length];
+  }
+  try { localStorage.setItem('mz_review_last', pick.key); localStorage.setItem('mz_review_i', String(idx + 1)); } catch (e) {}
+  return pick;
+}
+
+function renderReview() {
+  const el = $('rsReview');
+  if (!el) return;
+  const pool = userDataLoaded ? rsWrongPool() : [];
+  if (!pool.length) { el.hidden = true; el.innerHTML = ''; return; }
+  const pick = rsReviewPick(pool);
+  el.hidden = false;
+  el.innerHTML = `
+    <div class="rs-rev-h"><i class="fas fa-rotate-left"></i> مراجعة أخطائي</div>
+    <div class="rs-rev-src">${escapeHtml(pick.itemName)} · ${pick.type === 'homework' ? 'واجب' : 'امتحان'} · فيه ${pool.length} سؤال محتاج مراجعة</div>
+    <div class="rs-rev-q">${escapeHtml(pick.qText || 'سؤال')}</div>
+    <div class="rs-rev-row mine"><span class="lb">إجابتك</span><span class="val">${pick.mine ? escapeHtml(pick.mine) : 'سبتها فاضية'}</span></div>
+    <div class="rs-rev-row right"><span class="lb">الصح</span><span class="val">${pick.right ? escapeHtml(pick.right) : '—'}</span></div>
+    <button class="rs-rev-next" type="button" id="rsRevNext"><i class="fas fa-arrow-rotate-right"></i> سؤال تاني</button>
+  `;
+  const btn = $('rsRevNext');
+  if (btn) btn.addEventListener('click', renderReview);
 }
 
 // ============================================================
