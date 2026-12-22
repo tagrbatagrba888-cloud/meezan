@@ -419,7 +419,12 @@ function startLinksListener() {
   onSnapshot(doc(db, 'parent_links', myUid), (snap) => {
     childrenLinks = (snap.exists() && snap.data().children) || {};
     renderChildren();
-  }, (e) => console.log('links:', e.message));
+  }, (e) => {
+    console.log('links:', e.message);
+    /* قراءة فاشلة مش معناها إن مفيش أبناء مربوطين */
+    const list = $('childrenList');
+    if (list) list.innerHTML = '<div class="empty"><i class="fas fa-triangle-exclamation"></i>تعذّر تحميل قائمة الأبناء.<div style="margin-top:6px;font-size:13px">مش معناها إن مفيش أبناء مربوطين — دي قراءة فشلت.</div><div style="margin-top:10px"><button class="btn btn-sm" onclick="location.reload()">تحديث الصفحة</button></div></div>';
+  });
 }
 
 function renderChildren() {
@@ -444,13 +449,15 @@ function renderChildren() {
     let tries = 0;
     const attach = () => {
       resultUnsubs[sid] = onSnapshot(doc(db, 'student_results', sid), (snap) => {
+        /* لقطة فاضية من الكاش مش دليل إن مفيش نتائج */
+        if (!snap.exists() && snap.metadata && snap.metadata.fromCache) return;
         tries = 0;
         const items = snap.exists() ? (snap.data().items || []) : [];
         renderChildResults(sid, items);
       }, (e) => {
         console.log('results:', e.message);
         if (tries < 3 && childrenLinks[sid]) { tries++; setTimeout(attach, 2000 * tries); }
-        else renderChildResults(sid, []);
+        else renderChildResultsFailed(sid);
       });
     };
     attach();
@@ -479,6 +486,12 @@ function childCard(sid, info) {
   return el;
 }
 
+function renderChildResultsFailed(sid) {
+  const box = $('res-' + CSS.escape(sid));
+  if (!box) return;
+  box.innerHTML = '<div class="hint" style="text-align:center;padding:8px;">تعذّر تحميل نتائج الابن دلوقتي.<div style="margin-top:6px">مش معناها إن مفيش نتائج — القراءة هي اللي فشلت. <button class="btn btn-sm" onclick="location.reload()">تحديث</button></div></div>';
+}
+
 function renderChildResults(sid, items) {
   const box = $('res-' + CSS.escape(sid));
   if (!box) return;
@@ -488,8 +501,11 @@ function renderChildResults(sid, items) {
   }
   box.innerHTML = '';
   items.slice(0, 10).forEach(r => {
-    const pct = r.totalScore > 0 ? Math.round((r.score / r.totalScore) * 100) : 0;
-    const color = pct >= 90 ? 'var(--success)' : pct >= 75 ? '#2e7d32' : pct >= 50 ? 'var(--warning)' : 'var(--error)';
+    /* درجة ناقصة أو صفر في المقام مش صفر في المية — الأب بيبني قراره على الرقم ده */
+    const total = Number(r.totalScore), score = Number(r.score);
+    const hasTotal = Number.isFinite(total) && total > 0;
+    const pct = hasTotal && Number.isFinite(score) ? Math.max(0, Math.min(100, Math.round(score / total * 100))) : null;
+    const color = pct === null ? 'var(--text-sub)' : pct >= 90 ? 'var(--success)' : pct >= 75 ? '#2e7d32' : pct >= 50 ? 'var(--warning)' : 'var(--error)';
     const icon = r.kind === 'exam' ? 'fa-file-pen' : 'fa-book';
     const kindAr = r.kind === 'exam' ? 'امتحان' : 'واجب';
     const date = r.correctedAt ? new Date(r.correctedAt).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' }) : '';
@@ -499,10 +515,10 @@ function renderChildResults(sid, items) {
       <div class="result-top">
         <i class="fas ${icon}"></i>
         <span>${kindAr}: ${esc(r.itemName || '')}</span>
-        <span class="result-score" style="color:${color}">${r.score}/${r.totalScore}</span>
+        <span class="result-score" style="color:${color}">${hasTotal && Number.isFinite(score) ? esc(score) + '/' + esc(total) : 'الدرجة مش مسجلة'}</span>
       </div>
-      <div class="result-date">${date} · ${pct}%</div>
-      <div class="pbar"><div style="width:${pct}%;background:${color}"></div></div>`;
+      <div class="result-date">${date}${pct === null ? ' · النسبة مش محسوبة' : ' · ' + pct + '%'}</div>
+      <div class="pbar"><div style="width:${pct === null ? 0 : pct}%;background:${color}"></div></div>`;
     box.appendChild(row);
   });
 }
