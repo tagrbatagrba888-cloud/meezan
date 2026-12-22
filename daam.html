@@ -3173,11 +3173,11 @@ async function saveMessage(message) {
 async function sendMessage(text = '', mediaUrl = '', mediaType = '') {
   if (isClosed) {
     showToast('المحادثة مغلقة', 'warning');
-    return;
+    return false;
   }
 
   const msgText = cleanInput(text);
-  if (!msgText && !mediaUrl) return;
+  if (!msgText && !mediaUrl) return false;
 
   try {
     const savedMsg = await saveMessage({
@@ -3193,9 +3193,11 @@ async function sendMessage(text = '', mediaUrl = '', mediaType = '') {
       if ((isTransferredToSupport || claimedBy) && detectCommand(msgText) === 'cancel') cancelTransfer();
       else if (isBotAvailable()) { lastProcessedUserMsgId = savedMsg.id; respondWithBot(msgText, savedMsg.id); }
     }
+    return true;
   } catch (e) {
     console.error(e);
-    showToast('تعذّر الإرسال', 'error');
+    showToast('تعذّر الإرسال — النص لسه في الخانة، جرّب تاني', 'error');
+    return false;
   }
 }
 
@@ -4146,16 +4148,26 @@ function updateTransferButton() {
 // ============================================================
 // 📤 زر الإرسال
 // ============================================================
-$('sendBtn').addEventListener('click', () => {
+let __chatSending = false;
+$('sendBtn').addEventListener('click', async () => {
   const input = $('chatInput');
   const text = input.value;
   if (!text.trim()) return;
+  // ضغطة تانية والرسالة لسه بتبعت: ما تتبعتش مرتين
+  if (__chatSending) return;
+  __chatSending = true;
 
   try { if (pushSupported() && Notification.permission === 'default' && !sessionStorage.getItem('meezan_push_asked')) { sessionStorage.setItem('meezan_push_asked', '1'); enablePush(); } } catch (e) {}
-  sendMessage(text);
-  input.value = '';
-  input.style.height = 'auto';
-  syncSendMic();
+  try {
+    const ok = await sendMessage(text);
+    // الخانة تتفضى بعد ما الحفظ ينجح، وبس لو ماكتبش حاجة جديدة في الوقت ده
+    if (ok === true && input.value.trim() === text.trim()) { input.value = ''; input.style.height = 'auto'; }
+    // من غير نت الرسالة بتتحفظ وتتبعت لوحدها بعدين — نقولها بدل ما يسيبها ساعة صامتة
+    if (ok === true && typeof navigator !== 'undefined' && navigator.onLine === false) showToast('مفيش نت — الرسالة محفوظة وهتتبعت أول ما النت يرجع', 'warning');
+  } finally {
+    __chatSending = false;
+    syncSendMic();
+  }
 });
 
 $('chatInput').addEventListener('keydown', (e) => {
