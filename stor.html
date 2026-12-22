@@ -382,6 +382,7 @@ const $ = (id) => document.getElementById(id);
 // 🔒 الجلسة
 if (sessionStorage.getItem('meezan_logged_in') !== 'true') location.replace('login.html');
 const uid = sessionStorage.getItem('meezan_user_id') || '';
+const needUid = () => { if (uid) return true; toast('تعذر التحقق من حسابك — أعد تحميل الصفحة', 'error'); return false; };
 const role = sessionStorage.getItem('meezan_role') || 'student';
 let uData = {}; try { uData = JSON.parse(sessionStorage.getItem('meezan_user_data') || '{}') || {}; } catch (e) {}
 const uName = uData.fullName || uData.username || sessionStorage.getItem('meezan_username') || 'مستخدم';
@@ -431,6 +432,23 @@ if (uid) {
 }
 onSnapshot(collection(db, 'store_products'), (s) => { products = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.active !== false).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); renderShop(); }, () => toast('تعذّر تحميل المنتجات', 'error'));
 onSnapshot(doc(db, 'settings', 'store_config'), (s) => { cfg = s.exists() ? s.data() : {}; }, () => {});
+if (!uid) {
+  const bv = $('balV'); if (bv) { bv.textContent = '—'; bv.style.color = ''; }
+  const note = document.createElement('div'); note.id = 'storNoId';
+  note.setAttribute('style','position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg-page,#faf7ef);color:var(--text-main,#1e2a25);font-family:inherit;padding:24px;text-align:center');
+  note.innerHTML = '<div style="font-size:17px;font-weight:700">تعذر تحميل محفظتك</div><div style="opacity:.75;font-size:14px">لم نتمكن من التحقق من حسابك على هذا الجهاز.</div><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px"><button id="storNoIdLogin" style="padding:11px 24px;border-radius:999px;border:0;background:var(--primary,#0f3d2e);color:#fff;font-size:15px;font-weight:700">تسجيل الدخول من جديد</button><button id="storNoIdRetry" style="padding:11px 24px;border-radius:999px;border:1.5px solid var(--border,#d9d2c2);background:transparent;color:var(--text-main,#1e2a25);font-size:15px;font-weight:700">إعادة المحاولة</button></div>';
+  document.body.appendChild(note);
+  document.getElementById('storNoIdLogin').onclick = () => {
+    try {
+      var del = []; for (var i = 0; i < sessionStorage.length; i++) { var k = sessionStorage.key(i); if (k.indexOf('meezan_') === 0 && k !== 'meezan_logout_reason') del.push(k); }
+      del.forEach(function (key) { sessionStorage.removeItem(key); });
+      localStorage.removeItem('meezan_persist'); localStorage.removeItem('meezan_persist_v1');
+      localStorage.setItem('meezan_logout_at', String(Date.now()));
+    } catch (e) {}
+    location.replace('login.html');
+  };
+  document.getElementById('storNoIdRetry').onclick = () => location.reload();
+}
 
 // 💼 المحفظة
 const isReward = (t) => t.source === 'reward', isBuy = (t) => t.source === 'purchase';
@@ -518,6 +536,7 @@ function compress(file, side = 900, q = .72) {
 }
 $('rqFile').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { rqImg = await compress(f); $('rqPrev').src = rqImg; $('rqPrev').style.display = 'block'; } catch (er) { toast('تعذّر قراءة الصورة', 'error'); } };
 $('rqOk').onclick = async () => {
+  if (!needUid()) return;
   hideErr('rqErr'); const dep = rqType === 'deposit', amount = r2($('rqAmt').value), det = clean($('rqDet').value), { mn, mx } = limitsOf(rqType);
   if (!(amount > 0)) return showErr('rqErr', 'أدخل مبلغاً صحيحاً');
   if (mn && amount < mn) return showErr('rqErr', `أقل مبلغ ${dep ? 'للإيداع' : 'للسحب'} هو ${money(mn)}`);
@@ -585,6 +604,7 @@ $('byApply').onclick = async () => {
   catch (e) { showErr('byErr', 'تعذّر التحقق من الكود'); }
 };
 $('byOk').onclick = async () => {
+  if (!needUid()) return;
   hideErr('byErr'); const btn = $('byOk'); btn.disabled = true;
   const pRef = doc(db, 'store_products', bP.id), wRef = doc(db, 'wallets', uid), cRef = bCode ? doc(db, 'store_coupons', bCode) : null;
   const oRef = doc(db, 'store_orders', newId('ord')), tRef = doc(db, 'wallet_transactions', newId('tx'));
@@ -646,6 +666,7 @@ async function sendRewardPush(kind, amount, itemName, txId) {
 }
 
 async function grantReward(kind, s, idKey, nameKey) {
+  if (!needUid()) return;
   const itemId = s[idKey]; if (!itemId) return;
   const key = kind + '_' + itemId;
   if (rewardBusy.has(key)) return;
