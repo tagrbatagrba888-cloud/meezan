@@ -937,9 +937,20 @@ async function openImageEditor(src){
     const k0 = Math.min(1, 1600/Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width*k0); cv.height = Math.round(im.height*k0);
     const ctx = cv.getContext('2d'); ctx.drawImage(im,0,0,cv.width,cv.height);
     const COLORS = ['#E74C3C','#F5B041','#2ECC71','#3498DB','#9B59B6','#FFFFFF','#000000'], cl = v => Math.min(1, Math.max(0, v));
-    let mode = 'draw', color = COLORS[0], size = 6, hist = [], drawing = false, last = null, crop = null, ratio = 0, done = false;
+    let mode = 'draw', color = COLORS[0], size = 6, hist = [], drawing = false, last = null, crop = null, ratio = 0, done = false, filt = '', thumbs = null;
+    const FILTERS = [['بدون',''],['حيوي','saturate(1.45) contrast(1.08)'],['كلاسيك','sepia(.35) saturate(1.25) contrast(1.05)'],['سينمائي','contrast(1.18) saturate(1.1) brightness(.94)'],['دافئ','sepia(.28) saturate(1.3) brightness(1.04)'],['بارد','hue-rotate(-14deg) saturate(1.15) brightness(1.03)'],['أبيض وأسود','grayscale(1) contrast(1.08)'],['ناعم','brightness(1.1) contrast(.9) saturate(1.06)'],['قديم','sepia(.6) contrast(1.12) brightness(1.02)'],['فينتاج','sepia(.3) contrast(1.22) saturate(.8) brightness(.95)'],['ليلي','brightness(.88) contrast(1.28) saturate(1.12)'],['صيفي','saturate(1.35) brightness(1.08) hue-rotate(9deg)'],['نيون','hue-rotate(200deg) saturate(1.5)']];
+    const canFilt = (() => { try { return 'filter' in document.createElement('canvas').getContext('2d'); } catch(_){ return false; } })();
+    if (!canFilt){ const fb = ov.querySelector('#ieF'); if (fb) fb.remove(); }
+    const makeThumbs = () => { if (thumbs) return thumbs; const T = 96, k = Math.min(T/Math.max(im.width, im.height), 1);
+      const base = document.createElement('canvas'); base.width = Math.max(1, Math.round(im.width*k)); base.height = Math.max(1, Math.round(im.height*k));
+      const bx = base.getContext('2d'); bx.drawImage(im, 0, 0, base.width, base.height);
+      thumbs = FILTERS.map(([n, f]) => { if (!f) { try { return [n, f, base.toDataURL('image/jpeg', .7)]; } catch(_){ return [n, f, src]; } }
+        try { const c = document.createElement('canvas'); c.width = base.width; c.height = base.height; const x = c.getContext('2d'); x.filter = f; x.drawImage(base, 0, 0); return [n, f, c.toDataURL('image/jpeg', .7)]; }
+        catch(_){ return [n, f, src]; } }); return thumbs; };
+    const filterStrip = () => { const ts = makeThumbs();
+      return `<div class="ie-fil">${ts.map(([n, f, u]) => `<button class="${filt === f ? 'on' : ''}" data-ie="filt:${esc(f)}" title="${esc(n)}"><img src="${u}" alt="${esc(n)}"${f && u === src ? ` style="filter:${esc(f)}"` : ''}><span>${esc(n)}</span></button>`).join('')}</div>`; };
     const ov = openModal(`${mh('تعديل الصورة — قص ورسم','fa-crop-simple')}<div class="mb">
-      <div class="ie-tools"><button class="btn xs primary" id="ieD" data-ie="mode:draw"><i class="fas fa-pen"></i> رسم</button><button class="btn xs" id="ieC" data-ie="mode:crop"><i class="fas fa-crop-simple"></i> قص</button><button class="btn xs" data-ie="rot"><i class="fas fa-rotate-right"></i> تدوير</button><button class="btn xs" data-ie="undo"><i class="fas fa-rotate-left"></i> تراجع</button></div>
+      <div class="ie-tools"><button class="btn xs primary" id="ieD" data-ie="mode:draw"><i class="fas fa-pen"></i> رسم</button><button class="btn xs" id="ieC" data-ie="mode:crop"><i class="fas fa-crop-simple"></i> قص</button><button class="btn xs" data-ie="rot"><i class="fas fa-rotate-right"></i> تدوير</button><button class="btn xs" id="ieF" data-ie="mode:filter"><i class="fas fa-wand-magic-sparkles"></i> فلاتر</button><button class="btn xs" data-ie="undo"><i class="fas fa-rotate-left"></i> تراجع</button></div>
       <div class="ie-opts" id="ieO"></div><div class="ie-stage"><div class="ie-wrap" id="ieW"></div></div></div>
       <div class="mf"><button class="btn ghost" data-a="closeModal">إلغاء</button><button class="btn primary" id="ieOk"><i class="fas fa-check"></i> حفظ التعديل</button></div>`, {wide:true, onClose:() => { if (!done){ done = true; resolve(null); } }});
     const w = ov.querySelector('#ieW'); w.appendChild(cv);
@@ -951,10 +962,13 @@ async function openImageEditor(src){
     const fit = () => { if (!ratio || !crop) return; const W = cv.width, H = cv.height, dx = (crop.x1-crop.x0)*W, dy = (crop.y1-crop.y0)*H, sx = dx<0?-1:1, sy = dy<0?-1:1;
       let aw = Math.abs(dx), ah = aw/ratio; const mw = sx>0 ? (1-crop.x0)*W : crop.x0*W, mh2 = sy>0 ? (1-crop.y0)*H : crop.y0*H;
       if (ah > mh2){ ah = mh2; aw = ah*ratio; } if (aw > mw){ aw = mw; ah = aw/ratio; } crop.x1 = crop.x0 + sx*aw/W; crop.y1 = crop.y0 + sy*ah/H; };
-    const opts = () => { ov.querySelector('#ieO').innerHTML = mode==='draw'
+    const opts = () => { ov.querySelector('#ieO').innerHTML = mode==='filter'
+        ? filterStrip() + `<small style="font-weight:700;color:var(--text-sub)">الفلتر بيتحرق في الصورة وقت الحفظ — اللي هيتبعت هو اللي شايفه</small>`
+        : mode==='draw'
         ? COLORS.map(c => `<span class="ie-sw ${c===color?'on':''}" data-ie="col:${c}" style="background:${c}"></span>`).join('') + `<input type="range" id="ieS" min="2" max="40" value="${size}" style="flex:1;min-width:100px;accent-color:var(--primary-lighter)">`
         : [['0','حر'],['1','1:1'],['1.3333','4:3'],['1.7778','16:9'],['0.75','3:4']].map(([v,t]) => `<button class="chip ${+v===ratio?'on':''}" data-ie="ratio:${v}">${t}</button>`).join('') + `<button class="btn xs ok" data-ie="apply"><i class="fas fa-check"></i> تطبيق القص</button><small style="font-weight:700;color:var(--text-sub)">اسحب على الصورة لتحديد المنطقة</small>`;
-      ov.querySelector('#ieD').classList.toggle('primary', mode==='draw'); ov.querySelector('#ieC').classList.toggle('primary', mode==='crop'); w.style.cursor = mode==='draw' ? 'crosshair' : 'cell'; };
+      ov.querySelector('#ieD').classList.toggle('primary', mode==='draw'); ov.querySelector('#ieC').classList.toggle('primary', mode==='crop'); const fb = ov.querySelector('#ieF'); if (fb) fb.classList.toggle('primary', mode==='filter');
+      w.style.cursor = mode==='draw' ? 'crosshair' : mode==='crop' ? 'cell' : 'default'; };
     const undo = () => { const h = hist.pop(); if (!h) return toast('لا يوجد ما يُتراجع عنه','error'); cv.width = h.w; cv.height = h.h; ctx.putImageData(h.d,0,0); crop = null; box(); };
     const rot = () => { snap(); const t = document.createElement('canvas'); t.width = cv.height; t.height = cv.width; const c2 = t.getContext('2d'); c2.translate(t.width/2, t.height/2); c2.rotate(Math.PI/2); c2.drawImage(cv, -cv.width/2, -cv.height/2); cv.width = t.width; cv.height = t.height; ctx.drawImage(t,0,0); crop = null; box(); };
     const applyCrop = () => { if (!crop) return toast('حدّد منطقة القص بالسحب على الصورة','error');
@@ -968,10 +982,13 @@ async function openImageEditor(src){
     ['pointerup','pointercancel'].forEach(ev => w.addEventListener(ev, () => { drawing = false; }));
     ov.addEventListener('click', e => { const b = e.target.closest('[data-ie]'); if (!b) return; const [k,v] = b.dataset.ie.split(':');
       if (k==='mode'){ mode = v; crop = null; box(); opts(); } else if (k==='col'){ color = v; opts(); } else if (k==='ratio'){ ratio = +v; fit(); box(); opts(); }
+      else if (k==='filt'){ filt = v; cv.style.filter = filt || ''; opts(); const sb = ov.querySelector('.ie-fil button.on'); if (sb) try { sb.scrollIntoView({inline:'center', block:'nearest'}); } catch(_){} }
       else if (k==='rot') rot(); else if (k==='undo') undo(); else if (k==='apply') applyCrop(); });
     ov.addEventListener('input', e => { if (e.target.id==='ieS') size = +e.target.value; });
     ov.querySelector('#ieOk').onclick = () => { if (done) return; if (mode==='crop' && crop) applyCrop();
-      try { cv.toBlob(b => { if (!b) return toast('تعذر حفظ الصورة','error'); done = true; resolve(b); ov._close(); }, 'image/jpeg', .92); } catch(_){ toast('تعذر حفظ الصورة (مصدر خارجي)','error'); } };
+      let out = cv;
+      if (filt){ try { const t = document.createElement('canvas'); t.width = cv.width; t.height = cv.height; const tx2 = t.getContext('2d'); tx2.filter = filt; tx2.drawImage(cv, 0, 0); out = t; } catch(_){ toast('تعذر تطبيق الفلتر','error'); } }
+      try { out.toBlob(b => { if (!b) return toast('تعذر حفظ الصورة','error'); done = true; resolve(b); ov._close(); }, 'image/jpeg', .92); } catch(_){ toast('تعذر حفظ الصورة (مصدر خارجي)','error'); } };
     opts();
   });
 }
