@@ -2868,9 +2868,10 @@ function rsWrongPool() {
         key: type + ':' + item.id + ':' + q.id,
         type: type,
         itemName: item.name || '',
-        qText: q.text || q.question || '',
+        qText: q.title || q.text || q.question || '',
         mine: mine,
-        right: right
+        right: right,
+        essay: q.type !== 'mcq'
       });
     });
   };
@@ -2908,12 +2909,12 @@ function renderReview() {
   el.hidden = false;
   el.innerHTML = `
     <div class="rs-rev-h"><i class="fas fa-rotate-left"></i> مراجعة أخطائي</div>
-    <div class="rs-rev-src">${escapeHtml(pick.itemName)} · ${pick.type === 'homework' ? 'واجب' : 'امتحان'} · فيه ${pool.length} سؤال محتاج مراجعة</div>
+    <div class="rs-rev-src">${escapeHtml(pick.itemName)} · ${pick.type === 'homework' ? 'واجب' : 'امتحان'} · فيه ${pool.filter(x => x.key.split(':').slice(0,2).join(':') === pick.key.split(':').slice(0,2).join(':')).length} سؤال محتاج مراجعة في التسليم ده، و${pool.length} في كل تسليماتك</div>
     <div class="rs-rev-q">${escapeHtml(pick.qText || 'سؤال')}</div>
     <div class="rs-rev-hint" id="rsRevHint">جرّب تفتكر الإجابة الأول — بعدين شوفها.</div>
     <div id="rsRevAns" hidden>
       <div class="rs-rev-row mine"><span class="lb">إجابتك</span><span class="val">${pick.mine ? escapeHtml(pick.mine) : 'سبتها فاضية'}</span></div>
-      <div class="rs-rev-row right"><span class="lb">الصح</span><span class="val">${pick.right ? escapeHtml(pick.right) : '—'}</span></div>
+      <div class="rs-rev-row right"><span class="lb">الصح</span><span class="val">${pick.right ? escapeHtml(pick.right) : (pick.type === 'exam' || pick.type === 'homework') && pick.essay ? 'سؤال مقالي — بيتصحح يدوي' : '—'}</span></div>
     </div>
     <button class="rs-rev-next" type="button" id="rsRevShow"><i class="fas fa-eye"></i> ورّيني الإجابة</button>
     <button class="rs-rev-next" type="button" id="rsRevNext" hidden><i class="fas fa-arrow-rotate-right"></i> سؤال تاني</button>
