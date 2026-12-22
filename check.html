@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فحص</title>
+<style>
+:root{--bg:#FAF7F0;--card:#fff;--ink:#14251F;--mut:#6C7B74;--line:#E6E1D6;--ok:#1E5B44;--okbg:#E6EFE7;--no:#8C2F2F;--nobg:#F7E6E6;--warn:#7A5216;--warnbg:#F3E3C9}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1714;--card:#16221D;--ink:#EAF3EE;--mut:#9FB3AA;--line:#24322B;--ok:#CFEBDC;--okbg:#1B2A23;--no:#F3C9C9;--nobg:#2B1A1A;--warn:#F3D9B4;--warnbg:#2B2118}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px 14px 40px;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
+h1{font-size:17px;margin:0 0 4px}
+.sub{font-size:12.5px;color:var(--mut);margin:0 0 14px}
+.acc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:12px;font-size:13px}
+.acc b{font-weight:800}
+.loud{border-radius:14px;padding:12px 13px;margin-bottom:14px;font-size:13.5px;font-weight:800;line-height:1.65}
+.loud.bad{background:var(--nobg);color:var(--no);border:1px solid var(--no)}
+.loud.good{background:var(--okbg);color:var(--ok);border:1px solid var(--ok)}
+ol{list-style:none;margin:0;padding:0}
+li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:9px}
+.row-h{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;margin-bottom:3px}
+.pill{flex:none;font-size:10.5px;font-weight:900;border-radius:999px;padding:2px 8px}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.no{background:var(--nobg);color:var(--no)}
+.pill.na{background:var(--warnbg);color:var(--warn)}
+.see{font-size:12px;color:var(--mut);margin-bottom:4px}
+.val{font-size:13px;font-weight:700;word-break:break-word}
+.note{font-size:11.5px;color:var(--mut);margin-top:4px}
+#frames{position:fixed;left:-3000px;top:0;width:400px;height:900px;overflow:hidden}
+#frames iframe{border:0;width:390px;height:880px}
+.busy{font-size:13px;color:var(--mut);margin-bottom:12px}
+</style>
+</head>
+<body>
+<div id="nf">الصفحة مش موجودة</div>
+<div id="app" hidden>
+  <h1>فحص الميزات على حساب حقيقي</h1>
+  <p class="sub">الصفحة دي بتفتح صفحات الموقع الحقيقية جوه نفسها وبتقرا اللي ظهر على الشاشة. مفيش أي كتابة على السيرفر. الأرقام اللي تحت بتاعة الحساب اللي مسجل دخول على الجهاز ده وبس.</p>
+  <div class="acc" id="acc">بنفتح الصفحات…</div>
+  <div class="busy" id="busy">لحظة، بننتظر الصفحات تحمّل بياناتها.</div>
+  <div class="loud" id="loud" hidden></div>
+  <ol id="rows"></ol>
+</div>
+<div id="frames" aria-hidden="true"></div>
+<script>
+(function () {
+  "use strict";
+  /* بصمة التوكن. التوكن نفسه مش في الصفحة. */
+  var K = "788ee62591f6c916887584c5b7c3d12bee0138d01ef7b9a9ad8ef3b436b2d99c";
+
+  function sha256(t) {
+    var b = new TextEncoder().encode(t);
+    return crypto.subtle.digest("SHA-256", b).then(function (d) {
+      return Array.prototype.map.call(new Uint8Array(d), function (x) {
+        return ("0" + x.toString(16)).slice(-2);
+      }).join("");
+    });
+  }
+  function $(id, d) { return (d || document).getElementById(id); }
+  function txt(d, sel) { var e = d.querySelector(sel); return e ? (e.textContent || "").trim() : ""; }
+  function waitFor(fn, ms) {
+    return new Promise(function (res) {
+      var t0 = Date.now();
+      (function loop() {
+        var v = null;
+        try { v = fn(); } catch (e) { v = null; }
+        if (v) return res(v);
+        if (Date.now() - t0 > ms) return res(null);
+        setTimeout(loop, 250);
+      })();
+    });
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function frame(src) {
+    var f = document.createElement("iframe");
+    f.setAttribute("scrolling", "no");
+    f.src = src;
+    $("frames").appendChild(f);
+    return f;
+  }
+  function doc(f) { try { return f.contentDocument; } catch (e) { return null; } }
+
+  var rows = [];
+  function add(n, name, see, state, value, note) {
+    rows.push({ n: n, name: name, see: see, state: state, value: value, note: note || "" });
+  }
+  function draw() {
+    var ol = $("rows");
+    ol.innerHTML = rows.map(function (r) {
+      var cls = r.state === "ok" ? "ok" : (r.state === "no" ? "no" : "na");
+      var word = r.state === "ok" ? "شغال" : (r.state === "no" ? "مش شغال" : "مش متأكد");
+      return '<li><div class="row-h"><span class="pill ' + cls + '">' + word + '</span><span>' +
+        r.n + '. ' + r.name + '</span></div>' +
+        '<div class="see">الطالب بيشوف: ' + r.see + '</div>' +
+        '<div class="val">' + r.value + '</div>' +
+        (r.note ? '<div class="note">' + r.note + '</div>' : '') + '</li>';
+    }).join("");
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  function loud(kind, html) {
+    var el = $("loud");
+    el.className = "loud " + kind;
+    el.innerHTML = html;
+    el.hidden = false;
+  }
+
+  function age(ms) {
+    if (!ms) return "من غير وقت";
+    var m = Math.round((Date.now() - ms) / 60000);
+    if (m < 1) return "من أقل من دقيقة";
+    if (m < 60) return "من " + m + " دقيقة";
+    var h = Math.round(m / 60);
+    if (h < 24) return "من " + h + " ساعة";
+    return "من " + Math.round(h / 24) + " يوم";
+  }
+  function num(s) {
+    var t = String(s == null ? "" : s).replace(/[\u0660-\u0669]/g, function (c) {
+      return String(c.charCodeAt(0) - 0x0660);
+    }).replace(/[^0-9.-]/g, "");
+    var n = parseFloat(t);
+    return isFinite(n) ? n : null;
+  }
+  function unknown(s) { return !s || s === "…" || s === "—" || s === "-"; }
+  function ls(key) {
+    try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; }
+  }
+
+  async function run() {
+    var uid = "";
+    try { uid = sessionStorage.getItem("meezan_user_id") || localStorage.getItem("meezan_user_id") || ""; } catch (e) {}
+
+    var fHome = frame("index.html");
+    var fRes = frame("results.html");
+
+    var hd = await waitFor(function () {
+      var d = doc(fHome);
+      if (!d) return null;
+      if ($("cHome", d)) return d;
+      if (d.querySelector('input[type="password"]')) return d; /* صفحة الدخول */
+      return null;
+    }, 12000);
+
+    var loggedIn = !!(hd && $("cHome", hd));
+    var rd = doc(fRes) || null;
+
+    if (!loggedIn) {
+      $("acc").innerHTML = "<b>مفيش حساب مسجل دخول على الجهاز ده.</b> افتح الموقع وسجّل دخول الأول، وبعدين افتح الصفحة دي تاني.";
+      $("busy").hidden = true;
+      return;
+    }
+
+    /* ننتظر أول ما الصفحة تبطّل «…» */
+    await waitFor(function () {
+      var d = doc(fHome);
+      if (!d) return null;
+      var a = txt(d, "#cExams"), b = txt(d, "#cHw");
+      if (a && a !== "…" && b && b !== "…") return true;
+      var due = d.querySelector("#cDueList .c-di");
+      return due ? true : null;
+    }, 15000);
+
+    var d = doc(fHome);
+    var name = txt(d, "#cName");
+    var exams = txt(d, "#cExams"), hw = txt(d, "#cHw"), res = txt(d, "#cResult"), pts = txt(d, "#cPoints");
+    var dateLine = txt(d, "#cDate");
+    var dueRows = d.querySelectorAll("#cDueList .c-di").length;
+    var urgent = d.querySelectorAll("#cDueList .c-due-urg").length;
+    var newBadges = d.querySelectorAll("#cDueList .c-di-new").length;
+    var dueEmpty = !!d.querySelector("#cDueList .c-due-empty");
+    var offBanner = d.querySelector(".c-due-off, #cDueOff, .c-off-banner") ? true : false;
+    var stT = txt(d, "#cStT"), stS = txt(d, "#cStS");
+    var stWeek = d.querySelectorAll("#cStWeek > *").length;
+    var lvlNum = txt(d, "#cLvlNum"), lvlT = txt(d, "#cLvlT");
+    var lvlBar = d.querySelector("#cLvlBar");
+    var lvlW = lvlBar ? (lvlBar.style.width || "") : "";
+    var feed = txt(d, "#cFeed");
+    var nsCard = $("mzNs", d);
+
+    /* ميزة البحث: نكتب كلمة ونشوف النتايج */
+    var searchOut = "مش متأكد";
+    var si = $("cSearch", d);
+    if (si) {
+      si.value = "واجب";
+      si.dispatchEvent(new Event("input", { bubbles: true }));
+      await sleep(400);
+      var hits = d.querySelectorAll("#cResults .c-plink").length;
+      searchOut = hits > 0 ? ("رجعت " + hits + " نتيجة لكلمة «واجب»") : "مفيش نتايج ظاهرة لكلمة «واجب»";
+    }
+
+    /* ميزة التقويم: نضغط الزرار ونشوف الورقة */
+    var calOut = "مش متأكد";
+    var calBtn = $("cCalBtn", d);
+    if (calBtn) {
+      calBtn.click();
+      await sleep(500);
+      var sheet = d.querySelector(".c-sheet.on");
+      var cells = d.querySelectorAll(".c-sheet.on .c-cal-d").length;
+      calOut = sheet ? ("الورقة فتحت وفيها " + cells + " خلية يوم") : "الزرار اتضغط والورقة مفتحتش";
+    }
+
+    /* ميزة «محفوظ»: هل العلامة ظاهرة دلوقتي */
+    var savedMark = dateLine.indexOf("محفوظ") >= 0;
+
+    /* ميزة «الجديد في ميزان» */
+    var nsShown = !!(nsCard && !nsCard.hidden);
+    var nsItems = nsCard ? nsCard.querySelectorAll(".mz-ns-list li").length : 0;
+
+    /* مفاتيح محلية خاصة بالطالب */
+    var offKey = ls("mz_off_v1_" + uid);
+    var seenKey = 0;
+    try { seenKey = Number(localStorage.getItem("mz_seen_v1_" + uid) || 0); } catch (e) {}
+    var homeCache = ls("mzc_home_exams");
+
+    /* صفحة النتائج */
+    var rsSum = null, rsSumTxt = "", subjRows = 0, revShown = false, revQ = "", revSrc = "";
+    var recall = { reveal: "مش متأكد", next: "مش متأكد" };
+    await waitFor(function () {
+      var r = doc(fRes);
+      if (!r) return null;
+      return ($("rsSummary", r) || r.querySelector(".rs-sum")) ? true : null;
+    }, 15000);
+    rd = doc(fRes);
+    if (rd) {
+      rsSum = $("rsSummary", rd);
+      rsSumTxt = txt(rd, ".rs-sum-t");
+      subjRows = rd.querySelectorAll(".rs-subj-row").length;
+      var rev = $("rsReview", rd);
+      revShown = !!(rev && !rev.hidden);
+      if (revShown) {
+        revQ = txt(rd, ".rs-rev-q");
+        revSrc = txt(rd, ".rs-rev-src");
+        var ans = $("rsRevAns", rd), show = $("rsRevShow", rd);
+        var hiddenBefore = !!(ans && ans.hidden);
+        if (show) {
+          show.click();
+          await sleep(300);
+          ans = $("rsRevAns", rd);
+          var next = $("rsRevNext", rd);
+          var revealed = !!(ans && !ans.hidden) && !!(show && show.hidden) && !!(next && !next.hidden);
+          recall.reveal = (hiddenBefore && revealed) ? "الإجابة كانت مخفية وظهرت بضغطة واحدة، والزرار بقى «سؤال تاني»" : "السلوك مش زي المتوقع";
+          if (next && !next.hidden) {
+            next.click();
+            await sleep(400);
+            var q2 = txt(rd, ".rs-rev-q");
+            recall.next = (q2 && q2 !== revQ) ? "السؤال اتغيّر (مش بيرجع لنفس السؤال)" : (q2 === revQ ? "نفس السؤال رجع تاني" : "مفيش سؤال تاني");
+          }
+        }
+      }
+    }
+
+    /* الحساب: هل هو حساب طالب فعلاً */
+    var subsCount = 0;
+    try {
+      var es = ls("mzc_home_exsubs_" + uid), hs = ls("mzc_home_hwsubs_" + uid);
+      subsCount = (es && es.v ? Object.keys(es.v).length : 0) + (hs && hs.v ? Object.keys(hs.v).length : 0);
+    } catch (e) {}
+    /* «…» و«—» مش بيانات: معناها لسه ما وصلش أو القراءة فشلت */
+    var hasStudentData = (num(exams) || 0) > 0 || (num(hw) || 0) > 0 ||
+      dueRows > 0 || revShown || subsCount > 0;
+
+    $("acc").innerHTML = "الحساب: <b>" + esc(name || "من غير اسم") + "</b>" +
+      " · تسليمات على الجهاز: <b>" + subsCount + "</b>" +
+      " · امتحانات قادمة: <b>" + esc(unknown(exams) ? "لسه ما وصلش" : exams) + "</b>" +
+      " · واجبات مستحقة: <b>" + esc(unknown(hw) ? "لسه ما وصلش" : hw) + "</b>";
+
+    if (!hasStudentData) {
+      loud("bad", "الحساب اللي الصفحة شغالة عليه مش فيه بيانات طالب: مفيش امتحانات ولا واجبات ولا تسليمات ولا أخطاء. " +
+        "الفحص ده مفيد بس على حساب طالب عنده شغل مسلّم. أي أصفار تحت مش دليل على حاجة.");
+    } else {
+      loud("good", "الحساب ده فيه بيانات طالب، والأرقام اللي تحت اتقرأت من صفحات الموقع نفسها بعد ما اشتغلت على الجهاز ده.");
+    }
+
+    add(1, "«المطلوب مني»", "كارت فيه أقرب امتحاناته وواجباته ومواعيدها",
+      dueRows > 0 ? "ok" : (dueEmpty ? (hasStudentData ? "no" : "na") : "na"),
+      dueRows > 0 ? ("الكارت فيه " + dueRows + " صف ظاهر" + (urgent ? "، منهم " + urgent + " تحت عنوان «مستعجل»" : "، ومفيش مستعجل")) :
+        (dueEmpty ? "الكارت فاضي وبيقول «مفيش مطلوب منك دلوقتي»" : "الكارت لسه مش مبني"),
+      "الصفوف دي مرسومة بالكود الحقيقي للصفحة، مش صورة.");
+
+    add(2, "التقويم", "زرار «التقويم» بيفتح ورقة فيها مواعيده",
+      calOut.indexOf("فتحت") > 0 ? "ok" : "no", esc(calOut),
+      "الزرار اتضغط برمجياً جوه الصفحة الحقيقية.");
+
+    add(3, "سلسلة الأيام", "شعلة وعدد أيام وشريط أسبوع",
+      stT && stT !== "…" ? "ok" : "no",
+      esc(stT || "فاضي") + (stS ? " · " + esc(stS) : "") + " · خلايا الأسبوع: " + stWeek,
+      "نص حقيقي من الصفحة بعد حسابها.");
+
+    add(4, "XP والمستوى", "شريط خبرة ورقم مستوى",
+      lvlNum && lvlT ? "ok" : "no",
+      "المستوى: " + esc(lvlNum || "-") + " · " + esc(lvlT || "-") + " · عرض الشريط: " + esc(lvlW || "-"),
+      "");
+
+    add(5, "البحث", "يكتب فيطلع له أقسام وصفحات",
+      searchOut.indexOf("رجعت") === 0 ? "ok" : "no", esc(searchOut),
+      "كتبت «واجب» في خانة البحث الحقيقية وعدّيت النتايج.");
+
+    add(6, "حقل «مادة»", "نتايجه مقسّمة بالمواد في صفحة النتائج",
+      subjRows > 0 ? "ok" : "na",
+      subjRows > 0 ? ("فيها " + subjRows + " مادة") : "مفيش أشرطة مواد ظاهرة (يا إما مفيش نتايج، يا إما النتائج من غير مواد)",
+      "ده بيثبت العرض بس. كتابة المادة من لوحة المدرس مش متجرّبة هنا.");
+
+    add(7, "«مراجعة أخطائي»", "كارت بيسأله سؤال غلط فيه",
+      revShown ? "ok" : "na",
+      revShown ? (esc(revSrc || "الكارت ظاهر") + " · السؤال: «" + esc(revQ.slice(0, 60)) + "»") : "الكارت مش ظاهر (مفيش أخطاء متصححة على الحساب ده)",
+      "");
+
+    add(8, "أوفلاين «المطلوب مني»", "بانر بيقول إن اللي ظاهر محفوظ",
+      offKey ? "na" : "no",
+      offKey ? ("فيه نسخة محفوظة فيها " + (offKey.items ? offKey.items.length : 0) + " بند، " + age(offKey.at)) : "مفيش نسخة محفوظة على الجهاز",
+      "ده مش اختبار أوفلاين حقيقي: الصفحة فتحت والشبكة شغالة. اللي اتأكد إن النسخة المحفوظة بتتكتب.");
+
+    add(9, "«الجديد من آخر زيارة»", "شريط وشارات «جديد» على الحاجات اللي نزلت",
+      newBadges > 0 ? "ok" : "na",
+      "شارات «جديد» ظاهرة: " + newBadges + " · آخر زيارة مسجلة: " + (seenKey ? age(seenKey) : "مفيش"),
+      newBadges === 0 ? "مفيش شارات لأن مفيش حاجة نزلت بعد آخر زيارة، أو دي أول زيارة على الجهاز." : "");
+
+    add(10, "«جرّب تفتكر الأول»", "السؤال الأول وبعدين زرار «ورّيني الإجابة»",
+      recall.reveal.indexOf("ظهرت") > 0 ? "ok" : (revShown ? "no" : "na"),
+      esc(recall.reveal) + (recall.next !== "مش متأكد" ? " · «سؤال تاني»: " + esc(recall.next) : ""),
+      "اتضغط على الزرار الحقيقي جوه الصفحة.");
+
+    add(11, "«محفوظ من آخر زيارة»", "الأرقام تظهر فورًا وجنب التاريخ «محفوظ»",
+      savedMark ? "ok" : "na",
+      "سطر التاريخ دلوقتي: «" + esc(dateLine) + "»" +
+        (homeCache ? " · آخر نسخة محفوظة " + age(homeCache.t) : ""),
+      savedMark ? "العلامة ظاهرة لأن البيانات الجديدة لسه ما وصلتش وقت القراءة." :
+        "العلامة مش ظاهرة، وده معناه إن البيانات الجديدة وصلت قبل ما الصفحة تتقرا. مش عيب.");
+
+    add(12, "«الجديد في ميزان»", "كارت مرة واحدة يعرّفه باللي اتضاف",
+      nsShown ? "ok" : "na",
+      nsShown ? ("ظاهر وفيه " + nsItems + " بند") : "مش ظاهر (اتقفل قبل كده على الجهاز ده، أو أول زيارة)",
+      "");
+
+    $("busy").hidden = true;
+    draw();
+  }
+
+  (async function () {
+    var t = "";
+    try { t = new URLSearchParams(location.search).get("k") || ""; } catch (e) {}
+    if (!t || !crypto.subtle) return;
+    var h = await sha256(t);
+    if (h !== K) return;
+    $("nf").hidden = true;
+    $("app").hidden = false;
+    try { await run(); } catch (e) {
+      $("busy").hidden = true;
+      loud("bad", "الفحص وقف في النص: " + esc(e && e.message ? e.message : String(e)));
+    }
+  })();
+})();
+</script>
+</body>
+</html>
