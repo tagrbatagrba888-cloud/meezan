@@ -2156,7 +2156,7 @@ html[data-theme="dark"]{
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { 
-  getFirestore, doc, onSnapshot, setDoc, getDoc, serverTimestamp, updateDoc, deleteField, collection, query, where
+  getFirestore, doc, onSnapshot, setDoc, getDoc, getDocs, serverTimestamp, updateDoc, deleteField, collection, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { mirrorUserPublic } from "./user_public.js";
 
@@ -2958,7 +2958,14 @@ function createHomeworkCard(hw) {
       </button>
     `;
   } else if (status === 'not-started') {
-    actionsHTML = `
+    /* لسه بنقرا تسليماته؟ الزرار بيقول كده ومش بيفتح حاجة */
+    const subsLoading = (hwSubsState === 'loading' && !(mySubs && mySubs[hw.id]));
+    actionsHTML = subsLoading ? `
+      <button class="btn-action" data-action="start" disabled>
+        <i class="fas fa-hourglass-half"></i>
+        <span>بيتحمّل...</span>
+      </button>
+    ` : `
       <button class="btn-action primary" data-action="start">
         <i class="fas fa-play"></i>
         <span>${hasDraft ? 'تكملة الحل' : 'ابدأ الحل'}</span>
@@ -3094,6 +3101,20 @@ function startOpenAccessCountdowns() {
 // 🎯 Start Homework
 // ============================================================
 async function handleStartHomework(hw) {
+  /* فرع الفشل: مش بنفتح محاولة وإحنا مش عارفين تسليماته — و«لسه بيحمّل» مش «فشل» */
+  if (hwSubsState !== 'ready' && !(mySubs && mySubs[hw.id])) {
+    if (hwSubsState === 'loading') {
+      return showToast('لسه بنحمّل بيانات تسليماتك، ثانية واحدة وجرّب تاني', 'info');
+    }
+    const ok = await Promise.race([
+      hwRetrySubs(),
+      new Promise((r) => setTimeout(() => r(false), 4000))
+    ]);
+    if (!ok && !(mySubs && mySubs[hw.id])) {
+      return showToast('مش قادرين نحمّل بيانات تسليماتك دلوقتي. مفتحتش أي محاولة ومفيش حاجة اتضاعت — المحاولة هتفتح لوحدها أول ما البيانات توصل. جرّب تاني بعد شوية.', 'error');
+    }
+  }
+
   const status = getHomeworkStatus(hw);
 
   if (status === 'blocked') {
@@ -3836,6 +3857,7 @@ document.querySelectorAll('[data-filter]').forEach(btn => {
 // ============================================================
 function startHomeworksListener() {
   onSnapshot(doc(db, 'homeworks', 'all'), (snap) => {
+    if (snap.metadata && snap.metadata.fromCache && !snap.exists()) return;
     __hwFromServer = true;
     if (snap.exists()) {
       allHomeworks = snap.data().items || [];
@@ -3846,6 +3868,30 @@ function startHomeworksListener() {
     markFirstSnapshot();
     scheduleRender();
   }, (err) => console.log('homeworks error:', err.message));
+}
+
+/* حالة قراءة تسليمات الطالب: loading / ready / failed — «لسه بيحمّل» مش «فشل» */
+let hwSubsState = 'loading';
+setTimeout(function () {
+  try {
+    if (hwSubsState !== 'loading') return;
+    hwSubsState = 'failed';
+    document.querySelectorAll('[data-action="start"]').forEach(function (b) { b.disabled = false; });
+    try { scheduleRender(true); } catch (e) {}
+  } catch (e) {}
+}, 12000);
+
+async function hwRetrySubs() {
+  try {
+    const qs = await getDocs(query(collection(db, 'homework_subs'), where('userId', '==', userId)));
+    liveSubs = {};
+    qs.forEach((d) => { const sub = d.data(); if (sub && sub.homeworkId) liveSubs[sub.homeworkId] = sub; });
+    mySubs = { ...legacySubs, ...liveSubs };
+    hwSubsState = 'ready';
+    saveCache(CACHE_KEYS.hwSubs, mySubs);
+    try { scheduleRender(true); } catch (e) {}
+    return true;
+  } catch (e) { hwSubsState = 'failed'; return false; }
 }
 
 function startSubsListener() {
@@ -3864,13 +3910,16 @@ function startSubsListener() {
   })();
   // ثم نتابع مستندات هذا الطالب فقط، بدل قراءة مصفوفة كل الطلبة مع كل تسليم
   onSnapshot(query(collection(db, 'homework_subs'), where('userId', '==', userId)), (qs) => {
+    /* لقطة فاضية من الكاش مش «الطالب ماسلّمش» */
+    if (qs.metadata && qs.metadata.fromCache && qs.empty) return;
+    hwSubsState = 'ready';
     liveSubs = {};
     qs.forEach((d) => { const sub = d.data(); if (sub && sub.homeworkId) liveSubs[sub.homeworkId] = sub; });
     mySubs = { ...legacySubs, ...liveSubs };
     saveCache(CACHE_KEYS.hwSubs, mySubs);
     markFirstSnapshot();
     scheduleRender();
-  }, (err) => console.log('subs error:', err.message));
+  }, (err) => { hwSubsState = 'failed'; try { scheduleRender(true); } catch (e) {} console.log('subs error:', err.message); });
 }
 let legacySubs = {}, liveSubs = {};
 
@@ -3881,6 +3930,8 @@ function startUserAccessListener() {
 
   userAccessUnsub = onSnapshot(doc(db, 'user_access', userId), (snap) => {
     const previousAccess = myUserAccess;
+
+    if (snap.metadata && snap.metadata.fromCache && !snap.exists()) return;   /* فشل مش «مفيش صلاحية» */
 
     if (snap.exists()) {
       myUserAccess = snap.data();
@@ -3931,6 +3982,7 @@ function startUserGradeListener() {
   }
 
   onSnapshot(doc(db, 'users', 'all'), (snap) => {
+    if (snap.metadata && snap.metadata.fromCache && !snap.exists()) return;
     if (!snap.exists()) return;
     const items = snap.data().items || [];
     const user = items.find(u => u.id === userId);
@@ -3958,6 +4010,7 @@ function startUserGradeListener() {
 
 function startHiddenResultsListener() {
   onSnapshot(doc(db, 'settings', 'hidden_results'), (snap) => {
+    if (snap.metadata && snap.metadata.fromCache && !snap.exists()) return;
     if (!snap.exists()) return;
     const data = snap.data();
 
