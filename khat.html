@@ -105,6 +105,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <style>
 :root{--bg:#F5F1E8;--sf:#fff;--tx:#0B3D2E;--mt:#5A6B66;--bd:#E0E5E1;--ac:#0B3D2E;--ac2:#E6EFE9;--ac-tx:#fff;--dg:#C0392B;--ok:#1E7A5A;--pg:var(--c-ok);--sh:rgba(11,61,46,.2);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 [data-theme="dark"]{--bg:#0E1714;--sf:#182720;--tx:#ECE9DF;--mt:#A4B6AE;--bd:#2A443A;--ac:#93C4AE;--ac2:#1E3028;--ac-tx:#0E1714;--dg:#E74C3C;--ok:#2ECC71;--pg:linear-gradient(135deg,#93C4AE,#DDF0E7);--sh:rgba(0,0,0,.4);color-scheme:dark}
@@ -241,7 +242,7 @@ if(sessionStorage.getItem('meezan_logged_in')!=='true')location.replace('login.h
 document.documentElement.setAttribute('data-theme',localStorage.getItem('meezan_theme')||'light');
 firebase.initializeApp({apiKey:"AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",authDomain:"qanon-c716d.firebaseapp.com",projectId:"qanon-c716d",storageBucket:"qanon-c716d.firebasestorage.app",messagingSenderId:"757756130875",appId:"1:757756130875:web:63c53534c6843e2a29ce1e"});
 const db=firebase.firestore(),TS=()=>firebase.firestore.FieldValue.serverTimestamp();
-let __authP=null;try{__authP=firebase.auth().signInAnonymously().catch(()=>{})}catch(e){__authP=Promise.resolve()}
+let __authP=Promise.resolve();try{__authP=firebase.auth().signInAnonymously().catch(()=>{})}catch(e){__authP=Promise.resolve()}
 const COL={fonts:'userFonts',glyphs:'userFontGlyphs',lim:'settings'};
 const sessId=sessionStorage.getItem('meezan_user_id')||'',sessName=(sessionStorage.getItem('meezan_username')||'').trim().toLowerCase();let ME=null;try{const r=sessionStorage.getItem('meezan_user_data');if(r)ME=JSON.parse(r)}catch(e){}
 const UKEY=String(sessId||sessName||'anon').replace(/[\/\s]/g,'_'),UNAME=String((ME&&(ME.name||ME.username))||sessName),UCODE=String((ME&&(ME.code||ME.userCode))||localStorage.getItem('meezan_my_code')||''),UID=UKEY,HP='hf_p_'+UID,HC='hf_c_'+UID;
