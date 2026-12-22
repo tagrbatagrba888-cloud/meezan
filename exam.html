@@ -3872,6 +3872,13 @@ async function startExamMode(exam) {
   hasWarned1Min = false;
 
   const durationMs = getDurationMs(exam.durationValue, exam.durationUnit);
+  // ⛔ امتحان من غير وقت محدد: مفيش محاولة ومفيش تسليم تلقائي.
+  //    من غير الحاجز ده examEndAt = وقت البداية، فالامتحان كان بيقفل ويسلّم محاولة فاضية
+  //    في نفس اللحظة اللي الطالب بيفتحه فيها، والطالب يشوف «راسب» من غير ما يشوف سؤال.
+  if (!(durationMs > 0)) {
+    showToast('⏱️ الامتحان ده مش محدد له وقت من المدرس — مش هنبدأ محاولة، ومفيش حاجة اتسجلت في حسابك. كلّم المدرس يحدد وقت الامتحان.', 'error');
+    return;
+  }
   const mzStartedAt = await mzResolveStart(exam);
   mzStartAt = mzStartedAt;
   examEndAt = new Date(mzStartedAt.getTime() + durationMs);
