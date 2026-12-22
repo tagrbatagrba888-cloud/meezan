@@ -1088,6 +1088,7 @@ async function gqRun(){ if (GQ.busy) return; GQ.busy = true;
 function giftPop(m){ giftFx({name:m.giftName||'', icon:m.giftIcon, img:m.giftImg}, m.text||'', 0); }
 function giftSheet(o){
   if (!uid) return toast('سجّل الدخول أولاً','error');
+  lzGifts();
   const prevG = giftsCb, ov = document.createElement('div'); ov.className = 'gsx'; let sel = null, qty = 1;
   const avail = () => r2(S.wal - GQ.cost);
   ov.innerHTML = `<div class="gsh"><div class="gsh-h"><div class="gsh-t"><i class="fas fa-gift"></i>${esc(o.title||'أرسل هدية')}</div><span class="gsh-w"><i class="fas fa-wallet"></i> <b id="gsW"></b> ج.م</span><button class="gsh-x" data-g="close" aria-label="إغلاق"><i class="fas fa-xmark"></i></button></div>${o.sub?`<div class="gsh-s">${o.sub}</div>`:''}<div class="gsh-g" id="gsG"></div><div class="gsh-q" id="gsQ" hidden></div></div>`;
@@ -1132,11 +1133,25 @@ async function transferGift(toUid, g, qty, total, p, cid){
     if (!cid) tx.update(doc(db,'posts',p.id), { giftsCount: increment(1), giftsTotal: increment(r2(total)) }); });
   return half; }
 
-/* ---------- البيانات اللحظية ---------- */
-onSnapshot(query(collection(db,'stories'), orderBy('createdAt','desc'), limit(200)), s => { S.live.stories = true; S.stories = s.docs.map(dd); draw(); saveStories(); }, () => {});
-onSnapshot(query(collection(db,'polls'), orderBy('createdAt','desc'), limit(100)), s => { S.polls = s.docs.map(dd); draw(); }, () => {});
-onSnapshot(query(collection(db,'live_streams'), orderBy('startedAt','desc'), limit(40)), s => { S.lives = s.docs.map(dd); draw(); }, () => {});
-onSnapshot(collection(db,'live_gifts'), s => { S.gifts = s.docs.map(dd).sort((a,b) => (a.price||0)-(b.price||0)); S.gifts.forEach(g => { if (g.anim && String(g.anim).startsWith('fsm:')){ mLoad(g.anim); if (g.animType !== 'image') gfxVideoUrl(g.anim); } }); giftsCb && giftsCb(); }, () => {});
+/* ---------- البيانات اللحظية: كل تاب بيحمّل بياناته أول ما يتفتح ---------- */
+/* قبل كده كانت أربع مستمعات شغالة مع كل فتح للصفحة (٢٠٠ حالة + ١٠٠ استطلاع + ٤٠ بث + كل الهدايا)
+   حتى لو الطالب مش هيفتحهم. دلوقتي كل واحد بيبدأ عند الحاجة وبيقف لما تخرج من التاب. */
+const LZ = {stories:null, storiesN:0, polls:null, pollsN:0, live:null, gifts:null};
+function lzOff(k){ const u = LZ[k]; if (u){ try { u(); } catch(_){} LZ[k] = null; } }
+function lzStories(n=80){ if (LZ.stories && LZ.storiesN === n) return; lzOff('stories'); LZ.storiesN = n;
+  LZ.stories = onSnapshot(query(collection(db,'stories'), orderBy('createdAt','desc'), limit(n)), s => { S.live.stories = true; S.stories = s.docs.map(dd); draw(); saveStories(); }, () => {}); }
+function lzPolls(n=20){ if (LZ.polls && LZ.pollsN === n) return; lzOff('polls'); LZ.pollsN = n;
+  LZ.polls = onSnapshot(query(collection(db,'polls'), orderBy('createdAt','desc'), limit(n)), s => { S.polls = s.docs.map(dd); draw(); }, () => {}); }
+function lzLive(){ if (LZ.live) return;
+  LZ.live = onSnapshot(query(collection(db,'live_streams'), orderBy('startedAt','desc'), limit(40)), s => { S.lives = s.docs.map(dd); draw(); }, () => {}); }
+function lzGifts(){ if (LZ.gifts) return;
+  LZ.gifts = onSnapshot(collection(db,'live_gifts'), s => { S.gifts = s.docs.map(dd).sort((a,b) => (a.price||0)-(b.price||0)); S.gifts.forEach(g => { if (g.anim && String(g.anim).startsWith('fsm:')){ mLoad(g.anim); if (g.animType !== 'image') gfxVideoUrl(g.anim); } }); giftsCb && giftsCb(); }, () => {}); }
+function lzSync(){ const t = S.tab || 'posts';
+  lzPolls(t === 'polls' ? 100 : 20);          /* الفيد بيحتاج ٦ كروت استطلاع بس، والتاب بيحتاج الكل */
+  if (t === 'live') lzLive(); else lzOff('live');
+  if (t === 'posts') lzStories(80);            /* شريط الحالات في تاب المنشورات — بيفضل محمّل بعد كده */
+}
+lzSync();
 setInterval(() => { if (!document.hidden) draw(); }, 45000);
 
 /* ---------- 🔗 المتابعة: توافق كامل مع نسخة الأدمن (follows + followersAdj) ---------- */
@@ -1296,7 +1311,7 @@ function pollForm(){
     if (!question) return toast('اكتب سؤال الاستطلاع','error'); if (clean.length < 2) return toast('أضف خيارين على الأقل','error');
     const dur = +ov.querySelector('#pqD').value; this.disabled = true;
     try { await addDoc(collection(db,'polls'),{question, options:clean, multi:ov.querySelector('#pqM').checked, groups:[], expiresAt:dur ? Timestamp.fromMillis(Date.now()+dur) : null, status:'open', votes:{}, authorId:uid, authorName:uName(uid), authorAvatar:uAvatar(S.users[uid]||me), createdAt:serverTimestamp()});
-      toast('تم نشر الاستطلاع'); S.tab = 'polls'; ov._close(); draw(); } catch(e){ console.error(e); toast('فشل النشر','error'); this.disabled = false; } };
+      toast('تم نشر الاستطلاع'); S.tab = 'polls'; ov._close(); lzSync(); draw(); } catch(e){ console.error(e); toast('فشل النشر','error'); this.disabled = false; } };
   draw1(); }
 
 /* ============ 🎙️ بث المستخدم: طلب موافقة ← استوديو البث ============ */
@@ -1762,7 +1777,7 @@ Object.assign(H, {
         const snip = (p.text||'').trim().slice(0,40);
         await notify(p.authorId, 'هدية جديدة 🎁', `${uName(uid)} أرسل لك ${q>1?ar(q)+'× ':''}${g.name} على منشورك${snip?` «${snip}${(p.text||'').length>40?'…':''}»`:''} — أُضيف ${ar(half)} ج.م لمحفظتك`, {postId:pid});
         toast(`تم إرسال الهدية — وصل ${ar(half)} ج.م إلى ${a.name}`); } }); } }); },
-  tab:t => { S.tab = t.dataset.t; S.q = ''; S.limit = 20; draw(); scrollTo({top:0}); },
+  tab:t => { S.tab = t.dataset.t; S.q = ''; S.limit = 20; lzSync(); draw(); scrollTo({top:0}); },
   extLive:t => extLiveView(t.dataset.url, t.dataset.title, t.dataset.id), sqToggle:() => { S.tab = 'posts'; const on = !document.body.classList.contains('sq-on'); document.body.classList.toggle('sq-on', on); if (!on) S.q = ''; S.limit = 20; draw(); scrollTo({top:0}); if (on) setTimeout(() => { const i = $('sq'); if (i) i.focus(); }, 160); navPaint(); },
   sqClear:() => { const i = $('sq'); if (i){ i.value = ''; i.focus(); } S.q = ''; const x = $('sqx'); if (x) x.hidden = true; draw(); },
   stNew:storyForm, stOpen:t => openStories(t.dataset.k), newPoll:pollForm,
@@ -1974,7 +1989,7 @@ function mzAutoPip(){ try { const v = mzActiveVideo(); if (v && document.picture
 try { if ('mediaSession' in navigator) navigator.mediaSession.setActionHandler('enterpictureinpicture', () => mzAutoPip()); } catch(_){}
 const rlMinimize = () => { const ov = document.querySelector('.rlx:not(.mini)'); if (ov && ov._mk) ov._mk.enter(); };
 const rlExpand = () => { const ov = document.querySelector('.rlx.mini'); if (ov && ov._mk) ov._mk.exit(); };
-window.__mzMini = rlMinimize;
+window.__mzMini = rlMinimize; window.__rlClose = closeReels;
 
 /* ============ 🔊 صوت الصورة: يشتغل تلقائياً مع ظهور الصورة، وتقدر توقفه بالزر ============ */
 let IA = null, IAk = '', IAtok = 0; const imgRat = new Map(), imgStop = new Set();
@@ -2083,7 +2098,7 @@ function openReels(keep, start){
   document.querySelectorAll('#root video.vid').forEach(vStop);
   const ps = reelsPosts(), ord = rankIds(ps), map = new Map(ps.map(p => [p.id, p])), items = []; ord.forEach(id => { const p = map.get(id); vidsOf(p).forEach((m, i) => items.push(rlIt(p, m, i))); });
   const ov = document.createElement('div'); ov.className = 'rlx';
-  ov.innerHTML = `<div class="rl-top"><button class="rl-btn" data-rl="close" aria-label="رجوع"><i class="fas fa-arrow-right"></i></button><b><i class="fas fa-clapperboard" style="color:var(--accent,#C9A961);margin-left:8px"></i>الريلز</b><button class="rl-btn" data-rl="mini" aria-label="تصغير"><i class="fas fa-chevron-down"></i></button><button class="rl-btn" data-rl="mute" aria-label="الصوت"><i class="fas ${S.rlMuted ? 'fa-volume-xmark' : 'fa-volume-high'}"></i></button></div>
+  ov.innerHTML = `<div class="rl-top"><button class="rl-btn" data-rl="close" aria-label="رجوع"><i class="fas fa-arrow-right"></i></button><b><i class="fas fa-clapperboard" style="color:var(--accent,#C9A961);margin-left:8px"></i>الريلز</b><button class="rl-btn" data-rl="mute" aria-label="الصوت"><i class="fas ${S.rlMuted ? 'fa-volume-xmark' : 'fa-volume-high'}"></i></button></div>
     <div class="rl-sc">${items.join('') || '<div class="rl-em"><i class="fas fa-film"></i>لا توجد فيديوهات منشورة بعد</div>'}</div>`;
   document.body.appendChild(ov); document.body.style.overflow = 'hidden'; S.rlCur = null; navPaint();
   const sc = ov.querySelector('.rl-sc'); PR.attach(sc, () => sc.scrollTop <= 1 && !ov.querySelector('.rlsh') && !ov.classList.contains('mini'), rlRefresh);
@@ -2120,7 +2135,7 @@ function openReels(keep, start){
   if (!keep) history.pushState({rl:1}, ''); ov._hist = true;
   ov.addEventListener('click', async e => { const b = e.target.closest('[data-rl]'); if (!b){ ov.querySelectorAll('.rl-pk.show').forEach(x => x.classList.remove('show')); return; } const k = b.dataset.rl, pid = b.dataset.id, p = pid && rlFind(pid), it = b.closest('.rl-it');
     if (!['like'].includes(k)) ov.querySelectorAll('.rl-pk.show').forEach(x => x.classList.remove('show'));
-    if (k === 'close') closeReels(); else if (k === 'mini') rlMinimize(); else if (k === 'mute'){ S.rlMuted = !S.rlMuted; rlMuteIc(); const c = S.rlCur; if (c){ const v = c.querySelector('video'), f = c.querySelector('iframe'); if (v) v.muted = S.rlMuted || v.dataset.mute === '1'; if (f && f.getAttribute('src')) rlCmd(f, S.rlMuted ? 'mute' : 'unMute'); } }
+    if (k === 'close') closeReels(); else if (k === 'mute'){ S.rlMuted = !S.rlMuted; rlMuteIc(); const c = S.rlCur; if (c){ const v = c.querySelector('video'), f = c.querySelector('iframe'); if (v) v.muted = S.rlMuted || v.dataset.mute === '1'; if (f && f.getAttribute('src')) rlCmd(f, S.rlMuted ? 'mute' : 'unMute'); } }
     else if (k === 'like' && p) H.like({dataset:{id:pid}}).catch(() => toast('تعذر تسجيل الإعجاب','error'));
     else if (k === 'react' && p) H.react(b).catch(() => {});
     else if (k === 'cm' && p){ rlSheetClose(); const sh = document.createElement('div'); sh.className = 'rlsh'; sh.dataset.pid = pid; sh._was = S.open.has(pid); sh.innerHTML = `<div class="rlsh-h"><b>التعليقات</b><button class="rl-btn" data-rl="shx" aria-label="إغلاق"><i class="fas fa-xmark"></i></button></div><div class="rlsh-b"></div>`; ov.appendChild(sh); openComments(pid); rlSheetPaint(); }
@@ -2134,7 +2149,15 @@ function openReels(keep, start){
   sc.addEventListener('scroll', () => { ov.querySelectorAll('.rl-pk.show').forEach(x => x.classList.remove('show')); }, {passive:true});
 }
 function closeReels(fromPop){ const ov = document.querySelector('.rlx'); if (!ov) return; clearTimeout(S.rlVt); ov.querySelectorAll('.rl-it').forEach(rlStop); rlSheetClose(); S.rlCur = null; ov.remove(); if (!modals.length) document.body.style.overflow = ''; if (!fromPop && history.state && history.state.rl) history.back(); draw(); }
-addEventListener('popstate', () => { if (document.querySelector('.rlx:not(.mini)')) rlMinimize(); });
+addEventListener('popstate', () => { if (document.querySelector('.rlx:not(.mini)')) closeReels(); });
+/* لما الطالب يخرج من المنصة (التطبيق يروح للخلفية) الفيديو يكمل في PiP برّه المنصة، ولما يرجع يرجع مكانه.
+   ولو المتصفح مش بيدعم PiP (زي آيفون) الفيديو بيقف عادي — من غير أي مربع عائم جوه المنصة. */
+document.addEventListener('visibilitychange', () => {
+  const v = document.querySelector('.rlx video');
+  if (document.hidden){
+    if (v && !v.paused && document.pictureInPictureEnabled && v.requestPictureInPicture && !v.disablePictureInPicture){ try { v.requestPictureInPicture().catch(() => {}); } catch(_){} }
+  } else if (document.pictureInPictureElement){ try { document.exitPictureInPicture().catch(() => {}); } catch(_){} }
+});
 document.addEventListener('keydown', e => { const ov = document.querySelector('.rlx'); if (!ov || ov.classList.contains('mini') || modals.length) return; if (e.key === 'Escape') closeReels(); else if (e.key === ' ' && !/INPUT|TEXTAREA/.test(e.target.tagName)){ e.preventDefault(); rlToggle(S.rlCur); }
   else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !/INPUT|TEXTAREA/.test(e.target.tagName)){ e.preventDefault(); const c = S.rlCur, n = c && (e.key === 'ArrowDown' ? c.nextElementSibling : c.previousElementSibling); if (n && n.classList.contains('rl-it')) n.scrollIntoView({behavior:'smooth'}); } });
 Object.assign(H, {reels:() => openReels()});
@@ -2163,8 +2186,8 @@ function navPaint(){ try { const nb = document.getElementById('bnav'); if (!nb) 
   const d = nb.querySelector('.dot'); if (d) d.hidden = !(liveNow().length || extLives().length); } catch(_){} }
 Object.assign(H, {bnav:t => { const k = t.dataset.t, r = !!document.querySelector('.rlx:not(.mini)');
   if (k === 'reels'){ if (r) PR.run(rlRefresh); else { openReels(); } navPaint(); return; }
-  if (r) rlMinimize();
-  if (S.tab === k || (!S.tab && k === 'posts')) PF.run(refreshCur); else { S.tab = k; S.q = ''; S.limit = 20; draw(); scrollTo({top:0}); }
+  if (r) closeReels();
+  if (S.tab === k || (!S.tab && k === 'posts')) PF.run(refreshCur); else { S.tab = k; S.q = ''; S.limit = 20; lzSync(); draw(); scrollTo({top:0}); }
   navPaint(); }});
 navPaint();
 
