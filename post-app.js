@@ -1846,7 +1846,14 @@ Object.assign(H, {
   pvote:async t => { const p = S.polls.find(x => x.id === t.dataset.id); if (!p || !pOpen(p)) return; if (!uid) return toast('سجّل الدخول أولاً','error');
     const o = t.dataset.o, cur = p.votes?.[uid] || []; let nv = p.multi ? (cur.includes(o) ? cur.filter(x => x !== o) : [...cur, o]) : (cur.includes(o) ? [] : [o]);
     p.votes = {...(p.votes||{})}; if (nv.length) p.votes[uid] = nv; else delete p.votes[uid]; draw();
-    try { await updateDoc(doc(db,'polls',p.id),{[`votes.${uid}`]: nv.length ? nv : deleteField()}); snd('like'); } catch(_){ toast('تعذر تسجيل صوتك','error'); } },
+    const firstVote = !cur.length && nv.length > 0;
+    try { await updateDoc(doc(db,'polls',p.id),{[`votes.${uid}`]: nv.length ? nv : deleteField()}); snd('like');
+      /* إشعار لصاحب الاستطلاع أول مرة بس — مش مع كل تغيير صوت */
+      if (firstVote && p.authorId && p.authorId !== uid){
+        const qs = String(p.question || '').trim(); const snip = qs.length > 60 ? qs.slice(0, 60) + '…' : qs;
+        notify(p.authorId, 'صوت جديد في استطلاعك', `${uName(uid)} صوّت في استطلاعك${snip ? ` «${snip}»` : ''}`, {url: 'post.html'});
+      }
+    } catch(_){ toast('تعذر تسجيل صوتك','error'); } },
   pclose:async t => { const p = S.polls.find(x => x.id === t.dataset.id); if (!p || p.authorId !== uid) return; await updateDoc(doc(db,'polls',p.id), pOpen(p) ? {status:'closed'} : {status:'open', expiresAt:null}); toast(pOpen(p) ? 'تم إغلاق الاستطلاع' : 'تم فتح الاستطلاع'); },
   pdel:async t => { const p = S.polls.find(x => x.id === t.dataset.id); if (!p || p.authorId !== uid) return; if (!(await dialog({title:'حذف الاستطلاع', body:'سيُحذف الاستطلاع مع كل الأصوات.', confirm:'حذف', danger:true}))) return; await deleteDoc(doc(db,'polls',p.id)); toast('تم الحذف'); }
 });
