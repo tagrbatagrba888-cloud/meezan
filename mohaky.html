@@ -593,7 +593,7 @@ $('sclose').onclick=()=>{ST=Object.assign(ST,jp('uniSet',{}));$('set').classList
 setInterval(()=>{if(mode==='play'&&G&&!paused){adv(1/15);G.energy=cl(G.energy-C.diff.drain/100*2.5/15,0,100);hud();if(++tick%15===0)saveNow()}},1000);
 addEventListener('pagehide',()=>{if(G&&!G.done){try{localStorage.uniG=JSON.stringify(G)}catch(e){}}if(db&&online)leaveRoom()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.done)saveNow()});
-(async function boot(){rs();$('co').innerHTML=C.colleges.map(c=>'<option>'+esc(c.name)+'</option>').join('');refreshMenu();world();applyQ();requestAnimationFrame(frame);
+(async function boot(){try{if(firebase.auth)await firebase.auth().signInAnonymously()}catch(e){}rs();$('co').innerHTML=C.colleges.map(c=>'<option>'+esc(c.name)+'</option>').join('');refreshMenu();world();applyQ();requestAnimationFrame(frame);
  if(db){try{const s=await tmo(db.collection('game').doc('config').get(),5000);if(s.exists){const d=s.data();for(const k in d)if(d[k]!=null&&k!=='fb')C[k]=d[k]}}catch(e){}
   try{const m=await tmo(me().get(),4000);if(m.exists&&m.data().banned)banShow(m.data().banReason);
    if(m.exists&&!localStorage.uniG&&m.data().state){const g=fromCloud(m.data());if(!g.done){localStorage.uniG=JSON.stringify(g)}}}catch(e){}}
