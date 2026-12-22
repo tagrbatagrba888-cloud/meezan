@@ -2106,6 +2106,12 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 html[data-theme="dark"] .c-cal-d.sel{background:var(--c-accent);color:var(--c-onaccent)}
 html[data-theme="dark"] .c-cal-d.sel .dot{background:var(--c-onaccent)}
 html[data-theme="dark"] .c-cal-d.today{box-shadow:inset 0 0 0 2px var(--c-accent)}
+
+/* أوفلاين: بانر النسخة المحفوظة */
+.c-off{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border-radius:12px;margin-bottom:8px;
+  background:rgba(201,169,97,.16);border:1px solid var(--c-accent);color:var(--c-ink);font-size:11.5px;font-weight:700;line-height:1.6}
+.c-off i{color:var(--c-accent);font-size:13px;margin-top:2px}
+html[data-theme="dark"] .c-off{background:rgba(201,169,97,.18);color:var(--c-ink)}
 </style>
 <style id="mz-streak-css">
 /* ============================================================
@@ -5648,12 +5654,83 @@ if ('serviceWorker' in navigator) {
       '<span class="c-di-tag">' + esc(tag) + '</span></a>';
   }
 
+  /* ===== أوفلاين: نسخة محفوظة من «المطلوب مني» على الجهاز =====
+     بتتحفظ بمفتاح فيه رقم الطالب، وأي مفتاح لطالب تاني بيتشال أول ما الصفحة تفتح.
+     مفيش درجات ولا إجابات ولا أي حاجة شخصية — أسماء ومواعيد بس. */
+  const MZ_OFF_PREFIX = 'mz_off_v1_';
+  function mzUid() {
+    try {
+      return localStorage.getItem('meezan_user_id') || sessionStorage.getItem('meezan_user_id') || '';
+    } catch (e) { return ''; }
+  }
+  function mzOffPrune() {
+    const uid = mzUid();
+    try {
+      const drop = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf(MZ_OFF_PREFIX) === 0 && k !== MZ_OFF_PREFIX + uid) drop.push(k);
+      }
+      drop.forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
+  }
+  function mzOffSave(items) {
+    const uid = mzUid();
+    if (!uid) return;
+    try {
+      localStorage.setItem(MZ_OFF_PREFIX + uid, JSON.stringify({
+        at: Date.now(),
+        items: items.map(i => ({ k: i.k, id: i.id, name: i.name, at: i.at, dl: i.dl, href: i.href }))
+      }));
+    } catch (e) {}
+  }
+  function mzOffLoad() {
+    const uid = mzUid();
+    if (!uid) return null;
+    try {
+      const raw = localStorage.getItem(MZ_OFF_PREFIX + uid);
+      if (!raw) return null;
+      const d = JSON.parse(raw);
+      if (!d || !d.at || !Array.isArray(d.items)) return null;
+      return d;
+    } catch (e) { return null; }
+  }
+  function mzAgo(ms) {
+    const m = Math.floor((Date.now() - ms) / 60000);
+    if (m < 1) return 'دلوقتي';
+    if (m < 60) return 'قبل ' + AR(m) + ' دقيقة';
+    const h = Math.floor(m / 60);
+    if (h < 24) return 'قبل ' + mzSpan(h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
+    return 'قبل ' + mzSpan(Math.floor(h / 24), 'يوم', 'يومين', 'أيام', 'يوم');
+  }
+  function mzOffBanner(at) {
+    return '<div class="c-off"><i class="fas fa-wifi"></i><span>مش متصل بالنت — دي آخر نسخة محفوظة من «المطلوب مني» على الجهاز، آخر تحديث ' +
+      mzAgo(at) + '. المواعيد ممكن تكون اتغيرت، فاتأكد أول ما النت يرجع.</span></div>';
+  }
+  function paintOffline(cached) {
+    const box = $c('cDueList');
+    if (!box) return;
+    const items = (cached.items || []).filter(i => i && i.name);
+    let h = mzOffBanner(cached.at);
+    h += items.length
+      ? items.slice(0, 3).map(mzRow).join('')
+      : '<div class="c-due-empty">مفيش حاجة محفوظة على الجهاز</div>';
+    box.innerHTML = h;
+  }
+
   function paintDue() {
     const box = $c('cDueList');
     if (!box) return;
-    if (S.exams === null && S.hw === null) { box.innerHTML = '<div class="c-due-empty">…</div>'; return; }
+    if (S.exams === null && S.hw === null) {
+      const cached = mzOffLoad();
+      const off = (typeof navigator !== 'undefined' && navigator.onLine === false);
+      if (cached && (off || Date.now() - (window.__mzBootAt || 0) > 6000)) { paintOffline(cached); return; }
+      box.innerHTML = '<div class="c-due-empty">…</div>';
+      return;
+    }
     const all = mzItems();
     window.__mzDue = all;
+    mzOffSave(all);
     if (!all.length) {
       box.innerHTML = '<div class="c-due-empty">مفيش مطلوب منك دلوقتي 👌<br>أي امتحان أو واجب ينزل هيظهر هنا أول ما ينزل</div>';
       return;
@@ -5712,6 +5789,13 @@ if ('serviceWorker' in navigator) {
       ? '<div class="c-cal-daytitle">' + esc(mzDayLabel(day[0].at)) + '</div>' + day.map(mzRow).join('')
       : '<div class="c-due-empty">مفيش حاجة في اليوم ده</div>';
   }
+
+  /* أول ما الصفحة تفتح: امسح أي نسخة محفوظة لطالب تاني، وجرّب ترسم تاني لو النت رجع */
+  if (!window.__mzBootAt) window.__mzBootAt = Date.now();
+  mzOffPrune();
+  window.addEventListener('offline', () => { try { paintDue(); } catch (e) {} });
+  window.addEventListener('online', () => { try { paintDue(); } catch (e) {} });
+  setTimeout(() => { try { if (S.exams === null && S.hw === null) paintDue(); } catch (e) {} }, 6500);
 
   function wireDue() {
     const btn = $c('cCalBtn');
@@ -6087,4 +6171,5 @@ addEventListener('touchend',function(){if(y0!==null&&dy>130){p.innerHTML='<i cla
 </script>
 </body>
                      </html>
+
 
