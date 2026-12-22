@@ -162,10 +162,11 @@ const isOff = o => !!o.isPlatform || o.authorId === ADMIN;
 function authorOf(o){
   if (isOff(o)) return {id:ADMIN, name:ADMIN_NAME, avatar:LOGO, verified:true, official:true};
   const u = S.users[o.authorId];
-  return {id:o.authorId, name:u ? uName(o.authorId) : (o.authorName||'مستخدم'), avatar:u ? uAvatar(u) : (o.authorAvatar||''), verified:!!S.soc[o.authorId]?.verified, official:false};
+  return {id:o.authorId, name:u ? uName(o.authorId) : (o.authorName||'مستخدم'), avatar:u ? uAvatar(u) : (o.authorAvatar||''), verified:!!S.soc[o.authorId]?.verified, creator:!!(u?.creator || S.soc[o.authorId]?.creator), official:false};
 }
 const avatar = (url, name, cls='av40', logo=false) => `<span class="av ${cls} ${logo?'logo':''}"><b>${esc((name||'م').trim().charAt(0))}</b>${url?`<img src="${esc(url)}" alt="" loading="lazy" onerror="this.style.display='none'">`:''}</span>`;
-const badge = a => a.official ? `<span class="vb gold" title="حساب المنصة الموثّق"><i class="fas fa-circle-check"></i></span><span class="tag-off">المنصة</span>` : a.verified ? `<span class="vb" title="حساب موثّق"><i class="fas fa-circle-check"></i></span>` : '';
+const badge = a => a.official ? `<span class="vb gold" title="حساب المنصة الموثّق"><i class="fas fa-circle-check"></i></span><span class="tag-off">المنصة</span>`
+  : (a.verified ? `<span class="vb" title="حساب موثّق"><i class="fas fa-circle-check"></i></span>` : '') + (a.creator ? `<span class="cb" title="حساب كريتور"><i class="fas fa-star"></i>كريتور</span>` : '');
 const profHref = id => id === uid ? OWN : `${PROFILE}?id=${encodeURIComponent(id)}`;
 const nameLink = a => a.official ? esc(a.name) : `<a href="${profHref(a.id)}">${esc(a.name)}</a>`;
 const avatarLink = (a, cls) => { const h = avatar(a.avatar, a.name, cls, a.official); return a.official ? h : `<a class="av-a" href="${profHref(a.id)}" aria-label="${esc(a.name)}">${h}</a>`; };
@@ -309,6 +310,59 @@ function statusBar(p){ const st = p.status||'published';
   if (st==='rejected') return `<div class="st-bar r"><i class="fas fa-ban"></i> مرفوض${p.rejectReason?` — ${esc(p.rejectReason)}`:''}</div>`;
   return ''; }
 
+/* ============ ⭐ صفحة الكريتور ============ */
+/* الأرقام كلها من حقول موجودة أصلاً في مستندات المنشورات — مفيش أي كتابة على مشاهدة ولا فتح.
+   القراءة بتحصل مرة واحدة بس لما الصفحة تتفتح، مش مع الفيد. */
+const creatorCfg = () => (S.cfg && S.cfg.creator) || {};
+/* جمع عربي صح: ١ مفرد، ٢ مثنى، ٣-١٠ جمع، ١١+ مفرد */
+const plu = (n, one, two, few, many) => { const k = Math.abs(Number(n) || 0); if (k === 1) return one; if (k === 2) return two; const m = k % 100; if (m >= 3 && m <= 10) return few; return many; };
+function creatorStats(list){
+  const ps = (list||[]).filter(p => !p.isAd && (p.status||'published') === 'published');
+  const num = v => Number(v) || 0;
+  const likesOf = p => Object.keys(p.reactions || {}).length;
+  const out = {posts: ps.length, likes: 0, comments: 0, gifts: 0, giftsMoney: 0, shares: 0, best: null, bestLikes: 0};
+  ps.forEach(p => {
+    const l = likesOf(p); out.likes += l; out.comments += num(p.commentsCount); out.shares += num(p.sharesCount);
+    out.gifts += num(p.giftsCount); out.giftsMoney += num(p.giftsTotal);
+    if (l > out.bestLikes){ out.bestLikes = l; out.best = p; }
+  });
+  out.giftsMoney = Math.round(out.giftsMoney * 100) / 100;
+  return out;
+}
+function creatorReady(st, cfg){
+  const need = {posts: Number(cfg.minPosts) || 0, likes: Number(cfg.minLikes) || 0, gifts: Number(cfg.minGifts) || 0};
+  const has = {posts: st.posts, likes: st.likes, gifts: st.gifts};
+  const ok = need.posts <= has.posts && need.likes <= has.likes && need.gifts <= has.gifts;
+  return {ok, need, has};
+}
+async function creatorPage(target){
+  const id = target || uid;
+  if (!id) return toast('سجّل الدخول الأول','error');
+  const a = authorOf({authorId:id}), own = id === uid, cfg = creatorCfg();
+  const ov = openModal(`${mh(own ? 'صفحة الكريتور بتاعتك' : `صفحة الكريتور — ${a.name}`,'fa-star')}<div class="mb" id="crBody">
+      <div class="cm-loading"><i class="fas fa-spinner fa-spin"></i> جارٍ حساب أرقامك…</div></div>
+      <div class="mf"><button class="btn ghost" data-a="closeModal">إغلاق</button></div>`, {});
+  const body = ov.querySelector('#crBody');
+  let ps = [];
+  try { const sn = await getDocs(query(collection(db,'posts'), where('authorId','==',id), limit(50))); ps = sn.docs.map(d => ({id:d.id, ...d.data({serverTimestamps:'estimate'})})); }
+  catch(e){ body.innerHTML = '<p class="dl-p">تعذّر تحميل الأرقام — جرّب تاني.</p>'; return; }
+  const st = creatorStats(ps), rd = creatorReady(st, cfg), isCr = !!a.creator;
+  const box = (ic, v, t) => `<div class="cr-b"><i class="fas ${ic}"></i><b>${ar(v)}</b><span>${t}</span></div>`;
+  const lbl = (v, one, two, few, many) => plu(v, one, two, few, many);
+  const bar = (label, has, need) => { if (!need) return ''; const pc = Math.min(100, Math.round(has / need * 100));
+    return `<div class="cr-p"><div class="cr-pl"><span>${label}</span><b>${ar(has)} / ${ar(need)}</b></div><div class="cr-pb"><i style="width:${pc}%"></i></div></div>`; };
+  const best = st.best ? `<div class="cr-best"><div class="cr-bt"><i class="fas fa-crown"></i> أفضل منشور</div>
+      <div class="cr-bx">${esc(String(st.best.text||'').slice(0,140) || 'منشور بوسائط')}</div>
+      <div class="cr-bm"><span><i class="fas fa-thumbs-up"></i> ${ar(st.bestLikes)}</span><span><i class="fas fa-comment"></i> ${ar(Number(st.best.commentsCount)||0)}</span><button class="btn xs" data-a="openPost" data-id="${esc(st.best.id)}">افتح المنشور</button></div></div>` : '';
+  body.innerHTML = `
+    <div class="cr-head">${avatar(a.avatar, a.name, 'av48')}<div><b>${esc(a.name)}${badge(a)}</b><small>${isCr ? 'حساب كريتور' : (rd.ok ? 'وصلت لشروط الكريتور' : 'لسه بتبدأ')}</small></div></div>
+    <div class="cr-grid">${box('fa-newspaper', st.posts, lbl(st.posts,'منشور واحد','منشورين','منشورات','منشور'))}${box('fa-thumbs-up', st.likes, lbl(st.likes,'إعجاب واحد','إعجابين','إعجابات','إعجاب'))}${box('fa-comment', st.comments, lbl(st.comments,'تعليق واحد','تعليقين','تعليقات','تعليق'))}${box('fa-gift', st.gifts, lbl(st.gifts,'هدية واحدة','هديتين','هدايا','هدية'))}${box('fa-share', st.shares, lbl(st.shares,'مشاركة واحدة','مشاركتين','مشاركات','مشاركة'))}${box('fa-coins', st.giftsMoney, 'قيمة الهدايا')}</div>
+    ${(cfg.minPosts||cfg.minLikes||cfg.minGifts) ? `<div class="cr-prog"><div class="cr-pt"><i class="fas fa-bullseye"></i> شروط شارة الكريتور</div>
+      ${bar('المنشورات', rd.has.posts, rd.need.posts)}${bar('الإعجابات', rd.has.likes, rd.need.likes)}${bar('الهدايا', rd.has.gifts, rd.need.gifts)}
+      <small>${rd.ok ? 'وصلت لكل الشروط — الشارة بتتفعّل من الإدارة.' : 'لسه محتاج تكمّل الشروط اللي فوق.'}</small></div>` : ''}
+    ${best}
+    <p class="dl-p" style="margin-top:10px">الأرقام محسوبة من آخر ${ar(ps.length)} ${plu(ps.length,'منشور','منشورين','منشورات','منشور')} ليك${ps.length>=50?' (الحد الأقصى للتحميل)':''}. المشاهدات مش محسوبة لأن مفيش عدّاد مشاهدة في المنصة — ومش هنضيف واحد بيكتب مع كل فتح.</p>`;
+}
 function blockedModal(){
   const m = blkMap(), ids = Object.keys(m).filter(k => m[k]);
   const rows = ids.length ? ids.map(id => `<div data-brow="1" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">${avatar(uAvatar(S.users[id]||{}),uName(id),'av34')}<b style="flex:1;font-size:14px;color:var(--text-main)">${esc(uName(id))}</b><button class="btn xs" data-a="unblock" data-id="${esc(id)}"><i class="fas fa-rotate-left"></i> إلغاء الحظر</button></div>`).join('')
@@ -322,7 +376,7 @@ const giftStat = p => { const n = Number(p.giftsCount) || 0; if (!(n > 0)) retur
 function card(p){
   const id = p.id, a = authorOf(p), off = a.official, own = !off && p.authorId === uid, rs = rsum(p), st = p.status||'published', open = S.open.has(id);
   const hasMedia = (p.media||[]).length > 0, bg = (!hasMedia && p.bg && !p.sharedPost && (p.text||'').length < 140) ? p.bg : '', cat = CMAP[p.category], canF = !off && !own, fol = followersOf(a.id);
-  const menu = [['copy','fa-link','نسخ رابط المنشور'], (p.media||[]).some(dlOk) ? ['download','fa-download','تحميل'] : null, own&&!p.isAd ? ['edit','fa-pen','تعديل المنشور'] : null, own&&!p.isAd&&st==='published' ? ['boost','fa-rectangle-ad','ترويج كإعلان ممول'] : null, (!off&&!own&&p.authorId) ? ['pgift','fa-gift','إرسال هدية'] : null, (!off&&!own&&p.authorId&&!isBlocked(p.authorId)) ? ['block','fa-ban','حظر هذا المستخدم'] : null, (!off&&!own&&p.authorId&&isBlocked(p.authorId)) ? ['unblock','fa-ban','إلغاء حظر هذا المستخدم'] : null, (!off&&!own) ? ['report','fa-flag','إبلاغ عن المنشور'] : null]
+  const menu = [['copy','fa-link','نسخ رابط المنشور'], (p.media||[]).some(dlOk) ? ['download','fa-download','تحميل'] : null, own&&!p.isAd ? ['edit','fa-pen','تعديل المنشور'] : null, own&&!p.isAd ? ['myCreator','fa-star','صفحة الكريتور'] : null, own&&!p.isAd&&st==='published' ? ['boost','fa-rectangle-ad','ترويج كإعلان ممول'] : null, (!off&&!own&&p.authorId) ? ['pgift','fa-gift','إرسال هدية'] : null, (!off&&!own&&p.authorId&&!isBlocked(p.authorId)) ? ['block','fa-ban','حظر هذا المستخدم'] : null, (!off&&!own&&p.authorId&&isBlocked(p.authorId)) ? ['unblock','fa-ban','إلغاء حظر هذا المستخدم'] : null, (!off&&!own) ? ['report','fa-flag','إبلاغ عن المنشور'] : null]
     .filter(Boolean).map(([k,ic,t]) => `<button data-a="${k}" data-id="${id}"><i class="fas ${ic}"></i>${t}</button>`).join('') + (own ? `<button class="d" data-a="del" data-id="${id}"><i class="fas fa-trash"></i>حذف المنشور</button>` : '');
   const ad = p.ad||{}, adFollow = p.isAd && ad.goal==='followers' && canF;
   return `<article class="post ${off?'official':''} ${p.isAd?'ad':''}" data-post="${id}">
@@ -685,6 +739,8 @@ const H = {
   myAds:myAdsModal,
   refreshFeed:() => { S.order = null; scrollTo({top:0, behavior:'smooth'}); draw(); },
   home: () => { location.href = 'index.html'; }, newPost:t => openComposer({pick:t.dataset.t||null}), verifyReq:verifyModal, blocked:blockedModal,
+  creatorPage:() => creatorPage(uid), myCreator:t => creatorPage(uid),
+  openPost:t => { const id = t.dataset.id; const p = P(id); if (!p) return; S.open.add(id); S.tab='posts'; draw(); const el = document.querySelector(`article.post[data-post="${id}"]`); if (el) el.scrollIntoView({behavior:'smooth', block:'center'}); },
   block: async t => { const p = P(t.dataset.id); if (!p) return; const a = authorOf(p); if (!a.id) return;
     const yes = await dialog({title:`حظر ${a.name}`, body:`مش هتشوف منشورات ${esc(a.name)} ولا تعليقاته. تقدر ترجع عن الحظر في أي وقت من قائمة «المحظورين».`, confirm:'حظر', danger:true});
     if (!yes) return;
@@ -2260,3 +2316,4 @@ Object.assign(H, {bnav:t => { const k = t.dataset.t, r = !!document.querySelecto
 navPaint();
 
 paint();
+{ const cq = new URLSearchParams(location.search).get('creator'); if (cq === '1') setTimeout(() => { try { creatorPage(uid); } catch(_){} }, 700); }
