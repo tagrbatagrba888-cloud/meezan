@@ -44,10 +44,23 @@ const ytId = u => { const m = String(u||'').match(/(?:youtu\.be\/|youtube\.com\/
 const ytFrame = id => `<div class="vp" data-yt="${id}"></div>`;
 /* ===== عرض المزيد: أي وصف أكثر من 3 كلمات يظهر أول 3 كلمات + «عرض المزيد» ===== */
 const MZO = new Set();
-const mzMore = (text, key) => { text = String(text == null ? '' : text); const m = text.match(/^\s*\S+(?:\s+\S+){2}/);
-  if (!m || !text.slice(m[0].length).trim()) return fmt(text);
+const mzMore = (text, key) => {
+  text = String(text == null ? '' : text);
+  /* المعاينة كانت أول ٣ كلمات بس — بقت ٣ سطور تقريبًا، والقطع عند نهاية جملة لو فيه */
+  const LIMIT = 165;
+  if (text.length <= LIMIT) return fmt(text);
+  let head = text.slice(0, LIMIT);
+  const sent = head.match(/^[\s\S]*[.!?؟\n]/);
+  if (sent && sent[0].trim().length >= 60) head = sent[0];
+  else head = head.replace(/\s+\S*$/, '');
+  const tail = text.slice(head.length);
+  if (!tail.trim()) return fmt(text);
   const open = MZO.has(key);
-  return fmt(m[0]) + `<span class="mz-rest"${open ? '' : ' hidden'}>${fmt(text.slice(m[0].length))}</span><span class="mz-dots"${open ? ' hidden' : ''}>… </span><button type="button" class="mz-more" data-mz-k="${esc(key)}">${open ? 'عرض أقل' : 'عرض المزيد'}</button>`; };
+  /* «عرض المزيد» في سطر لوحده بلون مميز، و«عرض أقل» تحت البوست المفتوح */
+  return fmt(head)
+    + `<span class="mz-rest"${open ? '' : ' hidden'}>${fmt(tail)}</span>`
+    + (open ? '' : '<span class="mz-dots">…</span>')
+    + `<button type="button" class="mz-more" data-mz-k="${esc(key)}">${open ? 'عرض أقل' : 'عرض المزيد'}</button>`; };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.mz-more'); if (!b) return; e.preventDefault(); e.stopPropagation();
   const par = b.parentElement, rest = par.querySelector(':scope > .mz-rest'), dots = par.querySelector(':scope > .mz-dots'); if (!rest) return; const open = rest.hidden;
   rest.hidden = !open; if (dots) dots.hidden = open; b.textContent = open ? 'عرض أقل' : 'عرض المزيد'; const k = b.dataset.mzK; if (k) { if (open) MZO.add(k); else MZO.delete(k); }
