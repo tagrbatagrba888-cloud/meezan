@@ -395,6 +395,15 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'
 const num = (n) => Number(n || 0), r2 = (n) => Math.round(num(n) * 100) / 100;
 const fmt = (n) => num(n).toLocaleString('ar-EG-u-nu-latn', { maximumFractionDigits: 2 });
 const money = (n) => `${fmt(n)} ${CUR}`;
+/* سعر المنتج: رقم صالح أو null. الكارت والسلة والدفع كلهم بيقروا من هنا،
+   فمستحيل يعرضوا رقم ويحصّلوا رقم تاني. السعر الناقص بيترفض، مش بيتحوّل لصفر. */
+function priceOf(p) {
+  if (!p) return null;
+  const raw = p.price;
+  if (raw === null || raw === undefined || raw === '') return null;
+  const n = Number(raw);
+  return (isFinite(n) && n >= 0) ? r2(n) : null;
+}
 const iso = () => new Date().toISOString();
 const newId = (p) => p + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
 const fmtDate = (d) => { try { return new Date(d).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } };
@@ -424,8 +433,11 @@ $('nav').onclick = (e) => { const b = e.target.closest('button'); if (b) go(b.da
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 
 // 📡 البيانات (Real-time)
-let wallet = {}, cfg = {}, products = [], reqs = [], txs = [];
-const bal = () => num(wallet.balance);
+let wallet = null, cfg = {}, products = [], reqs = [], txs = [];
+/* فرع الفشل: قبل ما المحفظة توصل مكانش فيه فرق بين «الرصيد صفر» و«لسه مش عارفين».
+   دلوقتي null = مش معروف، وبنعرض «—» بدل ما نقول للطالب إن رصيده صفر. */
+const bal = () => (wallet === null ? null : num(wallet.balance));
+const balText = () => (bal() === null ? '—' : money(bal()));
 if (uid) {
   onSnapshot(doc(db, 'wallets', uid), (s) => { wallet = s.exists() ? s.data() : {}; renderWallet(); }, () => toast('تعذّر تحميل المحفظة', 'error'));
   onSnapshot(query(collection(db, 'wallet_transactions'), where('userId', '==', uid)), (s) => { txs = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.visibleToUser !== false).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); renderTx(); renderWallet(); }, () => toast('تعذّر تحميل المعاملات', 'error'));
@@ -459,7 +471,8 @@ function txRow(t) {
 }
 const EMPTY = (i, m) => `<div class="empty"><i class="fas fa-${i}"></i>${m}</div>`;
 function renderWallet() {
-  $('balV').textContent = uid ? fmt(bal()) : '—'; $('balV').style.color = (uid && bal() < 0) ? '#E74C3C' : '';
+  $('balV').textContent = (uid && bal() !== null) ? fmt(bal()) : '—';
+  $('balV').style.color = (uid && bal() !== null && bal() < 0) ? '#E74C3C' : '';
   $('lastTx').innerHTML = txs.length ? txs.slice(0, 5).map(txRow).join('') : EMPTY('receipt', 'لا توجد معاملات بعد');
   $('stGift').textContent = fmt(txs.filter(isReward).reduce((a, t) => a + num(t.amount), 0));
   $('stSpent').textContent = fmt(txs.filter(isBuy).reduce((a, t) => a + num(t.amount), 0));
@@ -470,7 +483,7 @@ function renderWallet() {
   const sb = $('shopBal');
   if (sb) {
     sb.hidden = false;
-    sb.innerHTML = `<div><div class="shopbal-k">رصيدك في المتجر</div><div class="shopbal-v">${esc(money(bal()))}</div></div><button class="shopbal-btn" type="button" id="shopDep"><i class="fas fa-plus"></i> اشحن</button>`;
+    sb.innerHTML = `<div><div class="shopbal-k">رصيدك في المتجر</div><div class="shopbal-v">${esc(balText())}</div></div><button class="shopbal-btn" type="button" id="shopDep"><i class="fas fa-plus"></i> اشحن</button>`;
   }
 
   // ملخص الشهر الحالي
@@ -527,7 +540,7 @@ function openReq(t) {
   $('rqRcWrap').style.display = dep ? '' : 'none'; $('rqPrev').style.display = 'none'; $('rqFile').value = '';
   $('rqAmt').value = ''; $('rqDet').value = ''; $('rqNote').value = ''; hideErr('rqErr');
   const lim = [mn ? 'أقل مبلغ ' + money(mn) : '', mx ? 'أقصى مبلغ ' + money(mx) : ''].filter(Boolean).join(' • ');
-  $('rqHint').innerHTML = (dep ? 'حوّل المبلغ ثم أرفق صورة الإيصال لتتم مراجعته.' : `رصيدك المتاح للسحب: <b>${esc(money(bal()))}</b>`) + (lim ? `<br>${esc(lim)}` : '');
+  $('rqHint').innerHTML = (dep ? 'حوّل المبلغ ثم أرفق صورة الإيصال لتتم مراجعته.' : `رصيدك المتاح للسحب: <b>${esc(balText())}</b>`) + (lim ? `<br>${esc(lim)}` : '');
   openM('reqModal');
 }
 $('openDep').onclick = () => openReq('deposit'); $('openWd').onclick = () => openReq('withdraw');
@@ -542,6 +555,7 @@ $('rqOk').onclick = async () => {
   if (!(amount > 0)) return showErr('rqErr', 'أدخل مبلغاً صحيحاً');
   if (mn && amount < mn) return showErr('rqErr', `أقل مبلغ ${dep ? 'للإيداع' : 'للسحب'} هو ${money(mn)}`);
   if (mx && amount > mx) return showErr('rqErr', `أقصى مبلغ ${dep ? 'للإيداع' : 'للسحب'} هو ${money(mx)}`);
+  if (!dep && bal() === null) return showErr('rqErr', 'لسه بنحمّل رصيدك، جرّب تاني بعد لحظة');
   if (!dep && amount > bal()) return showErr('rqErr', 'رصيدك لا يكفي لهذا السحب');
   if (det.length < 3) return showErr('rqErr', dep ? 'أدخل بيانات التحويل' : 'أدخل رقم أو حساب الاستلام');
   if (dep && !rqImg) return showErr('rqErr', 'أرفق صورة إيصال التحويل');
@@ -564,13 +578,16 @@ function renderShop() {
   $('catChips').innerHTML = products.length ? chipList.map(c => `<button class="chip ${c === cat ? 'on' : ''}" data-c="${esc(c)}">${chipLabel(c)}</button>`).join('') : '';
   const q = norm($('shopQ').value);
   let l = products.filter(p => (cat === 'all' || cat === '__afford' || p.category === cat) && (!q || norm(p.name + ' ' + (p.description || '')).includes(q)));
-  if (cat === '__afford') l = l.filter(p => num(p.price) <= balNow && (p.stock == null || num(p.stock) > 0));
+  if (cat === '__afford' && balNow !== null) l = l.filter(p => { const pr = priceOf(p); return pr !== null && pr <= balNow && (p.stock == null || num(p.stock) > 0); });
   $('prodGrid').innerHTML = l.length ? l.map(p => {
     const out = p.stock != null && num(p.stock) <= 0, low = p.stock != null && num(p.stock) > 0 && num(p.stock) <= 3;
-    const short = !out && balNow > 0 && num(p.price) > balNow;
+    const pr = priceOf(p);
+    const badPrice = pr === null;
+    const short = !out && !badPrice && balNow > 0 && pr > balNow;
     return `<div class="pc"><div class="pimg">${isImg(p.image) ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : '<i class="fas fa-image"></i>'}${out ? '<span class="tag bad tg">نفد</span>' : low ? `<span class="tag wait tg">متبقي ${fmt(p.stock)}</span>` : ''}</div>
-      <div class="pb"><div class="pn">${esc(p.name)}</div>${p.description ? `<div class="pd">${esc(p.description)}</div>` : ''}<div class="pp">${esc(money(p.price))}</div>
-      ${short ? `<div class="pshort">ناقصك ${esc(money(r2(num(p.price) - balNow)))}</div>` : ''}
+      <div class="pb"><div class="pn">${esc(p.name)}</div>${p.description ? `<div class="pd">${esc(p.description)}</div>` : ''}<div class="pp">${badPrice ? 'السعر مش محدد' : esc(money(pr))}</div>
+      ${badPrice ? '<div class="pshort">المنتج ده مش متاح للشراء دلوقتي</div>' : ''}
+      ${short ? `<div class="pshort">ناقصك ${esc(money(r2(pr - balNow)))}</div>` : ''}
       <button class="btn btn-p btn-s" data-buy="${esc(p.id)}" ${out ? 'disabled' : ''}><i class="fas fa-bag-shopping"></i> ${out ? 'غير متاح' : 'شراء'}</button></div></div>`;
   }).join('') : `<div style="grid-column:1/-1">${EMPTY(cat === '__afford' ? 'wallet' : 'box-open', cat === '__afford' ? 'مفيش منتج في حدود رصيدك دلوقتي' : 'لا توجد منتجات')}</div>`;
 }
@@ -588,15 +605,25 @@ function calcCoupon(c, p) {
   if (!c.allUsers && !(c.userIds || []).includes(uid)) return { err: 'هذا الكود غير مخصص لك' };
   if (c.usedBy && c.usedBy[uid]) return { err: 'لقد استخدمت هذا الكود من قبل' };
   if (!c.allProducts && !(c.productIds || []).includes(p.id)) return { err: 'الكود لا ينطبق على هذا المنتج' };
-  let d = c.type === 'percent' ? num(p.price) * num(c.value) / 100 : num(c.value);
+  const pr = priceOf(p);
+  if (pr === null) return { err: 'سعر المنتج مش محدد — كلّم الأدمن' };
+  let d = c.type === 'percent' ? pr * num(c.value) / 100 : num(c.value);
   if (c.type === 'percent' && num(c.maxDiscount) > 0) d = Math.min(d, num(c.maxDiscount));
-  return { disc: r2(Math.min(d, num(p.price))) };
+  if (!isFinite(d) || d < 0) return { err: 'كود الخصم مش صالح' };   /* خصم مش رقم = مفيش شراء */
+  return { disc: r2(Math.min(d, pr)) };
 }
 function buyUI() {
-  const tot = r2(Math.max(0, num(bP.price) - bDisc));
-  $('byPrice').textContent = money(bP.price); $('byDiscRow').style.display = bDisc ? '' : 'none'; $('byDisc').textContent = '− ' + money(bDisc);
-  $('byBal').textContent = money(bal()); $('byTot').textContent = money(tot);
-  $('byOk').disabled = false;
+  const pr = priceOf(bP);
+  const bad = pr === null;
+  const tot = bad ? null : r2(Math.max(0, pr - bDisc));
+  $('byPrice').textContent = bad ? 'مش محدد' : money(pr);
+  $('byDiscRow').style.display = bDisc ? '' : 'none';
+  $('byDisc').textContent = '− ' + money(bDisc);
+  $('byBal').textContent = balText();
+  $('byTot').textContent = bad ? '—' : money(tot);
+  /* لو السعر مش صالح، الزرار يتقفل بدل ما الطالب يدفع رقم الكارت مش بيقوله */
+  $('byOk').disabled = bad;
+  if (bad) showErr('byErr', 'المنتج ده سعره مش محدد، مش متاح للشراء دلوقتي');
 }
 function openBuy(p) { if (!p) return; bP = p; bCode = ''; bDisc = 0; $('byName').textContent = p.name; $('byCode').value = ''; hideErr('byErr'); buyUI(); openM('buyModal'); }
 $('byApply').onclick = async () => {
@@ -614,10 +641,14 @@ $('byOk').onclick = async () => {
     await runTransaction(db, async (tx) => {
       const [ps, ws, cs] = await Promise.all([tx.get(pRef), tx.get(wRef), cRef ? tx.get(cRef) : Promise.resolve(null)]);
       if (!ps.exists() || ps.data().active === false) throw new Error('المنتج لم يعد متاحاً');
-      const p = ps.data(), price = num(p.price);
+      const p = ps.data();
+      /* منتج من غير سعر مكان بيتباع ببلاش: num() بترجّع صفر لأي حاجة ناقصة */
+      const price = priceOf(p);
+      if (price === null) throw new Error('سعر المنتج مش محدد — كلّم الأدمن');
       if (p.stock != null && num(p.stock) <= 0) throw new Error('نفد هذا المنتج');
       let disc = 0; if (cRef) { const r = calcCoupon(cs.exists() ? cs.data() : null, { ...p, id: bP.id }); if (r.err) throw new Error(r.err); disc = r.disc; }
       const total = r2(Math.max(0, price - disc)), cur = ws.exists() ? num(ws.data().balance) : 0;
+      if (!isFinite(total) || total < 0) throw new Error('الإجمالي مش صحيح — جرّب تاني');
       if (cur < total) throw new Error('رصيدك لا يكفي — اشحن محفظتك أولاً');
       after = r2(cur - total); const now = iso();
       tx.set(wRef, { userId: uid, userName: uName, role, balance: after, updatedAt: now }, { merge: true });
