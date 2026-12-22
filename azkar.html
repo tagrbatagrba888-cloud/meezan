@@ -401,13 +401,16 @@ $('grid').onclick=e=>{const t=e.target.closest('[data-s]');if(t)openSec(t.datase
 renderHome();
 
 // ===== تحميل الأذكار =====
+let loadFailed=false;
 async function loadSec(k,force){
+  loadFailed=false;
   if(MEM[k]&&!force)return MEM[k];
   let c=null;try{c=await kv('items:'+k)}catch(e){}
-  if(c&&c.v===CFG.dataVersion&&c.rows&&!force){MEM[k]=c.rows;return c.rows}
+  /* كاش فاضي مش محتوى: ما يوقفش القراءة من السيرفر */
+  if(c&&c.v===CFG.dataVersion&&c.rows&&c.rows.length&&!force){MEM[k]=c.rows;return c.rows}
   if(navigator.onLine){try{const s=await getDocs(query(collection(db,'azkarItems'),where('section','==',k)));
     const rows=s.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.on!==false&&r.text).sort((a,b)=>(a.order||0)-(b.order||0));
-    await kv('items:'+k,{v:CFG.dataVersion,rows});MEM[k]=rows;return rows}catch(e){console.error(e)}}
+    await kv('items:'+k,{v:CFG.dataVersion,rows});MEM[k]=rows;return rows}catch(e){console.error(e);if(!c)loadFailed=true}}
   MEM[k]=c?c.rows:[];return MEM[k]}
 
 // ===== القارئ =====
@@ -434,7 +437,13 @@ function render(){
   const st=getSt(CUR),L=list();
   const cats=[...new Set(ROWS.map(r=>r.cat).filter(Boolean))];
   const ch=$('chips');if(cats.length>1){ch.hidden=false;ch.innerHTML=`<button type="button" data-c="" class="${!CAT?'on':''}">الكل</button>`+cats.map(c=>`<button type="button" data-c="${esc(c)}" class="${CAT===c?'on':''}">${esc(c)}</button>`).join('')}else ch.hidden=true;
-  if(!L.length){$('rl').innerHTML='<p class="empty">لا يوجد محتوى في هذا القسم بعد</p>';progress();return}
+  if(!L.length){
+    /* قراءة فاشلة مش «مفيش محتوى» */
+    $('rl').innerHTML=loadFailed
+      ? '<div class="empty"><p>تعذّر تحميل الأذكار.</p><p>مش معناها إن المحتوى اتشال — دي قراءة فشلت. جرّب تاني.</p><button type="button" class="more" id="rtry">محاولة تانية</button></div>'
+      : '<p class="empty">لا يوجد محتوى في هذا القسم بعد</p>';
+    const rb=$('rtry'); if(rb) rb.onclick=async()=>{ rb.disabled=true; ROWS=await loadSec(CUR,true); render(); };
+    progress();return}
   const isDone=r=>(st[r.id]??(r.count||1))<=0;
   let ai=L.findIndex((r,i)=>i>=START&&!isDone(r));
   if(ai<0)ai=L.findIndex(r=>!isDone(r));
