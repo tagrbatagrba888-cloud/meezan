@@ -1971,6 +1971,26 @@
   .gate-btn:active { transform: scale(0.97); }
   .gate-btn[disabled] { opacity: 0.6; pointer-events: none; }
 
+  .gate-skip {
+    display: block; width: 100%; margin-top: 6px; padding: 11px 6px;
+    background: none; border: none; cursor: pointer; font-family: inherit;
+    font-size: 13px; font-weight: 800; color: var(--text-sub); text-decoration: underline;
+  }
+  .gate-skip:hover { color: var(--primary); }
+
+  .mz-notif-off {
+    display: none; align-items: center; gap: 10px; justify-content: space-between;
+    margin: 10px auto 0; max-width: 560px; padding: 10px 14px; border-radius: 14px;
+    background: var(--bg-input); border: 1px solid var(--border);
+    font-size: 12.5px; font-weight: 800; color: var(--text-main);
+  }
+  .mz-notif-off.on { display: flex; }
+  .mz-notif-off button {
+    border: none; cursor: pointer; font-family: inherit; font-weight: 800; font-size: 12.5px;
+    padding: 8px 12px; border-radius: 10px; background: var(--c-ok); color: #fff; white-space: nowrap;
+  }
+  [data-theme="dark"] .mz-notif-off button { color: #0F1B16; }
+
   .gate-how { text-align: right; margin-top: 4px; padding: 14px 14px 6px; border-radius: 16px; background: var(--bg-input); border: 1px solid var(--border); }
   .gate-how-title { font-size: 12.5px; font-weight: 800; margin-bottom: 10px; color: var(--primary); }
   .gate-how ol { list-style: none; counter-reset: g; }
@@ -6263,6 +6283,35 @@ if ('serviceWorker' in navigator) {
   var notifSupported = function () { return 'Notification' in window; };
   var perm = function () { return notifSupported() ? Notification.permission : 'unsupported'; };
 
+  /* البوابة ليها طريق للعبور: الاختيار بيتسجل على الجهاز، ومفيش قفل نهائي */
+  var SKIP_KEY = 'mz_gate_skip_v1';
+  function gateSkipped() { try { return localStorage.getItem(SKIP_KEY) === '1'; } catch (e) { return false; } }
+  function setSkip(label, handler) {
+    var b = $('gateSkip');
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button'; b.id = 'gateSkip'; b.className = 'gate-skip';
+      var box = document.querySelector('#gateOverlay .gate-box');
+      if (box) box.appendChild(b);
+    }
+    if (!label) { b.style.display = 'none'; b.onclick = null; return; }
+    b.style.display = 'block';
+    b.textContent = label;
+    b.onclick = handler;
+  }
+  var offBar = null;
+  function notifOffBar(on) {
+    if (!offBar) {
+      offBar = document.createElement('div');
+      offBar.className = 'mz-notif-off';
+      offBar.innerHTML = '<span><i class="fas fa-bell-slash"></i> الإشعارات متوقفة — مش هتوصلك تنبيهات الامتحانات والواجبات</span><button type="button">فعّل الإشعارات</button>';
+      offBar.querySelector('button').addEventListener('click', function () { requestNotif(); });
+      var home = document.getElementById('cHome');
+      if (home) home.insertBefore(offBar, home.firstChild); else document.body.appendChild(offBar);
+    }
+    offBar.classList.toggle('on', !!on);
+  }
+
   function steps(list) { $('gateHowList').innerHTML = list.map(function (t) { return '<li><span>' + t + '</span></li>'; }).join(''); }
   function show(on) {
     $('gateOverlay').classList.toggle('show', on);
@@ -6296,10 +6345,11 @@ if ('serviceWorker' in navigator) {
   function renderInstall() {
     if (justInstalled) {
       frame(1, 'fas fa-circle-check', false, 'تم تثبيت التطبيق ✓', 'افتح «ميزان» من الشاشة الرئيسية في جهازك لإكمال التفعيل.');
-      setBtn(null); setHow(null);
+      setBtn(null); setHow(null); setSkip(null);
       return;
     }
     frame(1, 'fas fa-mobile-screen-button', false, 'ثبّت التطبيق للمتابعة', 'لا يمكن استخدام ميزان من المتصفح مباشرة. ثبّت التطبيق على جهازك أولاً.');
+    setSkip(null);
     var dp = window.__deferredInstall;
     if (dp) {
       setBtn('تثبيت التطبيق الآن', 'fas fa-download', function () {
@@ -6337,9 +6387,11 @@ if ('serviceWorker' in navigator) {
     if (p === 'unsupported') {
       frame(2, 'fas fa-bell-slash', true, 'الإشعارات غير مدعومة', 'متصفح جهازك لا يدعم الإشعارات. افتح الموقع من متصفح حديث مثل Chrome أو Safari (آيفون 16.4 أو أحدث).');
       setBtn(null); setHow(null);
+      setSkip('متابعة من غير إشعارات', skipNow);
     } else if (p === 'denied') {
-      frame(2, 'fas fa-bell-slash', true, 'الإشعارات محظورة', 'لن تتمكن من استخدام ميزان قبل السماح بالإشعارات من إعدادات جهازك.');
+      frame(2, 'fas fa-bell-slash', true, 'الإشعارات محظورة', 'مش هتوصلك تنبيهات الامتحانات والواجبات لحد ما تسمح بالإشعارات من إعدادات جهازك. تقدر تكمل من غيرها وتفعّلها في أي وقت من الصفحة الرئيسية.');
       setBtn('فعّلتها، أعد المحاولة', 'fas fa-rotate-right', function () { location.reload(); });
+      setSkip('متابعة من غير إشعارات', skipNow);
       setHow('كيف أسمح بالإشعارات؟', isIOS ? [
         'افتح <b>الإعدادات</b> في الآيفون ← <b>الإشعارات</b>',
         'اختر تطبيق <b>ميزان</b>',
@@ -6352,6 +6404,7 @@ if ('serviceWorker' in navigator) {
     } else {
       frame(2, 'fas fa-bell', false, 'فعّل الإشعارات للمتابعة', 'نحتاج الإشعارات لإيصال الامتحانات والواجبات والتنبيهات المهمة لك فور صدورها.');
       setBtn('تفعيل الإشعارات', 'fas fa-bell', requestNotif);
+      setSkip('متابعة من غير إشعارات', skipNow);
       setHow(null);
     }
   }
@@ -6368,10 +6421,17 @@ if ('serviceWorker' in navigator) {
 
   /* ---------- التقييم ---------- */
   var wasGranted = perm() === 'granted';
-  function evaluate() {
-    if (!isInstalled()) { renderInstall(); show(true); return; }
-    if (perm() !== 'granted') { renderNotif(); show(true); return; }
+  function skipNow() {
+    try { localStorage.setItem(SKIP_KEY, '1'); } catch (e) {}
     show(false);
+    notifOffBar(true);
+  }
+  function evaluate() {
+    if (!isInstalled()) { notifOffBar(false); renderInstall(); show(true); return; }
+    if (gateSkipped()) { show(false); notifOffBar(perm() !== 'granted'); return; }
+    if (perm() !== 'granted') { notifOffBar(false); renderNotif(); show(true); return; }
+    show(false);
+    notifOffBar(false);
     if (!wasGranted) { wasGranted = true; window.dispatchEvent(new Event('meezan:push-granted')); }
   }
 
