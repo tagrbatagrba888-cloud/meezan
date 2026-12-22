@@ -241,6 +241,7 @@ if(sessionStorage.getItem('meezan_logged_in')!=='true')location.replace('login.h
 document.documentElement.setAttribute('data-theme',localStorage.getItem('meezan_theme')||'light');
 firebase.initializeApp({apiKey:"AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",authDomain:"qanon-c716d.firebaseapp.com",projectId:"qanon-c716d",storageBucket:"qanon-c716d.firebasestorage.app",messagingSenderId:"757756130875",appId:"1:757756130875:web:63c53534c6843e2a29ce1e"});
 const db=firebase.firestore(),TS=()=>firebase.firestore.FieldValue.serverTimestamp();
+let __authP=null;try{__authP=firebase.auth().signInAnonymously().catch(()=>{})}catch(e){__authP=Promise.resolve()}
 const COL={fonts:'userFonts',glyphs:'userFontGlyphs',lim:'settings'};
 const sessId=sessionStorage.getItem('meezan_user_id')||'',sessName=(sessionStorage.getItem('meezan_username')||'').trim().toLowerCase();let ME=null;try{const r=sessionStorage.getItem('meezan_user_data');if(r)ME=JSON.parse(r)}catch(e){}
 const UKEY=String(sessId||sessName||'anon').replace(/[\/\s]/g,'_'),UNAME=String((ME&&(ME.name||ME.username))||sessName),UCODE=String((ME&&(ME.code||ME.userCode))||localStorage.getItem('meezan_my_code')||''),UID=UKEY,HP='hf_p_'+UID,HC='hf_c_'+UID;
@@ -647,7 +648,7 @@ $('#fim').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   if(!await ask({title:'استيراد مشروع',msg:`استيراد «${d.name.slice(0,40)}» (${Object.keys(g).length} شكل${bad?`، وتجاهل ${bad} غير صالح`:''}) كمشروع جديد؟ لن يتم استبدال مشاريعك الحالية.`,ok:'استيراد'}))return;
   const p={id:uid(),name:d.name.slice(0,40)||'مستورد',g};P.push(p);cur=p.id;save();render();toast('تم الاستيراد')}
  catch(err){toast('فشل الاستيراد: '+err.message)}};
-load();render();
+(__authP||Promise.resolve()).then(()=>{load();render()});
 </script>
 <script>
 (function(){var done={};function pf(h){try{if(!h)return;if(!/\.html(\?|#|$)/.test(h))return;if(/^(https?:)?\/\//i.test(h)&&h.indexOf(location.origin)!==0)return;if(done[h])return;done[h]=1;var l=document.createElement('link');l.rel='prefetch';l.href=h;l.as='document';document.head.appendChild(l);}catch(e){}}
