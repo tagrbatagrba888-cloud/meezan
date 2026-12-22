@@ -6348,8 +6348,8 @@ if ('serviceWorker' in navigator) {
       setBtn(null); setHow(null); setSkip(null);
       return;
     }
-    frame(1, 'fas fa-mobile-screen-button', false, 'ثبّت التطبيق للمتابعة', 'لا يمكن استخدام ميزان من المتصفح مباشرة. ثبّت التطبيق على جهازك أولاً.');
-    setSkip(null);
+    frame(1, 'fas fa-mobile-screen-button', false, 'ثبّت التطبيق للمتابعة', 'تثبيت التطبيق بيخلي ميزان يفتح أسرع وتوصلك الإشعارات. تقدر تكمل من المتصفح وتثبته في أي وقت.');
+    setSkip('متابعة من غير تثبيت', skipNow);
     var dp = window.__deferredInstall;
     if (dp) {
       setBtn('تثبيت التطبيق الآن', 'fas fa-download', function () {
@@ -6427,8 +6427,9 @@ if ('serviceWorker' in navigator) {
     notifOffBar(true);
   }
   function evaluate() {
-    if (!isInstalled()) { notifOffBar(false); renderInstall(); show(true); return; }
+    /* لو الطالب اختار يعدّي البوابة على الجهاز ده، مفيش بوابة تاني */
     if (gateSkipped()) { show(false); notifOffBar(perm() !== 'granted'); return; }
+    if (!isInstalled()) { notifOffBar(false); renderInstall(); show(true); return; }
     if (perm() !== 'granted') { notifOffBar(false); renderNotif(); show(true); return; }
     show(false);
     notifOffBar(false);
