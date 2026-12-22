@@ -309,6 +309,10 @@ function statusBar(p){ const st = p.status||'published';
   if (st==='rejected') return `<div class="st-bar r"><i class="fas fa-ban"></i> مرفوض${p.rejectReason?` — ${esc(p.rejectReason)}`:''}</div>`;
   return ''; }
 
+const giftBtn = (p, id) => { const a = authorOf(p); if (p.isAd || a.official || !p.authorId || p.authorId === uid) return '';
+  return `<button class="act" data-a="pgift" data-id="${id}" style="color:var(--gold)"><i class="fas fa-gift"></i>هدية</button>`; };
+const giftStat = p => { const n = Number(p.giftsCount) || 0; if (!(n > 0)) return ''; const t = Number(p.giftsTotal) || 0;
+  return `<span class="gstat"><i class="fas fa-gift"></i>${ar(n)} هدية${t > 0 ? ` · ${ar(r2(t))} ج.م` : ''}</span>`; };
 function card(p){
   const id = p.id, a = authorOf(p), off = a.official, own = !off && p.authorId === uid, rs = rsum(p), st = p.status||'published', open = S.open.has(id);
   const hasMedia = (p.media||[]).length > 0, bg = (!hasMedia && p.bg && !p.sharedPost && (p.text||'').length < 140) ? p.bg : '', cat = CMAP[p.category], canF = !off && !own, fol = followersOf(a.id);
@@ -332,13 +336,14 @@ function card(p){
     ${adFollow?`<div class="ad-cta"><div class="u"><b>${esc(ad.sponsor||a.name)}</b>تابع الحساب ليصلك كل جديد</div><button class="btn xs gold" data-a="follow" data-id="${esc(a.id)}" data-p="${id}">${isF(a.id)?'<i class="fas fa-check"></i> متابَع':'<i class="fas fa-plus"></i> متابعة'}</button></div>`:''}
     <div class="stats">
       <button data-a="rxList" data-id="${id}">${rs.total?`<span class="emo">${rs.top.map(e => `<span>${e}</span>`).join('')}</span>${ar(rs.total)}`:'<span style="opacity:.6">كن أول من يتفاعل</span>'}</button>
-      <div style="display:flex;gap:12px"><button data-a="toggleComments" data-id="${id}">${ar(p.commentsCount||0)} تعليق</button><span>${ar(p.sharesCount||0)} مشاركة</span></div>
+      <div style="display:flex;gap:12px;align-items:center">${giftStat(p)}<button data-a="toggleComments" data-id="${id}">${ar(p.commentsCount||0)} تعليق</button><span>${ar(p.sharesCount||0)} مشاركة</span></div>
     </div>
     <div class="acts">
       <div class="react-wrap"><div class="picker">${REACTIONS.map(r => `<button data-a="react" data-id="${id}" data-t="${r.id}" title="${r.label}">${r.emoji}</button>`).join('')}</div>
         <button class="act ${rs.mine?'on':''}" data-a="like" data-id="${id}">${rs.mine?`<span style="font-size:18px">${RMAP[rs.mine]?.emoji||'👍'}</span>${RMAP[rs.mine]?.label||'أعجبني'}`:'<i class="far fa-thumbs-up"></i>أعجبني'}</button></div>
       <button class="act ${open?'on':''}" data-a="toggleComments" data-id="${id}"><i class="far fa-comment"></i>تعليق</button>
       <button class="act" data-a="share" data-id="${id}"><i class="fas fa-share"></i>مشاركة</button>
+      ${giftBtn(p, id)}
     </div>
     ${open?commentsBlock(p):''}
   </article>`;
@@ -671,7 +676,7 @@ const H = {
   more:() => { S.limit += 20; loadOlderFeed(); draw(); },
   myAds:myAdsModal,
   refreshFeed:() => { S.order = null; scrollTo({top:0, behavior:'smooth'}); draw(); },
-  newPost:t => openComposer({pick:t.dataset.t||null}), verifyReq:verifyModal,
+  home: () => { location.href = 'index.html'; }, newPost:t => openComposer({pick:t.dataset.t||null}), verifyReq:verifyModal,
   copy:async t => { await navigator.clipboard.writeText(postUrl(t.dataset.id)).catch(() => {}); toast('تم نسخ رابط المنشور'); },
   edit:t => { const p = P(t.dataset.id); if (p) editPost(p); }, boost:t => { const p = P(t.dataset.id); if (p) boost(p); }, report:t => { const p = P(t.dataset.id); if (p) reportModal(p); },
   del:async t => { const p = P(t.dataset.id); if (!p || !(await dialog({title:'حذف المنشور', body:'سيتم حذف المنشور مع جميع تعليقاته نهائياً ولا يمكن التراجع.', confirm:'حذف نهائي', danger:true}))) return;
@@ -1102,7 +1107,9 @@ async function transferGift(toUid, g, qty, total, p, cid){
     tx.set(wR,{userId:toUid,userName:uName(toUid),...(rr?{role:rr}:{}),balance:rb,updatedAt:now},{merge:true});
     tx.set(tS,{userId:uid,userName:uName(uid),role:rl,type:'debit',amount:total,balanceAfter:nb,label:`هدية تعليق: ${lbl}`,note:`إلى ${uName(toUid)}`,source:'comment_gift',by:uName(uid),createdAt:now,toUid,giftId:g.id,qty});
     tx.set(tR,{userId:toUid,userName:uName(toUid),...(rr?{role:rr}:{}),type:'credit',amount:half,balanceAfter:rb,label:`هدية مستلمة: ${lbl}`,note:`من ${uName(uid)} — ٥٠٪ من ${total} ج.م`,source:'comment_gift_received',by:uName(uid),createdAt:now,fromUid:uid,giftId:g.id,qty});
-    tx.set(gD,{pid:p.id,cid,from:uid,fromName:uName(uid),to:toUid,giftId:g.id,giftName:g.name,giftIcon:g.icon||'',giftImg:g.img||'',qty,unitPrice:Number(g.price)||0,total,received:half,createdAt:serverTimestamp()}); });
+    tx.set(gD,{pid:p.id,cid,from:uid,fromName:uName(uid),to:toUid,giftId:g.id,giftName:g.name,giftIcon:g.icon||'',giftImg:g.img||'',qty,unitPrice:Number(g.price)||0,total,received:half,createdAt:serverTimestamp()});
+    /* عدّاد الهدايا جوه نفس المعاملة — منشور قديم من غير الرقم بيتعامل كصفر وبيتكتب أول مرة بس لما تيجي هدية */
+    if (!cid) tx.update(doc(db,'posts',p.id), { giftsCount: increment(1), giftsTotal: increment(r2(total)) }); });
   return half; }
 
 /* ---------- البيانات اللحظية ---------- */
