@@ -1,0 +1,114 @@
+rules_version = '2';
+
+// ميزان - the fence. Written 21 Dec, NOT deployed, nothing released.
+// Replaces the deployed 163-byte catch-all (allow read, write: if true).
+// Every collection listed here is one that a page or the admin panel actually touches.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // A signed-in identity. Every page signs in anonymously before its first read,
+    // so a student has this; a visitor with no page open has nothing.
+    function signedIn() { return request.auth != null; }
+
+    // The admin uid carried over from the parent-subsystem draft. Without this the
+    // parent subsystem loses its admin path.
+    function admin() { return request.auth != null && request.auth.uid == '4KbUOO6wrHf3jzzKvGIltsNyzFX2'; }
+
+    // ---- admin writes, any signed-in identity reads ----
+    match /certificates/{doc=**} { allow read: if signedIn(); allow write: if admin(); }
+    match /crime_settings/{doc=**} { allow read: if signedIn(); allow write: if admin(); }
+    match /payment_codes/{doc=**} { allow read: if signedIn(); allow write: if admin(); }
+    match /settings/{doc=**} { allow read: if signedIn(); allow write: if admin(); }
+    match /store_coupons/{doc=**} { allow read: if signedIn(); allow write: if admin(); }
+    match /store_orders/{doc=**} { allow read: if signedIn(); allow write: if admin(); }
+    match /store_products/{doc=**} { allow read: if signedIn(); allow write: if admin(); }
+    match /summaries/{doc=**} { allow read: if signedIn(); allow write: if admin(); }
+    match /teachers/{doc=**} { allow read: if signedIn(); allow write: if admin(); }
+    match /verifyRequests/{doc=**} { allow read: if signedIn(); allow write: if admin(); }
+    match /wallet_requests/{doc=**} { allow read: if signedIn(); allow write: if admin(); }
+    match /wallet_transactions/{doc=**} { allow read: if signedIn(); allow write: if admin(); }
+    match /wwtbam_cfg/{doc=**} { allow read: if signedIn(); allow write: if admin(); }
+
+    // ---- shared: any signed-in identity reads and writes ----
+    // This group includes the signup/login indexes and user_public, because the pages
+    // rewrite those themselves; making them admin-only would break the self-heal.
+    match /activity_log/{doc=**} { allow read, write: if signedIn(); }
+    match /assignments/{doc=**} { allow read, write: if signedIn(); }
+    match /azkarAudio/{doc=**} { allow read, write: if signedIn(); }
+    match /azkarItems/{doc=**} { allow read, write: if signedIn(); }
+    match /calls/{doc=**} { allow read, write: if signedIn(); }
+    match /chat_files/{doc=**} { allow read, write: if signedIn(); }
+    match /chat_messages/{doc=**} { allow read, write: if signedIn(); }
+    match /chats/{doc=**} { allow read, write: if signedIn(); }
+    match /chess_games/{doc=**} { allow read, write: if signedIn(); }
+    match /chess_learn/{doc=**} { allow read, write: if signedIn(); }
+    match /chess_players/{doc=**} { allow read, write: if signedIn(); }
+    match /chess_puz/{doc=**} { allow read, write: if signedIn(); }
+    match /chess_puzzles/{doc=**} { allow read, write: if signedIn(); }
+    match /chess_reqs/{doc=**} { allow read, write: if signedIn(); }
+    match /contact_names/{doc=**} { allow read, write: if signedIn(); }
+    match /contest_rooms/{doc=**} { allow read, write: if signedIn(); }
+    match /contests/{doc=**} { allow read, write: if signedIn(); }
+    match /counters/{doc=**} { allow read, write: if signedIn(); }
+    match /courses/{doc=**} { allow read, write: if signedIn(); }
+    match /crime_audio/{doc=**} { allow read, write: if signedIn(); }
+    match /crime_cases/{doc=**} { allow read, write: if signedIn(); }
+    match /crime_invites/{doc=**} { allow read, write: if signedIn(); }
+    match /crime_logs/{doc=**} { allow read, write: if signedIn(); }
+    match /crime_rooms/{doc=**} { allow read, write: if signedIn(); }
+    match /crime_servers/{doc=**} { allow read, write: if signedIn(); }
+    match /customFonts/{doc=**} { allow read, write: if signedIn(); }
+    match /exam_locks/{doc=**} { allow read, write: if signedIn(); }
+    match /exam_subs/{doc=**} { allow read, write: if signedIn(); }
+    match /exams/{doc=**} { allow read, write: if signedIn(); }
+    match /follows/{doc=**} { allow read, write: if signedIn(); }
+    match /hadithAudio/{doc=**} { allow read, write: if signedIn(); }
+    match /hadithItems/{doc=**} { allow read, write: if signedIn(); }
+    match /homework_subs/{doc=**} { allow read, write: if signedIn(); }
+    match /homeworks/{doc=**} { allow read, write: if signedIn(); }
+    match /indexes/{doc=**} { allow read, write: if signedIn(); }
+    match /listen/{doc=**} { allow read, write: if signedIn(); }
+    match /live_gifts/{doc=**} { allow read, write: if signedIn(); }
+    match /monitoring_data/{doc=**} { allow read, write: if signedIn(); }
+    match /notifications/{doc=**} { allow read, write: if signedIn(); }
+    match /parent_codes/{doc=**} { allow read, write: if signedIn(); }
+    match /parent_controls/{doc=**} { allow read, write: if signedIn(); }
+    match /parent_link_requests/{doc=**} { allow read, write: if signedIn(); }
+    match /parent_links/{doc=**} { allow read, write: if signedIn(); }
+    match /parent_notifications/{doc=**} { allow read, write: if signedIn(); }
+    match /parent_student_notifications/{doc=**} { allow read, write: if signedIn(); }
+    match /parents/{doc=**} { allow read, write: if signedIn(); }
+    match /post_media/{doc=**} { allow read, write: if signedIn(); }
+    match /posts/{doc=**} { allow read, write: if signedIn(); }
+    match /presence/{doc=**} { allow read, write: if signedIn(); }
+    match /profiles/{doc=**} { allow read, write: if signedIn(); }
+    match /push_tokens/{doc=**} { allow read, write: if signedIn(); }
+    match /reports/{doc=**} { allow read, write: if signedIn(); }
+    match /student_links/{doc=**} { allow read, write: if signedIn(); }
+    match /student_results/{doc=**} { allow read, write: if signedIn(); }
+    match /support_chats/{doc=**} { allow read, write: if signedIn(); }
+    match /taklifDownloads/{doc=**} { allow read, write: if signedIn(); }
+    match /teacher_settings/{doc=**} { allow read, write: if signedIn(); }
+    match /userAssignments/{doc=**} { allow read, write: if signedIn(); }
+    match /userFonts/{doc=**} { allow read, write: if signedIn(); }
+    match /user_access/{doc=**} { allow read, write: if signedIn(); }
+    match /user_email_index/{doc=**} { allow read, write: if signedIn(); }
+    match /user_enrollments/{doc=**} { allow read, write: if signedIn(); }
+    match /user_lookup/{doc=**} { allow read, write: if signedIn(); }
+    match /user_nid_index/{doc=**} { allow read, write: if signedIn(); }
+    match /user_notifications/{doc=**} { allow read, write: if signedIn(); }
+    match /user_phone_index/{doc=**} { allow read, write: if signedIn(); }
+    match /user_public/{doc=**} { allow read, write: if signedIn(); }
+    match /user_social/{doc=**} { allow read, write: if signedIn(); }
+    match /users/{doc=**} { allow read, write: if signedIn(); }
+    match /video_streams/{doc=**} { allow read, write: if signedIn(); }
+    match /voice_calls/{doc=**} { allow read, write: if signedIn(); }
+    match /wallets/{doc=**} { allow read, write: if signedIn(); }
+    match /wwtbam_awards/{doc=**} { allow read, write: if signedIn(); }
+    match /wwtbam_games/{doc=**} { allow read, write: if signedIn(); }
+    match /wwtbam_q/{doc=**} { allow read, write: if signedIn(); }
+
+    // ---- nothing else ----
+    match /{document=**} { allow read, write: if false; }
+  }
+}
