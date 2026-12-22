@@ -2181,6 +2181,32 @@ html[data-theme="dark"] .c-lvl-bar i{background:var(--c-accent)}
 .c-nores{font-size:13.5px;font-weight:700;color:var(--c-mut);padding:18px 8px;text-align:center}
 .c-note{font-size:11.5px;font-weight:700;color:var(--c-ink2);background:var(--c-bg);border-radius:12px;padding:9px 11px;margin-top:8px;line-height:1.6}
 </style>
+<style id="mz-whatsnew-css">
+/* ============================================================
+   «الجديد في ميزان» — كارت مرة واحدة في أول الرئيسية.
+   مش نافذة ومش حاجب: الصفحة شغالة تحته عادي، والكارت نفسه بيتقفل بضغطة.
+   كل الألوان من متغيّرات mizan.css. مفيش أي قراءة أو كتابة على Firestore:
+   العلم محلي لكل طالب على جهازه، وبيتشال مع مفاتيح الطلبة التانيين.
+   ============================================================ */
+.mz-ns{background:var(--c-card);border:1px solid var(--c-line);border-radius:20px;
+  padding:12px 12px 10px;margin-top:12px}
+.mz-ns[hidden]{display:none}
+.mz-ns-h{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.mz-ns-h>span:last-child{display:block;min-width:0}
+.mz-ns-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;
+  background:var(--c-cream);color:var(--c-gi-ink);font-size:14px}
+.mz-ns-t{display:block;font-size:13.5px;font-weight:900;color:var(--c-ink);line-height:1.3}
+.mz-ns-s{display:block;font-size:11px;font-weight:700;color:var(--c-mut);margin-top:1px}
+.mz-ns-list{list-style:none;margin:0 0 9px;padding:0;display:flex;flex-direction:column;gap:6px}
+.mz-ns-list li{display:flex;align-items:center;gap:9px;background:var(--c-bg);border-radius:13px;
+  padding:7px 10px;font-size:12.5px;font-weight:700;color:var(--c-ink);line-height:1.45}
+.mz-ns-list i{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;flex:none;
+  background:var(--c-cream);color:var(--c-gi-ink);font-size:11.5px}
+.mz-ns-list b{font-weight:900}
+.mz-ns-btn{width:100%;border:0;border-radius:12px;background:var(--c-green);color:var(--c-ok-ink);
+  font-family:inherit;font-size:13px;font-weight:900;padding:11px 0;cursor:pointer}
+.mz-ns-btn:active{transform:scale(.99)}
+</style>
 </head>
 <body>
 <main class="c-home" id="cHome">
@@ -2194,6 +2220,18 @@ html[data-theme="dark"] .c-lvl-bar i{background:var(--c-accent)}
       <i class="fas fa-moon" id="cThemeIcon"></i>
     </button>
   </header>
+
+  <section class="mz-ns" id="mzNs" aria-labelledby="mzNsT" hidden>
+    <div class="mz-ns-h">
+      <span class="mz-ns-ic"><i class="fas fa-wand-magic-sparkles"></i></span>
+      <span>
+        <span class="mz-ns-t" id="mzNsT">بقى في ميزان حاجات جديدة</span>
+        <span class="mz-ns-s">كلها هنا في الرئيسية</span>
+      </span>
+    </div>
+    <ul class="mz-ns-list" id="mzNsList"></ul>
+    <button class="mz-ns-btn" id="mzNsOk" type="button">تمام، شوفتها</button>
+  </section>
 
   <a class="c-hero" href="post.html">
     <div class="c-hero-txt">
@@ -5711,7 +5749,7 @@ if ('serviceWorker' in navigator) {
     } catch (e) { return ''; }
   }
   /* أي مفتاح مربوط بطالب تاني على نفس الجهاز بيتشال — مفيش بيانات حد تفضل مقروءة لغيره */
-  const MZ_UID_KEYS = ['mz_off_v1_', 'mzc_home_exsubs_', 'mzc_home_hwsubs_', 'mzc_home_access_'];
+  const MZ_UID_KEYS = ['mz_off_v1_', 'mzc_home_exsubs_', 'mzc_home_hwsubs_', 'mzc_home_access_', 'mz_whatsnew_v1_'];
   function mzOffPrune() {
     const uid = mzUid();
     try {
@@ -6134,6 +6172,40 @@ if ('serviceWorker' in navigator) {
     const cb = loadCache(CACHE_KEYS.buttons);
     if (cb && Array.isArray(cb.data)) { if (cb.loaded) cfgLoaded = true; window.__cHomeButtons(cb.data); }
   } catch (e) {}
+
+  /* ---------- «الجديد في ميزان» — كارت مرة واحدة لكل طالب ---------- */
+  const MZ_NS_KEY = 'mz_whatsnew_v1_';
+  function mzWhatsNew() {
+    try {
+      if (!UID) return;
+      if (localStorage.getItem(MZ_NS_KEY + UID) === '1') return;
+      /* أول زيارة: مفيش حاجة «جديدة» عليه، ما نزعجوش */
+      if (!mzSeenGet()) return;
+      const box = $c('mzNs'), list = $c('mzNsList'), ok = $c('mzNsOk');
+      if (!box || !list || !ok) return;
+
+      /* بنسمّي بس الحاجات اللي هو فعلاً يقدر يستخدمها */
+      const subs = [].concat(S.exsubs || [], Object.values(S.hwsubs || {}));
+      const corrected = subs.filter((x) => x && x.corrected && Number(x.totalScore) > 0);
+      const lostMarks = corrected.some((x) => Number(x.score) < Number(x.totalScore));
+      const items = [
+        ['fa-calendar-check', 'المطلوب مني', 'كل المواعيد في كارت واحد'],
+        ['fa-magnifying-glass', 'بحث', 'دوّر على أي صفحة من هنا']
+      ];
+      if (lostMarks) items.push(['fa-rotate-left', 'مراجعة أخطائي', 'في صفحة النتائج']);
+      if (subs.length) items.push(['fa-fire', 'سلسلة الأيام ومستواك', 'من شغلك']);
+      if (items.length < 2) return;
+
+      list.innerHTML = items.map((it) =>
+        '<li><i class="fas ' + it[0] + '"></i><span><b>' + it[1] + '</b> — ' + it[2] + '</span></li>').join('');
+      box.hidden = false;
+      ok.addEventListener('click', () => {
+        box.hidden = true;
+        try { localStorage.setItem(MZ_NS_KEY + UID, '1'); } catch (e) {}
+      });
+    } catch (e) {}
+  }
+  setTimeout(mzWhatsNew, 600);
 
 })();
 
