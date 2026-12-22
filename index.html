@@ -5362,7 +5362,7 @@ if ('serviceWorker' in navigator) {
 
   /* ---------- الحالة ---------- */
   const UID = sessionStorage.getItem('meezan_user_id') || '';
-  const S = { grade: '', access: null, exams: null, hw: null, exsubs: null, hwsubs: null, bal: undefined, feed: null };
+  const S = { grade: '', access: null, exams: null, hw: null, exsubs: null, hwsubs: null, bal: undefined, feed: null, savedAt: 0 };
   const SEEN_AT = (() => { try { return Number(localStorage.getItem('mz_home_seen') || 0); } catch (e) { return 0; } })();
 
   const put = (id, v, quiet) => {
@@ -5426,8 +5426,43 @@ if ('serviceWorker' in navigator) {
     return loader().then((v) => { try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), v })); } catch (e) {} return v; });
   }
 
+  /* ---------- محفوظ من آخر زيارة ----------
+     نفس القراءات بالظبط، بس بنرسم آخر قيمة معروفة فورًا قبل ما الشبكة ترد،
+     وبعدين نصحّحها لما البيانات الجديدة توصل. مفيش قراءة ولا كتابة زيادة. */
+  function mzSavedRead(key) {
+    try {
+      const raw = localStorage.getItem(key); if (!raw) return null;
+      const o = JSON.parse(raw);
+      return (o && typeof o.t === 'number') ? o : null;
+    } catch (e) { return null; }
+  }
+  function mzSavedPaint() {
+    if (!UID) return;
+    let oldest = 0, any = false;
+    const take = (o) => { if (!o) return null; any = true; if (!oldest || o.t < oldest) oldest = o.t; return o.v; };
+    const ex = take(mzSavedRead('mzc_home_exams'));
+    const hw = take(mzSavedRead('mzc_home_hw'));
+    const es = take(mzSavedRead('mzc_home_exsubs_' + UID));
+    const hs = take(mzSavedRead('mzc_home_hwsubs_' + UID));
+    const ac = take(mzSavedRead('mzc_home_access_' + UID));
+    if (!any) return;
+    if (ex) S.exams = ex || [];
+    if (hw) S.hw = hw || [];
+    if (es) S.exsubs = Object.values(es || {});
+    if (hs) S.hwsubs = hs || {};
+    if (ac) S.access = ac || {};
+    S.savedAt = oldest;
+  }
+
   function startData() {
     if (!UID) return;
+    /* لما آخر قراءة توصل، «محفوظ» تقع */
+    let pend = 5;
+    const done = () => {
+      if (--pend > 0) return;
+      if (!S.savedAt) return;
+      S.savedAt = 0; paintDateLine(); paintStats();
+    };
 
     /* المحفظة — حقيقية ومباشرة */
     onSnapshot(doc(db, 'wallets', UID), (s) => {
@@ -5437,24 +5472,26 @@ if ('serviceWorker' in navigator) {
       paintWallet();
     }, () => { S.bal = null; paintWallet(); });
 
-    /* صلاحيات هذا الطالب على الامتحانات/الواجبات */
-    getDoc(doc(db, 'user_access', UID)).then((s) => { S.access = s.exists() ? s.data() : {}; paintStats(); }).catch(() => { S.access = {}; });
+    /* صلاحيات هذا الطالب على الامتحانات/الواجبات (كاش دقيقتين — عشان المواعيد تترسم فورًا) */
+    cached('mzc_home_access_' + UID, 120000, () => getDoc(doc(db, 'user_access', UID)).then((s) => (s.exists() ? s.data() : {})))
+      .then((v) => { S.access = v || {}; paintStats(); done(); })
+      .catch(() => { if (S.access === null) { S.access = {}; paintStats(); } });
 
     /* الامتحانات والواجبات (محتوى عام — كاش دقيقتين) */
     cached('mzc_home_exams', 120000, () => getDoc(doc(db, 'exams', 'all')).then((s) => (s.exists() ? (s.data().items || []) : [])))
-      .then((v) => { S.exams = v || []; paintStats(); }).catch(() => { S.exams = null; put('cExams', '—'); });
+      .then((v) => { S.exams = v || []; paintStats(); done(); }).catch(() => { if (S.exams === null) put('cExams', '—'); });
 
     cached('mzc_home_hw', 120000, () => getDoc(doc(db, 'homeworks', 'all')).then((s) => (s.exists() ? (s.data().items || []) : [])))
-      .then((v) => { S.hw = v || []; paintStats(); }).catch(() => { S.hw = null; put('cHw', '—'); });
+      .then((v) => { S.hw = v || []; paintStats(); done(); }).catch(() => { if (S.hw === null) put('cHw', '—'); });
 
     /* تسليماتي */
     cached('mzc_home_exsubs_' + UID, 120000, () => getDocs(query(collection(db, 'exam_subs'), where('userId', '==', UID)))
       .then((qs) => { const o = {}; qs.forEach((d) => { const v = d.data() || {}; if (v.examId) o[v.examId] = v; }); return o; }))
-      .then((o) => { S.exsubs = Object.values(o || {}); paintStats(); }).catch(() => { S.exsubs = null; put('cResult', '—'); });
+      .then((o) => { S.exsubs = Object.values(o || {}); paintStats(); done(); }).catch(() => { if (S.exsubs === null) put('cResult', '—'); });
 
     cached('mzc_home_hwsubs_' + UID, 120000, () => getDocs(query(collection(db, 'homework_subs'), where('userId', '==', UID)))
       .then((qs) => { const o = {}; qs.forEach((d) => { const v = d.data() || {}; if (v.homeworkId) o[v.homeworkId] = v; }); return o; }))
-      .then((o) => { S.hwsubs = o || {}; paintStats(); }).catch(() => { S.hwsubs = null; put('cResult', '—'); });
+      .then((o) => { S.hwsubs = o || {}; paintStats(); done(); }).catch(() => { if (S.hwsubs === null) put('cResult', '—'); });
 
     /* المنشورات الجديدة منذ آخر زيارة */
     cached('mzc_home_feed_' + UID, 300000, () => getDocs(query(collection(db, 'posts'), orderBy('createdAt', 'desc'), limit(10)))
@@ -5481,12 +5518,17 @@ if ('serviceWorker' in navigator) {
   }
 
   /* ---------- التاريخ ---------- */
-  (function dateLine() {
+  function paintDateLine() {
     const d = new Date();
     const wd = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getDay()];
     const mo = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][d.getMonth()];
-    put('cDate', wd + ' ' + AR(d.getDate()) + ' ' + mo);
-  })();
+    /* «محفوظ» تظهر بس لما اللي على الشاشة يبقى قيم محفوظة من آخر زيارة، وتختفي أول ما البيانات الجديدة توصل */
+    const saved = !!S.savedAt;
+    put('cDate', wd + ' ' + AR(d.getDate()) + ' ' + mo + (saved ? ' · محفوظ' : ''));
+    const el = $c('cDate');
+    if (el) el.title = saved ? 'الأرقام دي محفوظة من آخر زيارة — بتتحدّث دلوقتي' : '';
+  }
+  paintDateLine();
 
   /* ---------- الاسم والصورة من بيانات المستخدم ---------- */
   function setUser(u) {
@@ -5668,13 +5710,18 @@ if ('serviceWorker' in navigator) {
       return localStorage.getItem('meezan_user_id') || sessionStorage.getItem('meezan_user_id') || '';
     } catch (e) { return ''; }
   }
+  /* أي مفتاح مربوط بطالب تاني على نفس الجهاز بيتشال — مفيش بيانات حد تفضل مقروءة لغيره */
+  const MZ_UID_KEYS = ['mz_off_v1_', 'mzc_home_exsubs_', 'mzc_home_hwsubs_', 'mzc_home_access_'];
   function mzOffPrune() {
     const uid = mzUid();
     try {
       const drop = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.indexOf(MZ_OFF_PREFIX) === 0 && k !== MZ_OFF_PREFIX + uid) drop.push(k);
+        if (!k) continue;
+        for (const pre of MZ_UID_KEYS) {
+          if (k.indexOf(pre) === 0 && k !== pre + uid) { drop.push(k); break; }
+        }
       }
       drop.forEach(k => localStorage.removeItem(k));
     } catch (e) {}
@@ -6074,8 +6121,10 @@ if ('serviceWorker' in navigator) {
   document.body.classList.add('c-body');
   renderGroups();
   wireSearch();
+  mzSavedPaint();
   paintWallet();
   paintStats();
+  if (S.savedAt) paintDateLine();
   wireDue();
   wireStreak();
   paintLevel();
