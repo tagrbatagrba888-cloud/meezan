@@ -27,4 +27,23 @@
     }).catch(done);
   }
   tryApp(0);
+
+  /* 🪪 الهوية: تُسترجع فقط لو كانت غايبة، وتُفحص كل 3 ثوانٍ. أي خطأ هنا لا يوقف الصفحة. */
+  try{
+    var IDKEY='meezan_user_id', PKEY='meezan_persist_v1';
+    function recId(){ try{ var r=JSON.parse(localStorage.getItem(PKEY)||'null'); if(!r||!r.exp||!(r.exp>Date.now()))return null; return (r.d&&r.d[IDKEY])||null; }catch(e){ return null; } }
+    var startId=null; try{ startId=sessionStorage.getItem(IDKEY); }catch(e){}
+    if(!startId){ var rid=recId(); if(rid){ try{ sessionStorage.setItem(IDKEY,rid); startId=rid; }catch(e){} } }
+    if(startId){
+      setInterval(function(){ try{
+        var cur=null; try{ cur=sessionStorage.getItem(IDKEY); }catch(e){ return; }
+        if(!cur){ var r2=recId(); if(r2){ try{ sessionStorage.setItem(IDKEY,r2); }catch(e){} } return; }
+        if(cur!==startId){
+          if(sessionStorage.getItem('mz_id_reloaded')==='1') return;
+          try{ sessionStorage.setItem('mz_id_reloaded','1'); }catch(e){}
+          location.reload();
+        }
+      }catch(e){} },3000);
+    }
+  }catch(e){}
 })();
