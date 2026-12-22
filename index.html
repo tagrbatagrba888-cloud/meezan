@@ -50,6 +50,7 @@
         if (d.meezan_logged_in !== 'true' || sessionDead()) { ls.removeItem(K); return; }
         var cur = null; try { cur = JSON.parse(ls.getItem(K) || 'null'); } catch (e) {}
         var exp = (!renew && cur && cur.exp > Date.now()) ? cur.exp : Date.now() + TTL;
+        if (sessionStorage.getItem('meezan_remember') === '0') { ls.removeItem(K); return; }
         ls.setItem(K, JSON.stringify({ exp: exp, d: d }));
       } catch (e) {}
     }
