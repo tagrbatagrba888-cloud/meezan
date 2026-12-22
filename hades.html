@@ -351,20 +351,24 @@ $('grid').onclick=e=>{const t=e.target.closest('[data-s],[data-n]');if(!t)return
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;TAB=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));renderHome()};
 
 // ===== تحميل الأحاديث =====
+let loadFailed=false;
 async function loadSec(k,force){
+  loadFailed=false;
   if(MEM[k]&&!force)return MEM[k];
   let c=null;try{c=await kv('items:'+k)}catch(e){}
-  if(c&&c.v===CFG.dataVersion&&c.rows&&!force){MEM[k]=c.rows;return c.rows}
+  /* كاش فاضي مش محتوى: ما يوقفش القراءة من السيرفر */
+  if(c&&c.v===CFG.dataVersion&&c.rows&&c.rows.length&&!force){MEM[k]=c.rows;return c.rows}
   if(navigator.onLine){try{const s=await getDocs(query(collection(db,'hadithItems'),where('section','==',k)));
     const rows=s.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.on!==false&&r.text).sort((a,b)=>(a.order||0)-(b.order||0));
-    await kv('items:'+k,{v:CFG.dataVersion,rows});MEM[k]=rows;return rows}catch(e){console.error(e)}}
+    await kv('items:'+k,{v:CFG.dataVersion,rows});MEM[k]=rows;return rows}catch(e){console.error(e);if(!c)loadFailed=true}}
   MEM[k]=c?c.rows:[];return MEM[k]}
 async function loadNar(n,force){
+  loadFailed=false;
   const key='nar:'+n;let c=null;try{c=await kv(key)}catch(e){}
-  if(c&&c.v===CFG.dataVersion&&!force)return c.rows;
+  if(c&&c.v===CFG.dataVersion&&c.rows&&c.rows.length&&!force)return c.rows;
   if(navigator.onLine){try{const s=await getDocs(query(collection(db,'hadithItems'),where('narrator','==',n)));
     const rows=s.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.on!==false&&r.text&&secOn(r.section)).sort((a,b)=>(SK.indexOf(a.section)-SK.indexOf(b.section))||((a.order||0)-(b.order||0)));
-    await kv(key,{v:CFG.dataVersion,rows});return rows}catch(e){console.error(e)}}
+    await kv(key,{v:CFG.dataVersion,rows});return rows}catch(e){console.error(e);if(!c)loadFailed=true}}
   return c?c.rows:[]}
 
 // ===== القارئ =====
@@ -392,7 +396,11 @@ function render(){
   const c1=$('chips'),c2=$('chips2');
   if(ns.length>1){c1.hidden=false;c1.innerHTML=chipsHtml(ns,F.n,'data-n')}else c1.hidden=true;
   if(cs.length>1){c2.hidden=false;c2.innerHTML=chipsHtml(cs,F.c,'data-c')}else c2.hidden=true;
-  $('rl').innerHTML=L.length?L.slice(0,SHOWN).map((r,i)=>cardHtml(r,i,L.length)).join('')+(L.length>SHOWN?`<button type="button" class="more" id="more">عرض المزيد (${ar(L.length-SHOWN)})</button>`:''):'<p class="empty">لا توجد أحاديث هنا بعد</p>';
+  /* قراءة فاشلة مش «مفيش أحاديث»: رسالة فشل وزرار محاولة تانية */
+  $('rl').innerHTML=(!L.length&&loadFailed)
+    ? '<div class="empty"><p>تعذّر تحميل الأحاديث.</p><p>مش معناها إن مفيش محتوى — دي قراءة فشلت. جرّب تاني، ولو النت مقطوع افتح الصفحة تاني لما يرجع.</p><button type="button" class="more" id="rtry">محاولة تانية</button></div>'
+    : (L.length?L.slice(0,SHOWN).map((r,i)=>cardHtml(r,i,L.length)).join('')+(L.length>SHOWN?`<button type="button" class="more" id="more">عرض المزيد (${ar(L.length-SHOWN)})</button>`:''):'<p class="empty">لا توجد أحاديث هنا بعد</p>');
+  const rb=$('rtry'); if(rb) rb.onclick=async()=>{ rb.disabled=true; try{ ROWS = VIEW.type==='sec' ? await loadSec(VIEW.k,true) : await loadNar(VIEW.n,true); } catch(e){} render(); };
   const tot=ROWS.length;$('pgb').style.width='0';fit()}
 function fit(){document.querySelectorAll('.az').forEach(a=>{const t=a.querySelector('.tx'),b=a.querySelector('.rm');if(t&&b)b.hidden=!(a.classList.contains('open')||t.scrollHeight>t.clientHeight+2)})}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
