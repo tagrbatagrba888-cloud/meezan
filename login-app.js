@@ -2141,10 +2141,12 @@ try {
 function __applyRememberMe() {
   try {
     var on = !!(document.getElementById('rememberMe') && document.getElementById('rememberMe').checked);
-    if (!on) { localStorage.removeItem('meezan_persist'); return; }
     var d = {};
     for (var i = 0; i < sessionStorage.length; i++) { var k = sessionStorage.key(i); d[k] = sessionStorage.getItem(k); }
-    localStorage.setItem('meezan_persist', JSON.stringify({ exp: Date.now() + 30 * 24 * 3600 * 1000, d: d }));
+    localStorage.removeItem('meezan_persist'); // مفتاح قديم لم يقرأه أي مكان
+    sessionStorage.setItem('meezan_remember', on ? '1' : '0');
+    if (!on) { localStorage.removeItem('meezan_persist_v1'); return; } // غير محدد = جلسة التاب فقط
+    localStorage.setItem('meezan_persist_v1', JSON.stringify({ exp: Date.now() + 10 * 24 * 3600 * 1000, d: d }));
   } catch (e) { console.log('remember me:', e && e.message); }
 }
 
