@@ -2750,11 +2750,15 @@ function rsCorrectedList() {
   const out = [];
   Object.values(myHWSubs).forEach(s => {
     if (!s.submitted || !s.corrected || !(s.totalScore > 0) || !hwIds.has(String(s.homeworkId))) return;
-    out.push({ type: 'homework', pct: calcPercent(s.score, s.totalScore), id: s.homeworkId, sub: s });
+    const pct = calcPercent(s.score, s.totalScore);
+    if (pct === null) return;               /* درجة مش معروفة: ما تدخلش في المتوسطات */
+    out.push({ type: 'homework', pct: pct, id: s.homeworkId, sub: s });
   });
   Object.values(myExamSubs).forEach(s => {
     if (!s.submitted || !s.corrected || !(s.totalScore > 0) || !exIds.has(String(s.examId))) return;
-    out.push({ type: 'exam', pct: calcPercent(s.score, s.totalScore), id: s.examId, sub: s });
+    const pct = calcPercent(s.score, s.totalScore);
+    if (pct === null) return;
+    out.push({ type: 'exam', pct: pct, id: s.examId, sub: s });
   });
   return out;
 }
@@ -2766,7 +2770,7 @@ function myAveragePercent() {
 }
 
 function rsDeltaHTML(percent, corrected) {
-  if (!corrected) return '';
+  if (!corrected || percent === null || percent === undefined) return '';
   const avg = myAveragePercent();
   if (!avg) return '';
   const d = percent - avg;
@@ -2959,8 +2963,15 @@ function renderSubjectBars() {
 }
 
 function calcPercent(score, total) {
-  if (!total || total <= 0) return 0;
-  return Math.round((score / total) * 100);
+  /* فرع الفشل: مستند مصحّح من غير درجة مسجّلة كان بيطلع NaN،
+     وNaN كان بيطلع «NaN%» وبيتصنّف «راسب» وكان بيفتح شهادة.
+     الدرجة الغايبة بترجع null (مش معروف)، مش صفر. */
+  const t = Number(total);
+  if (!isFinite(t) || t <= 0) return 0;
+  if (score === null || score === undefined || score === '') return null;
+  const sc = Number(score);
+  if (!isFinite(sc)) return null;
+  return Math.max(0, Math.min(100, Math.round((sc / t) * 100)));
 }
 
 function isPassed(percent) {
@@ -3018,6 +3029,7 @@ function applyHWFilters() {
     const percent = corrected ? calcPercent(sub.score, sub.totalScore) : 0;
     const status = !submitted ? 'not-taken' :
                    !corrected ? 'pending' :
+                   percent === null ? 'pending' :
                    isPassed(percent) ? 'passed' : 'failed';
     return { hw, sub, submitted, corrected, percent, status };
   });
@@ -3048,6 +3060,7 @@ function updateHWFilterCounts() {
     const percent = corrected ? calcPercent(sub.score, sub.totalScore) : 0;
     return !submitted ? 'not-taken' :
            !corrected ? 'pending' :
+           percent === null ? 'pending' :
            isPassed(percent) ? 'passed' : 'failed';
   });
 
@@ -3108,20 +3121,24 @@ function createHWCard(item) {
   let actionHTML = '';
 
   if (submitted && corrected) {
-    const passed = status === 'passed';
+    /* فرع الفشل: مصحّح من غير درجة كان بيطلع «undefined / 10» و«راسب». */
+    const known = percent !== null;
+    const passed = known && status === 'passed';
+    const cls = !known ? 'pending' : (passed ? 'passed' : 'failed');
     scoreBoxHTML = `
-      <div class="score-box ${passed ? 'passed' : 'failed'}">
-        <div class="score-circle ${passed ? 'passed' : 'failed'}">
-          <div class="percent">${percent}<small>%</small></div>
+      <div class="score-box ${cls}">
+        <div class="score-circle ${cls}">
+          <div class="percent">${known ? percent : '—'}<small>${known ? '%' : ''}</small></div>
         </div>
         <div class="score-details">
-          <div class="score-title ${passed ? 'passed' : 'failed'}">
-            ${passed ? '🎉 ناجح' : 'راسب'}
+          <div class="score-title ${cls}">
+            ${!known ? 'الدرجة لسه مش متسجلة' : (passed ? '🎉 ناجح' : 'راسب')}
           </div>
           <div class="score-numbers">
-            درجتك: <strong>${sub.score} / ${sub.totalScore}</strong>
+            ${known ? 'درجتك: <strong>' + sub.score + ' / ' + sub.totalScore + '</strong>'
+                    : 'التسليم اتصحح، بس الدرجة مش متسجلة. كلّم المدرس.'}
           </div>
-          ${rsDeltaHTML(percent, corrected)}
+          ${known ? rsDeltaHTML(percent, corrected) : ''}
         </div>
       </div>
     `;
@@ -3217,6 +3234,7 @@ function applyExamFilters() {
     const percent = corrected ? calcPercent(sub.score, sub.totalScore) : 0;
     const status = !submitted ? 'not-taken' :
                    !corrected ? 'pending' :
+                   percent === null ? 'pending' :
                    isPassed(percent) ? 'passed' : 'failed';
     return { exam, sub, submitted, corrected, percent, status };
   });
@@ -3247,6 +3265,7 @@ function updateExamFilterCounts() {
     const percent = corrected ? calcPercent(sub.score, sub.totalScore) : 0;
     return !submitted ? 'not-taken' :
            !corrected ? 'pending' :
+           percent === null ? 'pending' :
            isPassed(percent) ? 'passed' : 'failed';
   });
 
@@ -3307,20 +3326,24 @@ function createExamCard(item) {
   let actionHTML = '';
 
   if (submitted && corrected) {
-    const passed = status === 'passed';
+    /* فرع الفشل: مصحّح من غير درجة كان بيطلع «undefined / 10» و«راسب». */
+    const known = percent !== null;
+    const passed = known && status === 'passed';
+    const cls = !known ? 'pending' : (passed ? 'passed' : 'failed');
     scoreBoxHTML = `
-      <div class="score-box ${passed ? 'passed' : 'failed'}">
-        <div class="score-circle ${passed ? 'passed' : 'failed'}">
-          <div class="percent">${percent}<small>%</small></div>
+      <div class="score-box ${cls}">
+        <div class="score-circle ${cls}">
+          <div class="percent">${known ? percent : '—'}<small>${known ? '%' : ''}</small></div>
         </div>
         <div class="score-details">
-          <div class="score-title ${passed ? 'passed' : 'failed'}">
-            ${passed ? '🎉 ناجح' : 'راسب'}
+          <div class="score-title ${cls}">
+            ${!known ? 'الدرجة لسه مش متسجلة' : (passed ? '🎉 ناجح' : 'راسب')}
           </div>
           <div class="score-numbers">
-            درجتك: <strong>${sub.score} / ${sub.totalScore}</strong>
+            ${known ? 'درجتك: <strong>' + sub.score + ' / ' + sub.totalScore + '</strong>'
+                    : 'التسليم اتصحح، بس الدرجة مش متسجلة. كلّم المدرس.'}
           </div>
-          ${rsDeltaHTML(percent, corrected)}
+          ${known ? rsDeltaHTML(percent, corrected) : ''}
         </div>
       </div>
     `;
@@ -3755,7 +3778,7 @@ async function syncMyAutoCertificates() {
         const sub = subs[item.id];
         if (!sub || !sub.submitted || !sub.corrected) return;
         const percent = calcPercent(sub.score, sub.totalScore);
-        if (percent < minP) return;
+        if (percent === null || percent < minP) return;   /* مش معروف ≠ مستحق */
         candidates.push({ kind, item, sub, percent });
       });
     };
@@ -4527,6 +4550,7 @@ function mzApplyHwAll(items) {
 
 function startHomeworksListener() {
   onSnapshot(doc(db, 'homeworks', 'all'), (snap) => {
+    if (snap.metadata && snap.metadata.fromCache && !snap.exists()) return;
     __hwAllFromServer = true;
     mzApplyHwAll(snap.exists() ? (snap.data().items || []) : []);
   }, (err) => console.log('homeworks error:', err.message));
@@ -4540,6 +4564,7 @@ function mzApplyExAll(items) {
 
 function startExamsListener() {
   onSnapshot(doc(db, 'exams', 'all'), (snap) => {
+    if (snap.metadata && snap.metadata.fromCache && !snap.exists()) return;
     __exAllFromServer = true;
     mzApplyExAll(snap.exists() ? (snap.data().items || []) : []);
   }, (err) => console.log('exams error:', err.message));
@@ -4553,6 +4578,7 @@ function mzApplyHwSubs(subs) {
 
 function startHWSubsListener() {
   onSnapshot(query(collection(db, 'homework_subs'), where('userId', '==', userId)), (qs) => {
+    if (qs.metadata && qs.metadata.fromCache && qs.empty) return;
     __hwSubsFromServer = true;
     const newSubs = {};
     qs.forEach(d => { const sub = d.data(); if (sub && sub.homeworkId) newSubs[sub.homeworkId] = sub; });
@@ -4568,6 +4594,7 @@ function mzApplyExamSubs(subs) {
 
 function startExamSubsListener() {
   onSnapshot(query(collection(db, 'exam_subs'), where('userId', '==', userId)), (qs) => {
+    if (qs.metadata && qs.metadata.fromCache && qs.empty) return;
     __exSubsFromServer = true;
     const newSubs = {};
     qs.forEach(d => { const sub = d.data(); if (sub && sub.examId) newSubs[sub.examId] = sub; });
@@ -4821,16 +4848,25 @@ let __hwAllFromServer = false, __exAllFromServer = false, __userFromServer = fal
     __hiddenFromServer = false, __hwSubsFromServer = false, __exSubsFromServer = false;
 mzReadUserMirror();
 (function fastResultsFirstRead(){
+  /* فرع الفشل: fsGetDoc بترجع null سواء المستند مش موجود أو القراءة فشلت.
+     قبل كده كان الاتنين بيتعاملوا كـ«فاضي»، فالقراءة الفاشلة بتمسح المحفوظ
+     وتقول للطالب «مفيش نتائج» وهو عنده نتائج، وتفكّ إخفاء الأدمن. */
   fsGetDoc('homeworks/all').then(d=>{
-    if (__hwAllFromServer) return; __hwAllFromServer = true;
-    mzApplyHwAll(d && Array.isArray(d.items) ? d.items : []);
+    if (__hwAllFromServer) return;
+    if (!d) return;                       /* فشل قراءة ≠ مجموعة فاضية */
+    __hwAllFromServer = true;
+    mzApplyHwAll(Array.isArray(d.items) ? d.items : []);
   });
   fsGetDoc('exams/all').then(d=>{
-    if (__exAllFromServer) return; __exAllFromServer = true;
-    mzApplyExAll(d && Array.isArray(d.items) ? d.items : []);
+    if (__exAllFromServer) return;
+    if (!d) return;
+    __exAllFromServer = true;
+    mzApplyExAll(Array.isArray(d.items) ? d.items : []);
   });
   fsGetDoc('settings/hidden_results').then(d=>{
-    if (__hiddenFromServer) return; __hiddenFromServer = true;
+    if (__hiddenFromServer) return;
+    __hiddenFromServer = true;
+    if (!d) { if (!hiddenDataLoaded) mzApplyHiddenDoc(null); return; }  /* فشل: نسيب المخفي المحفوظ */
     mzApplyHiddenDoc(d);
   });
   if (userId) {
