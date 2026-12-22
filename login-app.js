@@ -1324,11 +1324,13 @@ async function ensureVerifiedParentProfile(user, supplied = {}) {
 }
 
 async function handleParentLogin(email, password) {
+  if (__loginInFlight) return;
   if (!parentLoginEnabled) return showError('تسجيل دخول أولياء الأمور مغلق حالياً');
   const cleanEmail = (email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return showError('أدخل البريد الإلكتروني الذي سجلت به');
 
   const btn = $('loginBtn'), spinner = $('loginSpinner'), icon = $('loginIcon'), btnText = $('loginBtnText');
+  __loginInFlight = true;
   btn.disabled = true; spinner.classList.add('show'); icon.style.display = 'none'; btnText.textContent = 'جاري التحقق...';
   try {
     const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
@@ -1342,9 +1344,10 @@ async function handleParentLogin(email, password) {
     goHomeAfterPush(parent, 'parent', 400);
   } catch (err) {
     console.error(err);
-    $('loginPassword').value = '';
+    if (!err || err.code !== 'auth/network-request-failed') $('loginPassword').value = '';
     showError(mapParentAuthError(err), err.message === PENDING_LOGIN_MSG ? 8000 : undefined);
   } finally {
+    __loginInFlight = false;
     spinner.classList.remove('show'); icon.style.display = ''; btnText.textContent = 'تسجيل الدخول'; btn.disabled = false;
   }
 }
@@ -1417,9 +1420,15 @@ async function handleGoogleParent(mode) {
   }
 }
 
+// A login in flight owns the button: a second submit is ignored, and a slow read
+// keeps saying it is working instead of looking like a rejection.
+let __loginInFlight = false;
+const MZ_LOGIN_NET_MSG = 'مش قادرين نحمّل بيانات حسابك دلوقتي — اتأكد من اتصال الإنترنت وجرب تاني. مفيش حاجة اتغيرت في حسابك.';
+
 $('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   hideAllMessages();
+  if (__loginInFlight) return;
 
   let username = cleanInput($('loginUsername').value);
   const password = cleanInput($('loginPassword').value);
@@ -1454,10 +1463,18 @@ $('loginForm').addEventListener('submit', async (e) => {
   const icon = $('loginIcon');
   const btnText = $('loginBtnText');
 
+  // One answer decides. A second submit while this one is still running is
+  // ignored, so a slow first attempt cannot be overtaken by a second one.
+  __loginInFlight = true;
   btn.disabled = true;
   spinner.classList.add('show');
   icon.style.display = 'none';
   btnText.textContent = 'جاري التحقق...';
+  // A slow read must not look like a hang or a rejection.
+  const __slowNote = setTimeout(() => {
+    if (__loginInFlight) btnText.textContent = 'النت بطيء شوية — لسه بنحاول...';
+  }, 8000);
+  let __loginOk = false;
 
   const t0 = performance.now();
 
@@ -1483,11 +1500,21 @@ $('loginForm').addEventListener('submit', async (e) => {
       }
     }
 
-    const items = await fetchLoginUser(db, collectionName, username, encryptPassword(password));
+    let items;
+    try {
+      items = await fetchLoginUser(db, collectionName, username, encryptPassword(password));
+    } catch (readErr) {
+      // A failed read is not an answer: say the account could not be checked.
+      throw Object.assign(new Error(MZ_LOGIN_NET_MSG), { code: 'mz/net' });
+    }
 
-    const user = items.find(u => (u.username || '').toLowerCase() === username.toLowerCase());
+    const list = Array.isArray(items) ? items : [];
+    const user = list.find(u => (u.username || '').toLowerCase() === username.toLowerCase());
 
     if (!user) {
+      // A list served from the offline cache that does not contain this account
+      // proves nothing: the account may be newer than the cache. Refuse, do not accuse.
+      if (items && items.__mzFromCache === true) throw Object.assign(new Error(MZ_LOGIN_NET_MSG), { code: 'mz/net' });
       const rs = await checkRequestOnLogin(username, password);
       if (rs === 'pending') throw new Error(PENDING_LOGIN_MSG);
       if (rs === 'rejected') throw new Error('عذراً، تم رفض طلب إنشاء حسابك من قبل الإدارة');
@@ -1503,10 +1530,6 @@ $('loginForm').addEventListener('submit', async (e) => {
       if (!expired) {
         showDisabledAccount(user);
         showToast('حسابك معطّل حالياً — راجع التفاصيل أسفل العنوان', 'error');
-        btn.disabled = false;
-        spinner.classList.remove('show');
-        icon.style.display = '';
-        btnText.textContent = 'تسجيل الدخول';
         return;
       }
     }
@@ -1522,16 +1545,28 @@ $('loginForm').addEventListener('submit', async (e) => {
     $('loginPassword').value = '';
 
     showSuccess(`مرحباً ${user.fullName || username}! جاري التوجيه...`);
+    __loginOk = true;
 
     goHomeAfterPush(user, currentLoginRole, 400);
 
   } catch (err) {
-    spinner.classList.remove('show');
-    icon.style.display = '';
-    btnText.textContent = 'تسجيل الدخول';
-    btn.disabled = false;
-    $('loginPassword').value = '';
-    showError(err.message || 'حدث خطأ، حاول مرة أخرى', err.message === PENDING_LOGIN_MSG ? 8000 : undefined);
+    const netish = !!err && (err.code === 'mz/net' || err.code === 'mz/bad-shape');
+    if (netish) {
+      // Keep what the student typed: nothing was wrong with it.
+      showError(MZ_LOGIN_NET_MSG, 8000);
+    } else {
+      $('loginPassword').value = '';
+      showError(err.message || 'حدث خطأ، حاول مرة أخرى', err.message === PENDING_LOGIN_MSG ? 8000 : undefined);
+    }
+  } finally {
+    clearTimeout(__slowNote);
+    if (!__loginOk) {
+      __loginInFlight = false;
+      spinner.classList.remove('show');
+      icon.style.display = '';
+      btnText.textContent = 'تسجيل الدخول';
+      btn.disabled = false;
+    }
   }
 });
 
