@@ -5829,11 +5829,19 @@ if ('serviceWorker' in navigator) {
     };
     box.addEventListener('click', mark, { once: true });
     if (typeof IntersectionObserver === 'function') {
+      if (box.__mzSeenIo) return;          /* مراقب واحد بس لكل كارت */
+      let timer = 0;
       const io = new IntersectionObserver((es) => {
-        es.forEach(e => {
-          if (e.isIntersecting && e.intersectionRatio >= 0.6) { setTimeout(mark, 3000); io.disconnect(); }
+        es.forEach((e) => {
+          if (e.isIntersecting && e.intersectionRatio >= 0.6) {
+            /* ٣ ثواني متصلة: لو خرج من الشاشة في النص المؤقت بيتلغي */
+            if (!timer) timer = setTimeout(() => { timer = 0; box.__mzSeenIo = null; io.disconnect(); mark(); }, 3000);
+          } else if (timer) {
+            clearTimeout(timer); timer = 0;
+          }
         });
       }, { threshold: [0.6] });
+      box.__mzSeenIo = io;
       io.observe(box);
     }
   }
@@ -6010,6 +6018,10 @@ if ('serviceWorker' in navigator) {
   const MZ_STUDY_HREF = /^(exam|homework|course|qraan|azkar|Kotop|din|hades)\.html/i;
 
   function mzKeyOf(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  /* الطرح بـ86400000 بيكسر في يوم تغيير التوقيت (٢٣ أو ٢٥ ساعة) فيتخطى يوم.
+     الحساب بالتقويم مش بالملي ثانية. */
+  function mzPrevDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1); }
+  function mzDayBack(from, n) { return new Date(from.getFullYear(), from.getMonth(), from.getDate() - n); }
   function mzActLoad() {
     try { const a = JSON.parse(localStorage.getItem(MZ_ACT_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => typeof x === 'string') : []; }
     catch (e) { return []; }
@@ -6038,16 +6050,16 @@ if ('serviceWorker' in navigator) {
     for (let i = 0; i < 400; i++) {
       if (set[mzKeyOf(d)]) { n++; gap = 0; }
       else { gap++; if (gap > maxGap) break; }
-      d = new Date(d.getTime() - 86400000);
+      d = mzPrevDay(d);
     }
     return n;
   }
   function mzCurrentStreak(set) {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    if (set[mzKeyOf(today)]) return mzRunTo(set, today, 2);
-    const y = new Date(today.getTime() - 86400000);
-    if (set[mzKeyOf(y)]) return mzRunTo(set, y, 2);
+    if (set[mzKeyOf(today)]) return mzRunTo(set, today, 0);
+    const y = mzPrevDay(today);
+    if (set[mzKeyOf(y)]) return mzRunTo(set, y, 0);
     return 0;
   }
   function mzBestStreak(set) {
@@ -6060,7 +6072,7 @@ if ('serviceWorker' in navigator) {
     let best = 1, run = 1;
     for (let i = 1; i < ms.length; i++) {
       const diff = Math.round((ms[i] - ms[i - 1]) / 86400000);
-      if (diff <= 3 && diff > 0) run++; else if (diff > 3) run = 1;
+      if (diff === 1) run++; else if (diff > 1) run = 1;   /* يوم فايت = السلسلة بتقطع */
       if (run > best) best = run;
     }
     return best;
@@ -6090,7 +6102,7 @@ if ('serviceWorker' in navigator) {
     if (w) {
       let h = '';
       for (let i = 6; i >= 0; i--) {
-        const d = new Date(today.getTime() - i * 86400000);
+        const d = mzDayBack(today, i);
         const k = mzKeyOf(d);
         h += '<span class="c-st-d' + (set[k] ? ' on' : '') + (i === 0 ? ' today' : '') + '">' + AR(d.getDate()) + '</span>';
       }
@@ -6128,6 +6140,9 @@ if ('serviceWorker' in navigator) {
     let xp = 0, subs = 0, top = 0;
     (S.exsubs || []).forEach((s) => {
       if (!s || !s.examId) return;
+      /* مستند «بداية المحاولة» مش تسليم: فتح الامتحان مكانش بياخد خبرة */
+      if (s.isStartMarker) return;
+      if (!s.submitted && !s.submittedAt) return;
       subs++; xp += MZ_XP_EXAM;
       const tot = Number(s.totalScore) || 0, sc = Number(s.score) || 0;
       if (s.corrected && tot > 0 && sc / tot >= 0.9) { top++; xp += MZ_XP_TOP; }
@@ -6152,9 +6167,8 @@ if ('serviceWorker' in navigator) {
 
     const n = $c('cLvlNum'), t = $c('cLvlT'), s = $c('cLvlS'), bar = $c('cLvlBar'), bs = $c('cLvlBadges');
     if (n) n.textContent = AR(lvl);
-    if (t) t.textContent = d.xp === 0
-      ? 'أول تسليم يفتح المستوى ' + AR(lvl + 1)
-      : 'فاضل ' + AR(rem) + ' خبرة للمستوى ' + AR(lvl + 1);
+    /* الجملة بتتحسب من نفس منحنى المستويات، فمش ممكن تكدب لو المنحنى اتغيّر */
+    if (t) t.textContent = 'فاضل ' + AR(rem) + ' خبرة للمستوى ' + AR(lvl + 1);
     if (s) s.textContent = 'بتزيد لما تسلّم واجب أو تحل امتحان';
     if (bar) bar.style.width = Math.max(2, Math.round((inLvl / MZ_XP_PER) * 100)) + '%';
     if (bs) {
