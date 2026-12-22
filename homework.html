@@ -1079,6 +1079,11 @@
     transition: width 0.4s ease;
   }
 
+  .hw-q-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 6px; }
+  .hw-nav-btn { display: inline-flex; align-items: center; gap: 7px; padding: 11px 16px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--bg-card); color: var(--text-main); font-family: inherit; font-weight: 800; font-size: 13.5px; cursor: pointer; }
+  .hw-nav-btn:disabled { opacity: .45; cursor: default; }
+  .hw-q-count { font-size: 13px; font-weight: 800; color: var(--text-sub); }
+
   .solve-body {
     max-width: 1100px;
     margin: 0 auto;
@@ -3293,6 +3298,8 @@ async function actuallyStartSolve(hw) {
   $('solveTitle').textContent = hw.name;
   $('solveSubtitle').textContent = `#${hw.id} · ${(hw.questions || []).length} سؤال`;
 
+  hwQIndex = 0;
+  hwSubmitWarned = false;
   renderSolveQuestions();
   restoreAnswers();
 
@@ -3328,13 +3335,56 @@ $('solveExitBtn').addEventListener('click', async () => {
 // ============================================================
 // 📝 Render Questions
 // ============================================================
+/* سؤال واحد في الصفحة، مع السابق/التالي، والتسليم في آخر سؤال بس */
+let hwQIndex = 0;
+let hwSubmitWarned = false;
+
+function hwQuestions() { return (currentHomework && currentHomework.questions) || []; }
+
+function hwGo(delta) {
+  const n = hwQuestions().length;
+  if (!n) return;
+  const next = Math.max(0, Math.min(n - 1, hwQIndex + delta));
+  if (next === hwQIndex) return;
+  hwQIndex = next;
+  renderSolveQuestions();
+  restoreAnswers();
+  const body = $('solveBody');
+  if (body) body.scrollTop = 0;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function buildHwNav(n) {
+  const bar = document.createElement('div');
+  bar.className = 'hw-q-nav';
+  const last = hwQIndex === n - 1;
+  bar.innerHTML = `
+    <button type="button" class="hw-nav-btn" id="hwPrev" ${hwQIndex === 0 ? 'disabled' : ''}>
+      <i class="fas fa-arrow-right"></i> السابق
+    </button>
+    <span class="hw-q-count">سؤال ${hwQIndex + 1} من ${n}</span>
+    <button type="button" class="hw-nav-btn" id="hwNext" ${last ? 'disabled' : ''}>
+      التالي <i class="fas fa-arrow-left"></i>
+    </button>`;
+  bar.querySelector('#hwPrev').addEventListener('click', () => hwGo(-1));
+  bar.querySelector('#hwNext').addEventListener('click', () => hwGo(1));
+  return bar;
+}
+
 function renderSolveQuestions() {
   const body = $('solveBody');
   body.innerHTML = '';
+  const qs = hwQuestions();
+  if (!qs.length) return;
+  if (hwQIndex > qs.length - 1) hwQIndex = qs.length - 1;
+  if (hwQIndex < 0) hwQIndex = 0;
 
-  (currentHomework.questions || []).forEach((q, idx) => {
-    body.appendChild(createSolveQuestionCard(q, idx));
-  });
+  body.appendChild(createSolveQuestionCard(qs[hwQIndex], hwQIndex));
+  body.appendChild(buildHwNav(qs.length));
+
+  /* زرار التسليم يظهر في آخر سؤال بس */
+  const sb = $('solveSubmitBtn');
+  if (sb) sb.style.display = (hwQIndex === qs.length - 1) ? '' : 'none';
 }
 
 function createSolveQuestionCard(q, idx) {
@@ -3512,16 +3562,32 @@ $('solveSaveDraftBtn').addEventListener('click', async () => {
 $('solveSubmitBtn').addEventListener('click', async () => {
   if (!currentHomework) return;
 
-  const total = (currentHomework.questions || []).length;
-  const answered = parseInt($('answeredCount').textContent) || 0;
+  const qs = (currentHomework.questions || []);
+  const total = qs.length;
+  const missing = [];
+  qs.forEach((q, i) => {
+    const ans = currentAnswers[q.id];
+    const done = ans && (q.type === 'mcq' ? (ans.selectedIndices || []).length > 0 : !!(ans.text && ans.text.trim()));
+    if (!done) missing.push(i + 1);
+  });
 
-  if (answered < total) {
+  if (missing.length) {
+    /* نقوله أنهي أسئلة بالأرقام ونوديه على أول واحد، مش «كمّل الأسئلة» */
+    const label = missing.length === 1
+      ? 'سؤال ' + missing[0]
+      : missing.slice(0, -1).map(n => 'سؤال ' + n).join('، ') + ' و' + missing[missing.length - 1];
+    hwQIndex = missing[0] - 1;
+    renderSolveQuestions();
+    restoreAnswers();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('لسه من غير إجابة: ' + label + ' — ودّيناك على أول واحد', 'warning');
+    if (!hwSubmitWarned) { hwSubmitWarned = true; return; }
     const c = await showConfirm({
       title: 'تسليم غير مكتمل',
-      message: `لم تحل <strong>${total - answered}</strong> سؤال. هل تريد التسليم الآن؟`,
+      message: `لسه <strong>${missing.length}</strong> سؤال من غير إجابة (${label}). تحب تسلّم كده؟`,
       icon: 'fa-exclamation-triangle',
       iconType: 'warning',
-      okText: 'تسليم الآن'
+      okText: 'تسليم على أي حال'
     });
     if (!c) return;
   } else {
