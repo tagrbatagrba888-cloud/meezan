@@ -517,7 +517,7 @@ setTimeout(function(){try{window.__rslFail()}catch(e){}},4000);
 <script type="module">
 import { enqueueNotification } from './notifications-client.js';
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,getFirestore,doc,onSnapshot,setDoc,updateDoc,deleteField,deleteDoc,collection,query,where,orderBy,limit,addDoc,serverTimestamp,arrayUnion,arrayRemove,increment,getDocs,getDoc,writeBatch,Bytes} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,getFirestore,doc,onSnapshot,setDoc,updateDoc,deleteField,deleteDoc,collection,query,where,orderBy,limit,addDoc,serverTimestamp,arrayUnion,arrayRemove,increment,getDocs,getDoc,getDocFromServer,writeBatch,Bytes} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 if(window.__kick)throw new Error('redirecting');
 const app=initializeApp({apiKey:"AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",authDomain:"qanon-c716d.firebaseapp.com",projectId:"qanon-c716d",storageBucket:"qanon-c716d.firebasestorage.app",messagingSenderId:"757756130875",appId:"1:757756130875:web:63c53534c6843e2a29ce1e"});
 await window.__mzAuthReady;
@@ -585,32 +585,27 @@ function loadProfiles(ids){
   });
 }
 /* صلاحية المراسلة تُقرأ من السيرفر مع كل فتح — كاش الإعدادات العام (١٠ دقايق) مش صالح لصلاحية */
-const __MSG_DOC='https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents/settings/messaging?key=AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0';
-const __msgDec=v=>{if(!v||typeof v!=='object')return null;if(v.stringValue!==undefined)return v.stringValue;if(v.integerValue!==undefined)return Number(v.integerValue);if(v.doubleValue!==undefined)return v.doubleValue;if(v.booleanValue!==undefined)return v.booleanValue;if(v.nullValue!==undefined)return null;if(v.arrayValue)return (v.arrayValue.values||[]).map(__msgDec);if(v.mapValue){const o={},f=v.mapValue.fields||{};Object.keys(f).forEach(k=>{o[k]=__msgDec(f[k])});return o}return null};
-const __msgDecFields=f=>{const o={};Object.keys(f||{}).forEach(k=>{o[k]=__msgDec(f[k])});return o};
 let cfgTries=0,cfgWatch=null,cfgEl=null;
 function cfgFail(){
   const bd=document.body;bd.classList.remove('pend');bd.classList.remove('locked');clearInterval(lockIv);lockIv=null;
   if(cfgEl)return;
   cfgEl=document.createElement('div');cfgEl.id='mzCfgFail';
-  cfgEl.setAttribute('style','position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg-page,#faf7ef);color:var(--text-main,#1e2a25);font-family:inherit;padding:24px 24px 96px;text-align:center');
-  cfgEl.innerHTML='<div style="font-size:17px;font-weight:700">تعذر التحقق من صلاحيتك</div><div style="opacity:.75;font-size:14px">تحقق من اتصالك بالإنترنت ثم أعد المحاولة</div><div style="display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap"><button id="mzCfgRetry" style="padding:10px 22px;border-radius:999px;border:0;background:var(--primary,#0f3d2e);color:#fff;font-size:15px;font-weight:700">إعادة المحاولة</button><a href="index.html" style="padding:10px 22px;border-radius:999px;border:1.5px solid var(--border,#e0e5e1);color:var(--text-main,#0b3d2e);font-size:15px;font-weight:700;text-decoration:none">الرئيسية</a></div><a href="index.html" style="position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:var(--bg-card,#fff);border-top:1px solid var(--border,#e0e5e1);color:var(--text-main,#0b3d2e);font-size:13px;font-weight:700;text-decoration:none"><i class="fas fa-home"></i> الرئيسية</a>
+  cfgEl.setAttribute('style','position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg-page,#faf7ef);color:var(--text-main,#1e2a25);font-family:inherit;padding:24px;text-align:center');
+  cfgEl.innerHTML='<div style="font-size:17px;font-weight:700">تعذر التحقق من صلاحيتك</div><div style="opacity:.75;font-size:14px">تحقق من اتصالك بالإنترنت ثم أعد المحاولة</div><button id="mzCfgRetry" style="padding:10px 22px;border-radius:999px;border:0;background:var(--primary,#0f3d2e);color:#fff;font-size:15px;font-weight:700">إعادة المحاولة</button>';
   document.body.appendChild(cfgEl);
   document.getElementById('mzCfgRetry').onclick=()=>{if(cfgEl){cfgEl.remove();cfgEl=null}cfgTries=0;loadCfg()};
 }
 function loadCfg(){
   if(!cfgWatch)cfgWatch=setTimeout(()=>{if(!allowed())cfgFail()},8000);
-  let p;
-  try{ p=getDoc(doc(db,'settings','messaging')) }catch(e){ p=Promise.reject(e) }
-  p.then(s=>{
-    if(cfgWatch){clearTimeout(cfgWatch);cfgWatch=null}
-    if(!s.exists())throw new Error('settings document missing');
-    cfg=Object.assign({allowAll:false,overrides:{}},s.data()||{});cfgOk=true;
+  /* القراءة عبر Firebase نفسه (مش REST) — قراءة الإعدادات بقت محتاجة تسجيل دخول */
+  getDocFromServer(doc(db,'settings','messaging'))
+  .then(s=>{if(cfgWatch){clearTimeout(cfgWatch);cfgWatch=null}
+    cfg=Object.assign({allowAll:false,overrides:{}},s.exists()?s.data():{});cfgOk=true;
     LS.set('rsl_cfg',Object.assign({},cfg,{_t:Date.now()}));
     if(cfgEl){cfgEl.remove();cfgEl=null}
     render();gate(true);restore()})
-  .catch(e=>{if(cfgWatch){clearTimeout(cfgWatch);cfgWatch=null}diag('إعدادات المراسلة',e);
-    if(++cfgTries<2){loadCfg()}else if(allowed()){document.body.classList.remove('pend')}else{cfgFail()}});
+  .catch(e=>{diag('إعدادات المراسلة',e);
+    if(++cfgTries<2){loadCfg()}else if(allowed()){if(cfgWatch){clearTimeout(cfgWatch);cfgWatch=null}document.body.classList.remove('pend')}else{cfgFail()}});
 }
 loadCfg();
 
