@@ -694,7 +694,7 @@ function drawQrInfo(){
     `</div></div>`;
 }
 
-if(!id){R.innerHTML='<div class="empty">لم يتم تحديد مستخدم</div>';}else if(QRP&&!qrOk){R.innerHTML=`<div class="card"><div class="qrx-bad"><i class="fas fa-clock-rotate-left"></i><h3>انتهت صلاحية رمز QR</h3><p>رموز QR في ميزان بتتغير كل 15 ثانية.<br>اطلب من صاحب الحساب يعرض لك رمز جديد وامسحه تاني.</p><a href="user.html?id=${encodeURIComponent(id)}"><i class="fas fa-user"></i>فتح الملف الشخصي</a></div></div>`;}else if(id!==me){
+if(!id){R.innerHTML='<div class="empty">لم يتم تحديد مستخدم</div>';}else if(QRP&&!qrOk){R.innerHTML=`<div class="card"><div class="qrx-bad"><i class="fas fa-clock-rotate-left"></i><h3>انتهت صلاحية رمز QR</h3><p>رموز QR في ميزان بتتغير كل 15 ثانية.<br>اطلب من صاحب الحساب يعرض لك رمز جديد وامسحه تاني.</p><a href="user.html?id=${encodeURIComponent(id)}"><i class="fas fa-user"></i>فتح الملف الشخصي</a></div></div>`;}else{
   try{ const c=JSON.parse(localStorage.getItem(PK)||'null'); if(c&&c.U){ U=c.U; soc=c.soc||{}; posts=c.posts||[]; exc=c.exc||null; draw(); if(!U._teacher&&!U._official)startExc(); } }catch(e){}
   load();
   onSnapshot(doc(db,'user_social',id),s=>{soc=s.exists()?s.data():{};drawStats();if(U)drawPosts();saveP();},()=>{});
