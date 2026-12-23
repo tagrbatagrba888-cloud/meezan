@@ -347,7 +347,7 @@ async function renderHome(){
   if(TAB==='n'){$('grid').innerHTML=NR().map(n=>`<button type="button" class="tile" data-n="${esc(n)}" style="--sc:var(--accent)"><i class="fas fa-user"></i><b>${esc(n)}</b><small>اضغط للفتح</small></button>`).join('');return}
   const tiles=[];let total=0;
   for(const s of SK){if(!secOn(s))continue;let n=COUNTS?(COUNTS[s]||0):null;if(n===null){try{const c=MEM[s]||(await kv('items:'+s));n=c?(c.rows||c).length:null}catch(e){}}total+=n||0;
-    tiles.push(`<button type="button" class="tile" data-s="${s}" style="--sc:${SECS[s].c}"><i class="fas ${SECS[s].i}"></i><b>${esc(secT(s))}</b><small>${n!==null?ar(n)+' حديث':'اضغط للفتح'}</small></button>`)}
+    tiles.push(`<button type="button" class="tile" data-s="${s}" style="--sc:${SECS[s].c}"><i class="fas ${SECS[s].i}"></i><b>${esc(secT(s))}</b><small>${n===null?'اضغط للفتح':(n?ar(n)+' حديث':'لسه مفيش أحاديث')}</small></button>`)}
   $('grid').innerHTML=tiles.join('');hdNotice(total)}
 $('grid').onclick=e=>{const t=e.target.closest('[data-s],[data-n]');if(!t)return;t.dataset.s?openSec(t.dataset.s):openNar(t.dataset.n)};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;TAB=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));renderHome()};
