@@ -374,6 +374,7 @@ async function load(){
   let done=0, found=false;
   const fin=u=>{ if(u&&!found){found=true;setU(u);} if(++done===2&&!found&&!U)draw(); };
   ['users','teachers'].forEach(c=>getDoc(doc(db,c,'all')).then(s=>{ const u=(s.exists()?s.data().items||[]:[]).find(x=>String(x.id)===id); fin(u?{...u,_role:c==='teachers'?'معلم':'طالب',_teacher:c==='teachers'}:null); }).catch(()=>fin(null)));
+  setTimeout(()=>{ if(found||U) return; R.innerHTML='<div class="card"><div class="empty">تعذّر تحميل الملف دلوقتي — السيرفر مش بيرد.<br><button class="btn" id="crRetry" style="margin-top:10px">إعادة المحاولة</button></div></div>'; const b=$('crRetry'); if(b) b.onclick=()=>location.reload(); }, 12000);
 }
 
 /* نسبة التفوق (نفس معادلة الملف الشخصي) */
