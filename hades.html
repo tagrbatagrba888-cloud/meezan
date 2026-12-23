@@ -275,7 +275,9 @@ const nrm=s=>String(s).replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإ
 
 const BASE={bukhari:{t:'صحيح البخاري',i:'fa-book',c:'#1E7A5A'},muslim:{t:'صحيح مسلم',i:'fa-book-open',c:'#C9A961'},abudawud:{t:'سنن أبي داود',i:'fa-book',c:'#6C7FB8'},tirmidhi:{t:'سنن الترمذي',i:'fa-book-open',c:'#B0703F'},nasai:{t:'سنن النسائي',i:'fa-book',c:'#2E8B9A'},ibnmajah:{t:'سنن ابن ماجه',i:'fa-book-open',c:'#7B5EA7'},nawawi:{t:'الأربعون النووية',i:'fa-scroll',c:'#B5495B'},riyad:{t:'رياض الصالحين',i:'fa-seedling',c:'#8A8F3C'},qudsi:{t:'الأحاديث القدسية',i:'fa-star-and-crescent',c:'#3C8D74'}};
 const NARR_DEF=['أبو هريرة','عائشة','عبد الله بن عمر','أنس بن مالك','عبد الله بن عباس','جابر بن عبد الله','أبو سعيد الخدري','عمر بن الخطاب','علي بن أبي طالب','عبد الله بن مسعود','أبو ذر الغفاري','معاذ بن جبل','أبو موسى الأشعري','عثمان بن عفان','النعمان بن بشير','عبد الله بن عمرو بن العاص','أبو بكر الصديق','البراء بن عازب','سهل بن سعد','أبو أمامة الباهلي'];
-let SECS={},SK=[];
+let SECS={},SK=[];let COUNTS=null;
+async function loadCounts(){try{const q=await getDocs(collection(db,'hadithItems'));const c={};q.docs.forEach(d=>{const x=d.data()||{};if(x.on===false||!x.text||!x.section)return;c[x.section]=(c[x.section]||0)+1});COUNTS=c}catch(e){COUNTS=null}}
+
 // يبني قائمة الأقسام: الأربعة الأساسية + أي قسم أضافه الأدمن (مرتبة بوقت الإنشاء)
 function syncSecs(){
   let cs={};try{cs=CFG.sections||{}}catch(e){}
@@ -344,7 +346,7 @@ async function renderHome(){
   $('tabs').hidden=false;$('hp').textContent='أحاديث نبوية مصنّفة بالكتب والرواة، وتعمل بدون إنترنت بعد أول فتح';
   if(TAB==='n'){$('grid').innerHTML=NR().map(n=>`<button type="button" class="tile" data-n="${esc(n)}" style="--sc:var(--accent)"><i class="fas fa-user"></i><b>${esc(n)}</b><small>اضغط للفتح</small></button>`).join('');return}
   const tiles=[];let total=0;
-  for(const s of SK){if(!secOn(s))continue;let n=null;try{const c=MEM[s]||(await kv('items:'+s));n=c?(c.rows||c).length:null}catch(e){}total+=n||0;
+  for(const s of SK){if(!secOn(s))continue;let n=(COUNTS&&COUNTS[s]!==undefined)?COUNTS[s]:null;if(n===null){try{const c=MEM[s]||(await kv('items:'+s));n=c?(c.rows||c).length:null}catch(e){}}total+=n||0;
     tiles.push(`<button type="button" class="tile" data-s="${s}" style="--sc:${SECS[s].c}"><i class="fas ${SECS[s].i}"></i><b>${esc(secT(s))}</b><small>${n!==null?ar(n)+' حديث':'اضغط للفتح'}</small></button>`)}
   $('grid').innerHTML=tiles.join('');hdNotice(total)}
 $('grid').onclick=e=>{const t=e.target.closest('[data-s],[data-n]');if(!t)return;t.dataset.s?openSec(t.dataset.s):openNar(t.dataset.n)};
@@ -389,7 +391,7 @@ async function openNar(n,keep){
 const list=()=>ROWS.filter(r=>(!F.n||r.narrator===F.n)&&(!F.c||r.cat===F.c));
 function cardHtml(r,i,tot){
   const bk=VIEW.type==='nar'&&SECS[r.section]?secT(r.section):(r.narrator||'');
-  return `<article class="az act" data-id="${esc(r.id)}"><div class="hd"><span class="no">${ar(i+1)} / ${ar(tot)}</span><span class="rp">${esc(bk)}</span>${r.audio?'<button type="button" class="ib sm" data-pl aria-label="استماع"><i class="fas fa-play"></i></button>':''}<button type="button" class="ib sm" data-cp aria-label="مشاركة"><i class="fas fa-share-nodes"></i></button></div><p class="tx">${esc(r.text).replace(/\n/g,'<br>')}</p><button type="button" class="rm" data-rm hidden>قراءة كاملة <i class="fas fa-chevron-down"></i></button>${CFG.showVirtue!==false&&r.virtue?`<details class="vr"><summary>الشرح والفائدة</summary><p>${esc(r.virtue)}</p></details>`:''}${CFG.showSource!==false&&r.source?`<div class="sr"><i class="fas fa-book-open"></i><span>${esc(r.source)}</span></div>`:''}</article>`}
+  return `<article class="az act" data-id="${esc(r.id)}"><div class="hd"><span class="no">${ar(i+1)} / ${ar(tot)}</span><span class="rp">${esc(bk)}</span>${r.audio?'<button type="button" class="ib sm" data-pl aria-label="استماع"><i class="fas fa-play"></i></button>':''}<button type="button" class="ib sm" data-cp aria-label="مشاركة"><i class="fas fa-share-nodes"></i></button></div><p class="tx">${esc(r.text).replace(/\n/g,'<br>')}</p><button type="button" class="rm" data-rm hidden>قراءة كاملة <i class="fas fa-chevron-down"></i></button>${CFG.showVirtue!==false&&r.virtue?`<details class="vr"><summary>الشرح والفائدة</summary><p>${esc(r.virtue)}</p></details>`:''}${CFG.showSource!==false&&r.source?`<div class="sr"><i class="fas fa-book-open"></i><span>${esc(r.source)}</span><b style="margin-inline-start:6px;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(30,122,90,.12);color:#1E7A5A">${esc(r.grade)}</b></div>`:''}</article>`}
 const chipsHtml=(vals,cur,a)=>`<button type="button" ${a}="" class="${!cur?'on':''}">الكل</button>`+vals.map(v=>`<button type="button" ${a}="${esc(v)}" class="${cur===v?'on':''}">${esc(v)}</button>`).join('');
 function render(){
   const L=list(),ns=[...new Set(ROWS.map(r=>r.narrator).filter(Boolean))],cs=[...new Set(ROWS.map(r=>r.cat).filter(Boolean))];
@@ -429,6 +431,7 @@ $('rl').addEventListener('click',e=>{
 const setFs=d=>{fs=Math.min(48,Math.max(18,FS()+d));localStorage.setItem('hd_fs',fs);applyFs();fit()};
 $('fm').onclick=()=>setFs(-2);$('fp').onclick=()=>setFs(2);
 $('rx').onclick=()=>{audioStop();plStop();CUR=null;VIEW=null;$('rd').classList.remove('on');renderHome()};
+loadCounts().then(()=>renderHome());
 renderHome();
 
 // ===== الصوت: يعمل تلقائيًا بنسب يحددها الأدمن، وزر واحد للكتم =====
