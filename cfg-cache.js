@@ -28,6 +28,35 @@ window.CFG_TTL_MS = 10 * 60 * 1000;   // الرقم الوحيد: عشر دقا�
     try { localStorage.setItem(PREFIX + path, JSON.stringify({ t: Date.now(), v: value })); } catch (e) {}
   }
 
+  // التوكن: قراءة الإعدادات محتاجة مستخدم مسجّل، وإلا القواعد بترجّع 403
+  // والصفحة بتفتكر إن مفيش محتوى. بنجيب توكن Firebase Auth ونبعته مع الطلب.
+  function tokenFor(db) {
+    try {
+      var app = db && db.app;
+      if (!app) return Promise.resolve(null);
+      return import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js').then(function (M) {
+        var a = M.getAuth(app), u = a.currentUser;
+        return u ? u.getIdToken() : null;
+      }).catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+
+  function fetchCfg(db, path) {
+    return tokenFor(db).then(function (tok) {
+      var h = tok ? { Authorization: 'Bearer ' + tok } : {};
+      return fetch(BASE + path + '?key=' + KEY, { cache: 'no-store', headers: h });
+    });
+  }
+
+  function fetchCfgRetry(db, path, left) {
+    return fetchCfg(db, path).then(function (r) {
+      if (r.status === 403 && left > 0) {
+        return new Promise(function (res) { setTimeout(res, 900); }).then(function () { return fetchCfgRetry(db, path, left - 1); });
+      }
+      return r;
+    });
+  }
+
   // نفس شكل onSnapshot: يُرجع دالة إلغاء، ويقبل رد نداء خطأ اختياريًا.
   window.cfgWatch = function (db, path, onData, onError) {
     var cached = fresh(path);
@@ -36,7 +65,7 @@ window.CFG_TTL_MS = 10 * 60 * 1000;   // الرقم الوحيد: عشر دقا�
       return function () {};
     }
     var dead = false;
-    fetch(BASE + path + '?key=' + KEY, { cache: 'no-store' }).then(function (r) {
+    fetchCfgRetry(db, path, 2).then(function (r) {
       if (r.status === 404) return { exists: function () { return false; }, data: function () { return {}; } };
       if (!r.ok) throw new Error('settings read ' + r.status);
       return r.json().then(function (doc) { return { exists: function () { return true; }, data: function () { return decFields(doc.fields || {}); } }; });
