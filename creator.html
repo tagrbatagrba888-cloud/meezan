@@ -305,10 +305,14 @@ html[data-theme="dark"] .crx .cr-b b,html[data-theme="dark"] .crx .cr-pl b,html[
 html[data-theme="dark"] .crx .cr-b span,html[data-theme="dark"] .crx .cr-pl,html[data-theme="dark"] .crx .cr-bm{color:var(--c-ink2,#A4B6AE)}
 html[data-theme="dark"] .crx .cr-pb{background:var(--c-gi,#1E3028)}
 html[data-theme="dark"] .crx .cr-bm a{background:#93C4AE;color:#0F1B16}
+.top .cp{width:auto;padding:0 12px;gap:6px;border-radius:12px;font-family:inherit}
+.top .cp span{white-space:nowrap;font-size:13px;font-weight:800}
+.top .cp.ok{background:#12352A;color:#F3E7C8;border-color:#12352A}
+html[data-theme="dark"] .top .cp.ok{background:#93C4AE;color:#0F1B16;border-color:#93C4AE}
 </style>
 </head>
 <body>
-<div class="top"><a class="ib" href="index.html" title="الرئيسية"><i class="fas fa-arrow-right"></i></a><h1>صفحة الكريتور</h1><a class="ib" href="post.html" title="المنشورات"><i class="fas fa-newspaper"></i></a></div>
+<div class="top"><a class="ib" href="index.html" title="الرئيسية"><i class="fas fa-arrow-right"></i></a><h1>صفحة الكريتور</h1><button class="ib cp" id="cpLink" type="button" title="نسخ لينك الصفحة"><i class="fas fa-link"></i><span>نسخ اللينك</span></button></div>
 <div class="col" id="qrInfo" style="padding-bottom:0" hidden></div>
 <div class="col" id="root"><div class="empty">جارٍ التحميل…</div></div>
 <div class="toast" id="toast"></div>
@@ -421,6 +425,19 @@ function draw(){
   drawStats(); drawCreator(); drawFollow(); drawPosts(); drawQrInfo();
 }
 
+
+{ const cpBtn=document.getElementById('cpLink');
+  if(cpBtn){ cpBtn.addEventListener('click',async()=>{
+    const url=location.origin+location.pathname+location.search;
+    let ok=false;
+    try{ await navigator.clipboard.writeText(url); ok=true; }catch(e){
+      try{ const t=document.createElement('textarea'); t.value=url; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); ok=document.execCommand('copy'); t.remove(); }catch(_){}
+    }
+    const sp=cpBtn.querySelector('span'), prev=sp.textContent;
+    sp.textContent = ok ? 'اتنسخ ✓' : 'انسخ من الشريط';
+    cpBtn.classList.toggle('ok',ok);
+    setTimeout(()=>{ sp.textContent=prev; cpBtn.classList.remove('ok'); },2000);
+  }); } }
 let CRCFG={};
 try{ getDoc(doc(db,'settings','postsConfig')).then(x=>{ if(x.exists()){ CRCFG=(x.data()||{}).creator||{}; drawCreator(); } }).catch(()=>{}); }catch(e){}
 function crPlural(v,one,two,few,many){ const n=Number(v)||0; if(n===1)return one; if(n===2)return two; if(n>=3&&n<=10)return few; return many; }
