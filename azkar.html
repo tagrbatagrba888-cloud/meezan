@@ -302,7 +302,7 @@ import { getFirestore, doc, onSnapshot, collection, getDocs, getDoc, query, wher
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ar=n=>String(n);
+const ar=n=>String(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d]);
 let tt;const toast=m=>{const e=$('toast');e.textContent=m;e.className='toast show';clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2600)};
 const nrm=s=>String(s).replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 
@@ -395,7 +395,7 @@ async function renderHome(){
   const k=am?'morning':'evening';
   if(secOn(k)){$('go').hidden=false;$('goi').className='fas '+SECS[k].i;$('got').textContent='ابدأ '+secT(k);$('go').onclick=()=>openSec(k)}else $('go').hidden=true;
   const tiles=[];TODAY.sec={};
-  for(const s of SK){if(!secOn(s))continue;let n=(COUNTS&&COUNTS[s]!==undefined)?COUNTS[s]:null;if(n===null){try{const c=MEM[s]||(await kv('items:'+s));n=c?(c.rows||c).length:null}catch(e){}}
+  for(const s of SK){if(!secOn(s))continue;let n=COUNTS?(COUNTS[s]||0):null;if(n===null){try{const c=MEM[s]||(await kv('items:'+s));n=c?(c.rows||c).length:null}catch(e){}}
     const st=getSt(s),done=n?Object.values(st).filter(v=>v<=0).length:0;TODAY.sec[s]={n:n||0,done:done};
     tiles.push(`<button type="button" class="tile" data-s="${s}" style="--sc:${SECS[s].c}"><i class="fas ${SECS[s].i}"></i><b>${esc(secT(s))}</b><small>${n===null?'اضغط للفتح':(!n?'مفيش محتوى':(done>=n?'خلصته ✓':`فاضل ${ar(n-done)} من ${ar(n)}`))}</small><div class="bar"><i style="width:${n?Math.round(done/n*100):0}%"></i></div></button>`)}
   $('grid').innerHTML=tiles.join('');recalcToday()}
@@ -528,7 +528,8 @@ function audioStop(){
   AU.list.forEach(({a})=>{try{a.pause()}catch(e){}URL.revokeObjectURL(a.src)});
   AU.list=[];AU.playing=false;AU.ready=false;AU.wait=false;AU.err=false;AU.k=null;$('au').hidden=true;$('mu').hidden=true;
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=null}catch(e){}}}
-async function prepAudio(k){
+async function prepAudio(k){ return; // الصوت غير متاح للأذكار: مفيش ملفات صوت مرفوعة، فالزرار بيشاور على لا شيء
+
   const sec=CFG.sections[k]||{},tr=(sec.tracks||[]).filter(t=>t.on!==false);
   if(!tr.length||CFG.enabled===false){$('au').hidden=true;$('mu').hidden=true;return}
   AU.k=k;AU.ready=false;AU.err=false;AU.wait=false;$('au').hidden=false;$('mu').hidden=false;muteUi();
