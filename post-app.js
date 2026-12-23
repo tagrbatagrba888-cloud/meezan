@@ -1264,9 +1264,9 @@ function lzLive(){ if (LZ.live) return;
 function lzGifts(){ if (LZ.gifts) return;
   LZ.gifts = onSnapshot(collection(db,'live_gifts'), s => { S.gifts = s.docs.map(dd).sort((a,b) => (a.price||0)-(b.price||0)); S.gifts.forEach(g => { if (g.anim && String(g.anim).startsWith('fsm:')){ mLoad(g.anim); if (g.animType !== 'image') gfxVideoUrl(g.anim); } }); giftsCb && giftsCb(); }, () => {}); }
 function lzSync(){ const t = S.tab || 'posts';
-  lzPolls(t === 'polls' ? 100 : 20);          /* الفيد بيحتاج ٦ كروت استطلاع بس، والتاب بيحتاج الكل */
+  lzPolls(t === 'polls' ? 20 : 8);            /* الفيد بيحتاج ٦ كروت، والتاب بيبدأ بـ٢٠ و«شوف أقدم» بتزوّد */
   if (t === 'live') lzLive(); else lzOff('live');
-  if (t === 'posts') lzStories(80);            /* شريط الحالات في تاب المنشورات — بيفضل محمّل بعد كده */
+  if (t === 'posts') lzStories(25);            /* شريط الحالات: أحدث ٢٥ حالة كفاية للدايرة */
 }
 lzSync();
 setInterval(() => { if (!document.hidden) draw(); }, 45000);
@@ -1412,7 +1412,10 @@ function pollCard(p){ const tot = Object.keys(p.votes||{}).length, op = pOpen(p)
     return `<button class="popt ${sel?'on':''}" data-a="pvote" data-id="${p.id}" data-o="${esc(o.id)}" ${op?'':'disabled'}>${show?`<i class="pfill" style="width:${pc}%"></i>`:''}<span class="pt">${sel?'<i class="fas fa-circle-check" style="color:var(--primary-lighter)"></i> ':''}${esc(o.text)}</span>${show?`<span class="pn">${ar(pc)}٪ · ${ar(n)}</span>`:''}</button>`; }).join('')}
   <div class="pf"><small>${ar(tot)} مصوّت${p.expiresAt&&op?` · ينتهي ${new Date(tms(p.expiresAt)).toLocaleDateString('ar-EG',{day:'numeric',month:'short'})}`:''}</small>${own?`<button class="btn xs" data-a="pclose" data-id="${p.id}"><i class="fas ${op?'fa-lock':'fa-lock-open'}"></i> ${op?'إغلاق':'فتح'}</button><button class="btn xs danger" data-a="pdel" data-id="${p.id}"><i class="fas fa-trash"></i></button>`:''}</div></article>`; }
 const pollItems = () => { const l = S.polls.filter(pollVisible), out = [{key:'newpoll', html:`<button class="btn primary" data-a="newPoll" style="width:100%;margin-bottom:12px"><i class="fas fa-plus"></i> إنشاء استطلاع رأي</button>`}];
-  l.forEach(p => out.push({key:'pl'+p.id, html:pollCard(p)})); if (!l.length) out.push({key:'pe', html:emptyBox('fa-square-poll-vertical','لا توجد استطلاعات بعد','أنشئ أول استطلاع رأي!')}); return out; };
+  l.forEach(p => out.push({key:'pl'+p.id, html:pollCard(p)})); if (!l.length) out.push({key:'pe', html:emptyBox('fa-square-poll-vertical','لا توجد استطلاعات بعد','أنشئ أول استطلاع رأي!')});
+  const lim = LZ.pollsN || 20;
+  if (S.polls.length >= lim && lim < 100) out.push({key:'plmore', html:`<button class="btn" data-a="morePolls" style="width:100%;margin:12px 0"><i class="fas fa-chevron-down"></i> شوف استطلاعات أقدم</button>`});
+  return out; };
 function pollForm(){
   const ban = banned(); if (ban) return toast('أنت ممنوع من النشر','error');
   let opts = [{id:'o1',text:''},{id:'o2',text:''}];
@@ -1897,7 +1900,7 @@ Object.assign(H, {
   tab:t => { S.tab = t.dataset.t; S.q = ''; S.limit = 20; lzSync(); draw(); scrollTo({top:0}); },
   extLive:t => extLiveView(t.dataset.url, t.dataset.title, t.dataset.id), sqToggle:() => { S.tab = 'posts'; const on = !document.body.classList.contains('sq-on'); document.body.classList.toggle('sq-on', on); if (!on) S.q = ''; S.limit = 20; draw(); scrollTo({top:0}); if (on) setTimeout(() => { const i = $('sq'); if (i) i.focus(); }, 160); navPaint(); },
   sqClear:() => { const i = $('sq'); if (i){ i.value = ''; i.focus(); } S.q = ''; const x = $('sqx'); if (x) x.hidden = true; draw(); },
-  stNew:storyForm, stOpen:t => openStories(t.dataset.k), newPoll:pollForm,
+  stNew:storyForm, stOpen:t => openStories(t.dataset.k), newPoll:pollForm, morePolls:() => { const n = Math.min((LZ.pollsN||20)+20,100); lzPolls(n); draw(); },
   liveOpen:t => { if (document.querySelector('.lvx[data-host="1"]')) return toast('أنت تبث الآن','error'); liveView(t.dataset.id); }, liveStart:() => liveGate(),
   pvote:async t => { const p = S.polls.find(x => x.id === t.dataset.id); if (!p || !pOpen(p)) return; if (!uid) return toast('سجّل الدخول أولاً','error');
     const o = t.dataset.o, cur = p.votes?.[uid] || []; let nv = p.multi ? (cur.includes(o) ? cur.filter(x => x !== o) : [...cur, o]) : (cur.includes(o) ? [] : [o]);
