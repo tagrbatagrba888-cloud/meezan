@@ -5395,7 +5395,7 @@ if ('serviceWorker' in navigator) {
     }
     const hits = FLAT.filter((p) => normAr(p.label).indexOf(query) > -1 || normAr(p.group).indexOf(query) > -1);
     const sectionUrls = hits.map((p) => p.url);
-    const pageHits = MZ_PAGES.filter((p) => sectionUrls.indexOf(p.u) === -1 && (normAr(p.t).indexOf(query) > -1 || normAr(p.k).indexOf(query) > -1));
+    const pageHits = MZ_PAGES.filter((p) => sectionUrls.indexOf(p.u) === -1 && !(isMsgUrl(p.u) && !msgAllowed()) && (normAr(p.t).indexOf(query) > -1 || normAr(p.k).indexOf(query) > -1));
     groups.style.display = 'none'; if (sec) sec.style.display = 'none';
     box.hidden = false;
     let html = '';
