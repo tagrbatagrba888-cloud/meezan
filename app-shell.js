@@ -16,6 +16,30 @@
   var MSG_URL = 'rasael.html';
   var MSG_DOC = 'https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents/settings/messaging?key=AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0';
 
+  // القراءة دي كانت من غير توكن → 403 في الكونسول على كل صفحة فيها الشل.
+  function msgToken() {
+    try {
+      return import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js').then(function (A) {
+        var apps = A.getApps();
+        if (!apps.length) return null;
+        return import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js').then(function (M) {
+          var a = M.getAuth(apps[0]), u = a.currentUser;
+          return u ? u.getIdToken() : null;
+        });
+      }).catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+  function msgFetch(left) {
+    return msgToken().then(function (tok) {
+      return fetch(MSG_DOC, { cache: 'no-store', headers: tok ? { Authorization: 'Bearer ' + tok } : {} });
+    }).then(function (r) {
+      if (r.status === 403 && left > 0) {
+        return new Promise(function (s) { setTimeout(s, 900); }).then(function () { return msgFetch(left - 1); });
+      }
+      return r;
+    });
+  }
+
   var msgOk = false; // مغلق لحد ما نعرف — نفس قاعدة الرئيسية
 
   function me() {
@@ -80,7 +104,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
   else build();
 
-  fetch(MSG_DOC, { cache: 'no-store' })
+  msgFetch(2)
     .then(function (r) {
       if (r.status === 404) return { fields: {} };
       if (!r.ok) throw new Error('msg settings ' + r.status);
