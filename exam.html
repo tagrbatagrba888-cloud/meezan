@@ -5081,8 +5081,27 @@ const FS_KEY = 'AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0';
 const FS_BASE = 'https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents/';
 function fsDec(v){ if(!v||typeof v!=='object') return null; if(v.stringValue!==undefined) return v.stringValue; if(v.integerValue!==undefined) return Number(v.integerValue); if(v.doubleValue!==undefined) return v.doubleValue; if(v.booleanValue!==undefined) return v.booleanValue; if(v.nullValue!==undefined) return null; if(v.timestampValue!==undefined) return v.timestampValue; if(v.arrayValue) return (v.arrayValue.values||[]).map(fsDec); if(v.mapValue) return fsDecFields(v.mapValue.fields||{}); return null; }
 function fsDecFields(f){ const o={}; for(const k in f) if(Object.prototype.hasOwnProperty.call(f,k)) o[k]=fsDec(f[k]); return o; }
+// القراءة السريعة كانت من غير توكن → 403 → الصفحة تفترض "مفيش محتوى".
+function fsAuthToken(){
+  try{
+    var app = (typeof db!=='undefined' && db && db.app) ? db.app : null;
+    if(!app) return Promise.resolve(null);
+    return import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js').then(function(M){
+      var a=M.getAuth(app), u=a.currentUser;
+      return u ? u.getIdToken() : null;
+    }).catch(function(){ return null; });
+  }catch(e){ return Promise.resolve(null); }
+}
+function fsFetchTok(path, left){
+  return fsAuthToken().then(function(tok){
+    return fetch(FS_BASE+path+'?key='+FS_KEY,{cache:'no-store',headers:tok?{Authorization:'Bearer '+tok}:{}});
+  }).then(function(r){
+    if(r.status===403 && left>0){ return new Promise(function(res){setTimeout(res,900);}).then(function(){return fsFetchTok(path,left-1);}); }
+    return r;
+  });
+}
 function fsGetDoc(path){
-  return fetch(FS_BASE+path+'?key='+FS_KEY,{cache:'no-store'})
+  return fsFetchTok(path,2)
     .then(r=>{ if(r.status===404) return null; if(!r.ok) throw new Error('fs '+r.status); return r.json(); })
     .then(j=> j ? fsDecFields(j.fields||{}) : null)
     .catch(()=>null);
