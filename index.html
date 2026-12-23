@@ -3859,10 +3859,19 @@ function __msgApply(cfg) {
   applyButtons(__rawBtns);
   try { window.__cHomeRefresh && window.__cHomeRefresh(); } catch (e) {}
 }
-/* قراءة عبر Firebase نفسه: قراءة الإعدادات بقت محتاجة تسجيل دخول */
-getDocFromServer(doc(db, 'settings', 'messaging'))
-  .then((s) => { __msgApply(s.exists() ? (s.data() || {}) : {}); })
-  .catch(() => {});
+/* قراءة عبر Firebase نفسه. أول فتح ممكن يسبق تسجيل الدخول المجهول فيرجع 403،
+   فبنستنى الـauth وبعدين بنعيد المحاولة بدل ما نبلع الخطأ ونسيب الإعداد مش محفوظ. */
+(function __msgLoad(){
+  let tries = 0;
+  const run = () => {
+    getDocFromServer(doc(db, 'settings', 'messaging'))
+      .then((s) => { __msgApply(s.exists() ? (s.data() || {}) : {}); })
+      .catch(() => { tries++; if (tries < 3) setTimeout(run, 1200); });
+  };
+  const start = () => { setTimeout(run, 0); };
+  if (window.__mzAuthReady && typeof window.__mzAuthReady.then === 'function') { window.__mzAuthReady.then(start, start); }
+  else { start(); }
+})();
 
 // ============================================================
 // 🚫 شاشة الحظر
