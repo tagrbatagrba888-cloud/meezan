@@ -400,7 +400,8 @@ async function renderHome(){
     tiles.push(`<button type="button" class="tile" data-s="${s}" style="--sc:${SECS[s].c}"><i class="fas ${SECS[s].i}"></i><b>${esc(secT(s))}</b><small>${n===null?'اضغط للفتح':(!n?'لسه مفيش أحاديث':(done>=n?'خلصته ✓':`فاضل ${ar(n-done)} من ${ar(n)}`))}</small><div class="bar"><i style="width:${n?Math.round(done/n*100):0}%"></i></div></button>`)}
   $('grid').innerHTML=tiles.join('');recalcToday()}
 $('grid').onclick=e=>{const t=e.target.closest('[data-s]');if(t)openSec(t.dataset.s)};
-loadCounts().then(()=>renderHome());
+async function preloadAll(){for(const k of SK){if(!secOn(k))continue;try{await loadSec(k)}catch(e){}}}
+loadCounts().then(()=>{renderHome();preloadAll()});
 renderHome();
 
 // ===== تحميل الأذكار =====
@@ -545,8 +546,8 @@ muteUi();
 let sT;
 $('sq').oninput=e=>{clearTimeout(sT);const q=nrm(e.target.value);if(q.length<2){$('res').innerHTML='';$('grid').hidden=false;return}
   sT=setTimeout(async()=>{$('grid').hidden=true;$('res').innerHTML='<p class="empty">جاري البحث...</p>';
-    const out=[];for(const k of SK){if(!secOn(k))continue;const rows=await loadSec(k);for(const r of rows){if(nrm(r.text+' '+(r.cat||'')).includes(q)){out.push({k,r});if(out.length>=40)break}}if(out.length>=40)break}
-    $('res').innerHTML=out.length?out.map(({k,r})=>`<div class="rs" data-k="${k}" data-id="${esc(r.id)}" style="--sc:${SECS[k].c}"><i class="fas ${SECS[k].i}" style="color:${SECS[k].c};margin-top:6px"></i><div><small>${esc(secT(k))}${r.cat?' • '+esc(r.cat):''}</small><div class="t">${esc(r.text)}</div></div></div>`).join(''):'<p class="empty">لا توجد نتائج</p>'},300)};
+    const out=[];for(const k of SK){if(!secOn(k))continue;const rows=MEM[k]||await loadSec(k);for(const r of rows){if(nrm(r.text+' '+(r.cat||'')).includes(q)){out.push({k,r});if(out.length>=40)break}}if(out.length>=40)break}
+    $('res').innerHTML=out.length?out.map(({k,r})=>`<div class="rs" data-k="${k}" data-id="${esc(r.id)}" style="--sc:${SECS[k].c}"><i class="fas ${SECS[k].i}" style="color:${SECS[k].c};margin-top:6px"></i><div><small>${esc(secT(k))}${r.cat?' • '+esc(r.cat):''}</small><div class="t">${esc(r.text)}</div></div></div>`).join(''):'<p class="empty">لا توجد نتائج</p>'},150)};
 $('res').onclick=e=>{const x=e.target.closest('.rs');if(x)openSec(x.dataset.k,x.dataset.id)};
 </script>
 <script>

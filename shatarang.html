@@ -289,7 +289,7 @@ html[data-theme="dark"]{
 <script src="mz-auth-boot.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore, doc, collection, onSnapshot, getDoc, setDoc, addDoc, updateDoc, deleteDoc, query, where, arrayUnion, increment } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, doc, collection, onSnapshot, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, limit, orderBy, getCountFromServer, arrayUnion, increment } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const CH=window.CH2;const app=initializeApp({apiKey:"AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",authDomain:"qanon-c716d.firebaseapp.com",projectId:"qanon-c716d",storageBucket:"qanon-c716d.firebasestorage.app",messagingSenderId:"757756130875",appId:"1:757756130875:web:63c53534c6843e2a29ce1e"});
 await window.__mzAuthReady;
 const db=getFirestore(app),$=id=>document.getElementById(id);
@@ -507,7 +507,7 @@ const LES=[
 {id:'ep',t:'الأخذ بالمرور',i:'✦',d:'لو بيدق الخصم اتحرك خطوتين وعدّى جنب بيدقك، تقدر تاخده كأنه تحرك خطوة، لكن في نفس النقلة التالية بس. خد البيدق الأسود.',fen:'k7/8/8/3pP3/8/8/8/K7 w - d6 0 1',type:'sq',goal:['d6'],pc:/P/},
 {id:'promo',t:'الترقية',i:'👑',d:'لما البيدق يوصل لآخر صف بيتحول لوزير (أو أي قطعة). رقّي البيدق.',fen:'k7/4P3/8/8/8/8/8/7K w - - 0 1',type:'sq',goal:['e8'],pc:/Q/}];
 
-let invs=[],hb=0,pend=null,rst=0,cfg={},LP={},S,sel=-1,tgs=[],last=[],hint=-1,ctx=null,unsub=null,tab='ai',lobby=[],mine=[],reqs=[],PS={},CP=[],pzL=0;
+let invs=[],hb=0,pend=null,rst=0,cfg={},LP={},S,sel=-1,tgs=[],last=[],hint=-1,ctx=null,unsub=null,tab='ai',lobby=[],mine=[],reqs=[],PS={},CP=[],cpTot=0,cpLv={},pzReady=0,pzLoading=0,pzLvDone={},pzL=0;
 const sec=k=>(cfg.sec||{})[k]!==false;
 const prov=id=>(cfg.ai||[]).find(x=>x.id===id&&x.on!==false&&x.url);
 
@@ -518,11 +518,36 @@ onSnapshot(query(collection(db,'chess_games'),where('ps','array-contains',uid)),
 onSnapshot(query(collection(db,'chess_reqs'),where('uid','==',uid)),s=>{reqs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.ts-a.ts);if(!ctx&&tab==='on')show('on')});
 
 onSnapshot(doc(db,'chess_puz',uid),s=>{PS=s.exists()?(s.data().solved||{}):{};if(!ctx&&tab==='pz')show('pz')});
-onSnapshot(collection(db,'chess_puzzles'),s=>{CP=s.docs.map(d=>({id:d.id,...d.data()}));if(!ctx&&tab==='pz')show('pz')});
+const PZC=()=>collection(db,'chess_puzzles');
+async function loadPz(){
+ if(pzLoading||pzReady)return;pzLoading=1;
+ try{
+  const [snap,cnt]=await Promise.all([
+   getDocs(query(PZC(),orderBy('lv','asc'),limit(50))),
+   getCountFromServer(PZC())
+  ]);
+  CP=snap.docs.map(d=>({id:d.id,...d.data()}));cpTot=cnt.data().count;
+  const lvs=[...new Set(PZ.concat(CP).map(p=>p.lv))].filter(l=>l!==undefined&&l!==null);
+  const cs=await Promise.all(lvs.map(l=>getCountFromServer(query(PZC(),where('lv','==',l))).catch(()=>null)));
+  cpLv={};lvs.forEach((l,i)=>{if(cs[i])cpLv[l]=cs[i].data().count});
+  pzReady=1;
+ }catch(e){}
+ pzLoading=0;
+ if(!ctx&&tab==='pz')show('pz');
+}
+async function loadPzLv(l){
+ if(pzLvDone[l])return;pzLvDone[l]=1;
+ try{
+  const s2=await getDocs(query(PZC(),where('lv','==',l),limit(50)));
+  const ids=new Set(CP.map(p=>p.id));
+  s2.docs.forEach(d=>{if(!ids.has(d.id))CP.push({id:d.id,...d.data()})});
+ }catch(e){}
+ if(!ctx&&tab==='pz'&&pzL===l)show('pz');
+}
 function show(t){tab=t;ctx=null;document.body.classList.remove('gm');sv({tab:t});
  const T=[['ai','fa-robot','ضد الكمبيوتر'],['on','fa-globe','أونلاين'],['tr','fa-graduation-cap','تدريب'],['pz','fa-puzzle-piece','ألغاز'],['me','fa-trophy','نتائجي']].filter(x=>sec(x[0]));
  $('tabs').style.display='grid';$('tabs').innerHTML=T.map(x=>`<button class="tab ${x[0]===t?'on':''}" data-t="${x[0]}"><i class="fas ${x[1]}"></i>${x[2]}${x[0]==='on'&&invs.some(g=>g.status==='invited')?' 🔴':''}</button>`).join('');
- ({ai:tAI,on:tOn,tr:tTr,pz:tPz,me:tMe}[t]||tAI)()}
+ ({ai:tAI,on:tOn,tr:tTr,pz:tPz,me:tMe}[t]||tAI)();if(t==='pz')loadPz()}
 
 /* ===== الوقت واللوحة ===== */
 const TCS=[null,[1,0],[3,0],[3,2],[5,0],[10,0],[15,10],[30,0]],TL=['بدون وقت','1 د','3 د','3+2','5 د','10 د','15+10','30 د'];
@@ -714,10 +739,10 @@ const allPz=()=>PZ.concat(CP);
 const pzSolved=l=>allPz().filter(p=>p.lv===l&&PS[p.id]).length;
 function tPz(){const A=allPz(),lvs=[...new Set(A.map(p=>p.lv))].sort((a,b)=>a-b),need=cfg.pzNeed||3,tot=Object.keys(PS).length;
  const un=l=>{const i=lvs.indexOf(l);if(i<=0)return true;const pl=lvs[i-1];return pzSolved(pl)>=Math.min(need,A.filter(p=>p.lv===pl).length)};
- if(pzL){const L=A.filter(p=>p.lv===pzL);
+ if(pzL){if(!pzLvDone[pzL]&&!pzLoading)loadPzLv(pzL);const L=A.filter(p=>p.lv===pzL);
   $('v').innerHTML=`<div class="gh"><button class="icon-btn" data-a="pzback"><i class="fas fa-arrow-right"></i></button><b>${LVN(pzL)}</b></div><div class="card"><div class="lv">${L.map((p,i)=>`<button class="chip ${PS[p.id]?'on':''}" data-a="pz" data-id="${esc(p.id)}">${i+1}${PS[p.id]?' ✓':''}</button>`).join('')}</div></div>`;return}
  $('v').innerHTML=`<div class="card"><h3>🧩 ألغاز الشطرنج</h3><div style="color:var(--text-sub);font-weight:700;font-size:13px;line-height:1.8">حليت ${tot} لغز. كل لغز كش مات، وبتبدأ سهل وتتصاعد. حل ${need} ألغاز من كل مستوى عشان تفتح اللي بعده.</div></div>`+
- lvs.map(l=>{const t=A.filter(p=>p.lv===l).length,s=pzSolved(l),u=un(l);return`<div class="les" ${u?`data-a="pzl" data-id="${l}"`:'style="opacity:.55"'}><div class="e">${u?l:'🔒'}</div><b>${LVN(l)}<span style="display:block;font-size:12px;color:var(--text-sub);font-weight:600">${u?`${s} / ${t} محلول`:`حل ${need} ألغاز من المستوى السابق`}</span></b>${s===t?'<i class="fas fa-circle-check ok"></i>':''}</div>`}).join('')}
+ lvs.map(l=>{const t=Math.max(A.filter(p=>p.lv===l).length,cpLv[l]||0),s=pzSolved(l),u=un(l);return`<div class="les" ${u?`data-a="pzl" data-id="${l}"`:'style="opacity:.55"'}><div class="e">${u?l:'🔒'}</div><b>${LVN(l)}<span style="display:block;font-size:12px;color:var(--text-sub);font-weight:600">${u?`${s} / ${t} محلول`:`حل ${need} ألغاز من المستوى السابق`}</span></b>${s===t?'<i class="fas fa-circle-check ok"></i>':''}</div>`}).join('')}
 function openPz(id){const P=allPz().find(p=>p.id===id);if(!P)return;S=CH.fromFEN(P.fen);const me=S.turn;
  const c={k:'pz',P,me,left:P.n,ck:!!P.ck,flip:me==='b',mv:[]};
  shell(LVN(P.lv),`<button class="sm gray" data-a="pzhint">تلميح 💡</button><button class="sm gray" data-a="pz" data-id="${esc(id)}">إعادة</button><button class="sm" data-a="pznext">التالي ⏭</button>`,c);

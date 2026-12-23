@@ -300,10 +300,10 @@ function adInfo(p){ const a = p.ad||{}, g = GN[a.goal]||GN.views, done = Number(
   let st = 'نشط', cls = 'g';
   if (goalDone(a)){ st = 'اكتمل الهدف'; cls = 'o'; } else if (a.end && n > new Date(a.end+'T23:59:59')){ st = 'انتهت المدة'; cls = 'r'; } else if (!a.active){ st = 'بانتظار موافقة الإدارة'; cls = 'y'; } else if (a.start && n < new Date(a.start)){ st = 'مجدول'; cls = 'y'; }
   return {a, noun:g[0], done, tgt, pct, st, cls}; }
-const adOwnHtml = p => { const i = adInfo(p); return `<div class="ad-own"><div class="r"><span><i class="fas fa-rectangle-ad" style="color:var(--gold);margin-left:6px"></i>إعلانك الممول</span><span class="tg ${i.cls}">${i.st}</span></div><div class="bar"><i style="width:${i.pct}%"></i></div><div class="m"><span>${ar(i.done)} من ${ar(i.tgt)} ${i.noun} (${i.pct}%)</span><span>الميزانية: ${ar(i.a.paid||i.a.budget||0)} ج.م</span>${i.a.end?`<span>ينتهي: ${esc(i.a.end)}</span>`:''}</div></div>`; };
+const adOwnHtml = p => { const i = adInfo(p); return `<div class="ad-own"><div class="r"><span><i class="fas fa-rectangle-ad" style="color:var(--gold);margin-left:6px"></i>إعلانك الممول</span><span class="tg ${i.cls}">${i.st}</span></div><div class="bar"><i style="width:${i.pct}%"></i></div><div class="m"><span><bdi>${ar(i.done)}</bdi> من <bdi>${ar(i.tgt)}</bdi> ${i.noun} (${i.pct}%)</span><span>الميزانية: <bdi>${ar(i.a.paid||i.a.budget||0)}</bdi> ج.م</span>${i.a.end?`<span>ينتهي: ${esc(i.a.end)}</span>`:''}</div></div>`; };
 function myAdsModal(){
   const list = (S.one ? [] : S.posts).concat(S.myAdP).filter(p => p.isAd && p.authorId === uid), seenI = new Set(), mine = list.filter(p => !seenI.has(p.id) && seenI.add(p.id)).sort((a,b) => (tsd(b.createdAt)||0) - (tsd(a.createdAt)||0));
-  openModal(`${mh('إعلاناتي','fa-rectangle-ad')}<div class="mb">${mine.length ? mine.map(p => { const i = adInfo(p); return `<div class="adrow"><div class="t">${esc((p.text||'منشور بدون نص').slice(0,70))}</div><div class="r" style="display:flex;justify-content:space-between;align-items:center"><span class="tg ${i.cls}">${i.st}</span><span style="font-size:12.5px;font-weight:800">${ar(i.a.paid||i.a.budget||0)} ج.م</span></div><div class="bar"><i style="width:${i.pct}%"></i></div><div class="m"><span>${ar(i.done)} من ${ar(i.tgt)} ${i.noun}</span><a class="btn xs" href="${SELF}?id=${encodeURIComponent(p.id)}"><i class="fas fa-eye"></i> عرض المنشور</a></div></div>`; }).join('') : emptyBox('fa-rectangle-ad','لا توجد إعلانات بعد','من قائمة ⋯ على أي منشور لك اختر «ترويج كإعلان ممول»')}</div>`, {wide:true}); }
+  openModal(`${mh('إعلاناتي','fa-rectangle-ad')}<div class="mb">${mine.length ? mine.map(p => { const i = adInfo(p); return `<div class="adrow"><div class="t">${esc((p.text||'منشور بدون نص').slice(0,70))}</div><div class="r" style="display:flex;justify-content:space-between;align-items:center"><span class="tg ${i.cls}">${i.st}</span><span style="font-size:12.5px;font-weight:800"><bdi>${ar(i.a.paid||i.a.budget||0)}</bdi> ج.م</span></div><div class="bar"><i style="width:${i.pct}%"></i></div><div class="m"><span><bdi>${ar(i.done)}</bdi> من <bdi>${ar(i.tgt)}</bdi> ${i.noun}</span><a class="btn xs" href="${SELF}?id=${encodeURIComponent(p.id)}"><i class="fas fa-eye"></i> عرض المنشور</a></div></div>`; }).join('') : emptyBox('fa-rectangle-ad','لا توجد إعلانات بعد','من قائمة ⋯ على أي منشور لك اختر «ترويج كإعلان ممول»')}</div>`, {wide:true}); }
 function statusBar(p){ const st = p.status||'published';
   if (st==='pending') return `<div class="st-bar y"><i class="fas fa-hourglass-half"></i> بانتظار موافقة الإدارة</div>`;
   if (st==='hidden') return `<div class="st-bar"><i class="fas fa-eye-slash"></i> منشور مخفي من الإدارة</div>`;
@@ -347,13 +347,13 @@ async function creatorPage(target){
   try { const sn = await getDocs(query(collection(db,'posts'), where('authorId','==',id), limit(50))); ps = sn.docs.map(d => ({id:d.id, ...d.data({serverTimestamps:'estimate'})})); }
   catch(e){ body.innerHTML = '<p class="dl-p">تعذّر تحميل الأرقام — جرّب تاني.</p>'; return; }
   const st = creatorStats(ps), rd = creatorReady(st, cfg), isCr = !!a.creator;
-  const box = (ic, v, t) => `<div class="cr-b"><i class="fas ${ic}"></i><b>${ar(v)}</b><span>${t}</span></div>`;
+  const box = (ic, v, t) => `<div class="cr-b"><i class="fas ${ic}"></i><b><bdi>${ar(v)}</bdi></b><span>${t}</span></div>`;
   const lbl = (v, one, two, few, many) => plu(v, one, two, few, many);
   const bar = (label, has, need) => { if (!need) return ''; const pc = Math.min(100, Math.round(has / need * 100));
-    return `<div class="cr-p"><div class="cr-pl"><span>${label}</span><b>${ar(has)} / ${ar(need)}</b></div><div class="cr-pb"><i style="width:${pc}%"></i></div></div>`; };
+    return `<div class="cr-p"><div class="cr-pl"><span>${label}</span><b><bdi>${ar(has)}</bdi> / <bdi>${ar(need)}</bdi></b></div><div class="cr-pb"><i style="width:${pc}%"></i></div></div>`; };
   const best = st.best ? `<div class="cr-best"><div class="cr-bt"><i class="fas fa-crown"></i> أفضل منشور</div>
       <div class="cr-bx">${esc(String(st.best.text||'').slice(0,140) || 'منشور بوسائط')}</div>
-      <div class="cr-bm"><span><i class="fas fa-thumbs-up"></i> ${ar(st.bestLikes)}</span><span><i class="fas fa-comment"></i> ${ar(Number(st.best.commentsCount)||0)}</span><button class="btn xs" data-a="openPost" data-id="${esc(st.best.id)}">افتح المنشور</button></div></div>` : '';
+      <div class="cr-bm"><span><i class="fas fa-thumbs-up"></i> <bdi>${ar(st.bestLikes)}</bdi></span><span><i class="fas fa-comment"></i> <bdi>${ar(Number(st.best.commentsCount)||0)}</bdi></span><button class="btn xs" data-a="openPost" data-id="${esc(st.best.id)}">افتح المنشور</button></div></div>` : '';
   body.innerHTML = `
     <div class="cr-head">${avatar(a.avatar, a.name, 'av48')}<div><b>${esc(a.name)}${badge(a)}</b><small>${isCr ? 'حساب كريتور' : (rd.ok ? 'وصلت لشروط الكريتور' : 'لسه بتبدأ')}</small></div></div>
     <div class="cr-grid">${box('fa-newspaper', st.posts, lbl(st.posts,'منشور واحد','منشورين','منشورات','منشور'))}${box('fa-thumbs-up', st.likes, lbl(st.likes,'إعجاب واحد','إعجابين','إعجابات','إعجاب'))}${box('fa-comment', st.comments, lbl(st.comments,'تعليق واحد','تعليقين','تعليقات','تعليق'))}${box('fa-gift', st.gifts, lbl(st.gifts,'هدية واحدة','هديتين','هدايا','هدية'))}${box('fa-share', st.shares, lbl(st.shares,'مشاركة واحدة','مشاركتين','مشاركات','مشاركة'))}${box('fa-coins', st.giftsMoney, 'قيمة الهدايا')}</div>
@@ -361,7 +361,7 @@ async function creatorPage(target){
       ${bar('المنشورات', rd.has.posts, rd.need.posts)}${bar('الإعجابات', rd.has.likes, rd.need.likes)}${bar('الهدايا', rd.has.gifts, rd.need.gifts)}
       <small>${rd.ok ? 'وصلت لكل الشروط — الشارة بتتفعّل من الإدارة.' : 'لسه محتاج تكمّل الشروط اللي فوق.'}</small></div>` : ''}
     ${best}
-    <p class="dl-p" style="margin-top:10px">الأرقام محسوبة من آخر ${ar(ps.length)} ${plu(ps.length,'منشور','منشورين','منشورات','منشور')} ليك${ps.length>=50?' (الحد الأقصى للتحميل)':''}. المشاهدات مش محسوبة لأن مفيش عدّاد مشاهدة في المنصة — ومش هنضيف واحد بيكتب مع كل فتح.</p>`;
+    <p class="dl-p" style="margin-top:10px">الأرقام محسوبة من آخر <bdi>${ar(ps.length)}</bdi> ${plu(ps.length,'منشور','منشورين','منشورات','منشور')} ليك${ps.length>=50?' (الحد الأقصى للتحميل)':''}. المشاهدات مش محسوبة لأن مفيش عدّاد مشاهدة في المنصة — ومش هنضيف واحد بيكتب مع كل فتح.</p>`;
 }
 function blockedModal(){
   const m = blkMap(), ids = Object.keys(m).filter(k => m[k]);
@@ -372,7 +372,7 @@ function blockedModal(){
 const giftBtn = (p, id) => { const a = authorOf(p); if (p.isAd || a.official || !p.authorId || p.authorId === uid) return '';
   return `<button class="act" data-a="pgift" data-id="${id}" style="color:var(--gold)"><i class="fas fa-gift"></i>هدية</button>`; };
 const giftStat = p => { const n = Number(p.giftsCount) || 0; if (!(n > 0)) return ''; const t = Number(p.giftsTotal) || 0;
-  return `<span class="gstat"><i class="fas fa-gift"></i>${ar(n)} هدية${t > 0 ? ` · ${ar(r2(t))} ج.م` : ''}</span>`; };
+  return `<span class="gstat"><i class="fas fa-gift"></i><bdi>${ar(n)}</bdi> هدية${t > 0 ? ` <span class="dot">•</span> <bdi>${ar(r2(t))}</bdi> ج.م` : ''}</span>`; };
 function card(p){
   const id = p.id, a = authorOf(p), off = a.official, own = !off && p.authorId === uid, rs = rsum(p), st = p.status||'published', open = S.open.has(id);
   const hasMedia = (p.media||[]).length > 0, bg = (!hasMedia && p.bg && !p.sharedPost && (p.text||'').length < 140) ? p.bg : '', cat = CMAP[p.category], canF = !off && !own, fol = followersOf(a.id);
@@ -385,8 +385,8 @@ function card(p){
     ${st!=='published'?statusBar(p):''}
     <header class="p-head">${avatarLink(a,'av48')}
       <div class="p-meta"><div class="p-name">${nameLink(a)}${badge(a)}${canF?followBtn(a.id,id):''}</div>
-        <div class="p-sub">${p.isAd?`<span class="spons">ممول</span><span>·</span><span>${esc(ad.sponsor||a.name)}</span>`:`<span>${ago(p.createdAt)}</span>`}<span>·</span><span><i class="fas fa-user-group"></i> ${compact(fol)} متابع</span>
-          ${cat&&cat.id!=='general'?`<span>·</span><span><i class="fas ${cat.icon}"></i> ${cat.name}</span>`:''}<span>·</span><i class="fas fa-earth-africa" title="عام"></i>${p.edited?`<span>· تم التعديل${p.editedByAdmin?' بواسطة الإدارة':''}</span>`:''}</div></div>
+        <div class="p-sub">${p.isAd?`<span class="spons">ممول</span><span class="dot">•</span><span>${esc(ad.sponsor||a.name)}</span>`:`<span>${ago(p.createdAt)}</span>`}<span class="dot">•</span><span><i class="fas fa-user-group"></i> <bdi>${compact(fol)}</bdi> متابع</span>
+          ${cat&&cat.id!=='general'?`<span class="dot">•</span><span><i class="fas ${cat.icon}"></i> ${cat.name}</span>`:''}<span class="dot">•</span><i class="fas fa-earth-africa" title="عام"></i>${p.edited?`<span>· تم التعديل${p.editedByAdmin?' بواسطة الإدارة':''}</span>`:''}</div></div>
       <div class="menu-wrap"><button class="ic" data-a="menu"><i class="fas fa-ellipsis"></i></button><div class="menu">${menu}</div></div>
     </header>
     ${p.text?`<div class="p-text ${bg?'bgd':''}" ${bg?`style="background:${esc(bg)}"`:''}>${bg ? fmt(p.text) : mzMore(p.text, 'p:'+id)}</div>`:''}
@@ -395,8 +395,8 @@ function card(p){
     ${p.isAd&&ad.ctaUrl&&ad.goal!=='followers'?`<div class="ad-cta"><div class="u"><b>${esc(ad.sponsor||a.name)}</b>${esc(ad.ctaUrl.replace(/^https?:\/\//,'').slice(0,50))}</div><a class="btn xs gold" data-a="cta" data-id="${id}" href="${esc(safe(ad.ctaUrl))}" target="_blank" rel="noopener noreferrer">${esc(ad.ctaLabel||'اعرف المزيد')}</a></div>`:''}
     ${adFollow?`<div class="ad-cta"><div class="u"><b>${esc(ad.sponsor||a.name)}</b>تابع الحساب ليصلك كل جديد</div><button class="btn xs gold" data-a="follow" data-id="${esc(a.id)}" data-p="${id}">${isF(a.id)?'<i class="fas fa-check"></i> متابَع':'<i class="fas fa-plus"></i> متابعة'}</button></div>`:''}
     <div class="stats">
-      <button data-a="rxList" data-id="${id}">${rs.total?`<span class="emo">${rs.top.map(e => `<span>${e}</span>`).join('')}</span>${ar(rs.total)}`:'<span style="opacity:.6">كن أول من يتفاعل</span>'}</button>
-      <div style="display:flex;gap:12px;align-items:center">${giftStat(p)}<button data-a="toggleComments" data-id="${id}">${ar(p.commentsCount||0)} تعليق</button><span>${ar(p.sharesCount||0)} مشاركة</span></div>
+      <button data-a="rxList" data-id="${id}">${rs.total?`<span class="emo">${rs.top.map(e => `<span>${e}</span>`).join('')}</span><bdi>${ar(rs.total)}</bdi>`:'<span style="opacity:.6">كن أول من يتفاعل</span>'}</button>
+      <div style="display:flex;gap:12px;align-items:center">${giftStat(p)}<button data-a="toggleComments" data-id="${id}"><bdi>${ar(p.commentsCount||0)}</bdi> تعليق</button><span><bdi>${ar(p.sharesCount||0)}</bdi> مشاركة</span></div>
     </div>
     <div class="acts">
       <div class="react-wrap"><div class="picker">${REACTIONS.map(r => `<button data-a="react" data-id="${id}" data-t="${r.id}" title="${r.label}">${r.emoji}</button>`).join('')}</div>
@@ -411,7 +411,7 @@ function card(p){
 const pgRows = p => { const real = (S.cgifts[p.id]||[]).filter(x => !x.cid), tmp = (S.pgtmp[p.id]||[]);
   return real.concat(tmp).sort((x,y) => (tms(x.createdAt)||Date.now()) - (tms(y.createdAt)||Date.now())); };
 const giftRow = x => { const a = authorOf({authorId:x.from}), to = authorOf({authorId:x.to});
-  return `<div class="cm" data-d="0">${avatarLink(a,'av34')}<div class="cm-body"><div class="cm-bub" style="background:linear-gradient(135deg,rgba(201,169,97,.28),rgba(201,169,97,.08));border:1px solid var(--gold)"><div class="cm-name">${nameLink(a)}${badge(a)}</div><div class="cm-text"><span class="cgi">${giftIco({img:x.giftImg,icon:x.giftIcon})}<b>×${ar(x.qty||1)}</b></span> أرسل <b>${esc(x.giftName||'هدية')}</b> هدية إلى <b>${esc(to.name)}</b></div></div><div class="cm-acts"><span>${ago(x.createdAt)}</span></div></div></div>`; };
+  return `<div class="cm" data-d="0">${avatarLink(a,'av34')}<div class="cm-body"><div class="cm-bub" style="background:linear-gradient(135deg,rgba(201,169,97,.28),rgba(201,169,97,.08));border:1px solid var(--gold)"><div class="cm-name">${nameLink(a)}${badge(a)}</div><div class="cm-text"><span class="cgi">${giftIco({img:x.giftImg,icon:x.giftIcon})}<b>×<bdi>${ar(x.qty||1)}</bdi></b></span> أرسل <b>${esc(x.giftName||'هدية')}</b> هدية إلى <b>${esc(to.name)}</b></div></div><div class="cm-acts"><span>${ago(x.createdAt)}</span></div></div></div>`; };
 function commentsBlock(p){ const list = S.comments[p.id], gr = pgRows(p);
   const shown = (list||[]).filter(c => (!c.hidden || c.authorId === uid) && !isBlocked(c.authorId));
   return `<div class="cm-wrap">${list===undefined?'<div class="cm-loading"><i class="fas fa-spinner fa-spin"></i> جارٍ تحميل التعليقات…</div>':(shown.length||gr.length)?`<div class="cm-list" data-n="${shown.length+gr.length}">`+threadOrder(shown).map(({c,d}) => commentHtml(p,c,d)).join('')+gr.map(giftRow).join('')+'</div>':'<div class="cm-empty">لا توجد تعليقات بعد</div>'}${commentBox(p)}</div>`; }
@@ -422,7 +422,7 @@ function commentHtml(p, c, d=0){ const a = authorOf(c), own = c.authorId === uid
   return `<div class="cm ${c.hidden?'hid':''}" data-d="${Math.min(d,3)}">${avatarLink(a,'av34')}<div class="cm-body">
     <div class="cm-bub"><div class="cm-name">${nameLink(a)}${badge(a)}${c.hidden?'<span class="hid-tag"><i class="fas fa-eye-slash"></i> مخفي من الإدارة</span>':''}</div>
     ${c.parentId&&c.replyToName?`<div class="rp-to"><i class="fas fa-reply"></i> رداً على ${esc(c.replyToName)}</div>`:''}
-    ${c.gift?`<div class="cm-text"><span class="cgi">${giftIco({img:c.gift.img,icon:c.gift.icon})}<b>×${ar(c.gift.qty||1)}</b></span> أرسل <b>${esc(c.gift.name||'هدية')}</b> هدية إلى <b>${esc(c.gift.toName||'')}</b></div>`:''}
+    ${c.gift?`<div class="cm-text"><span class="cgi">${giftIco({img:c.gift.img,icon:c.gift.icon})}<b>×<bdi>${ar(c.gift.qty||1)}</bdi></b></span> أرسل <b>${esc(c.gift.name||'هدية')}</b> هدية إلى <b>${esc(c.gift.toName||'')}</b></div>`:''}
     ${ed?`<div class="cm-edit"><input id="ce-${c.id}" class="inp" value="${esc(c.text||'')}" style="min-width:180px"><button class="btn xs primary" data-a="saveComment" data-id="${p.id}" data-c="${c.id}">حفظ</button><button class="btn xs ghost" data-a="cancelEdit" data-id="${p.id}">إلغاء</button></div>`:c.text?`<div class="cm-text">${fmt(c.text)}</div>`:''}
     ${c.audioUrl?`<audio controls preload="none" src="${esc(c.audioUrl)}"></audio>`:''}${c.imageUrl?`<img class="cm-img" src="${esc(c.imageUrl)}" data-a="lightbox" data-url="${esc(c.imageUrl)}" alt="">`:''}${c.videoLink&&ytId(c.videoLink)?ytFrame(ytId(c.videoLink)):''}</div>${cgifts(p.id,c.id)}
     <div class="cm-acts"><span>${ago(c.createdAt)}</span>${c.edited?'<span>· عُدّل</span>':''}
@@ -510,7 +510,7 @@ function paint(){
   const cmS = cmSave(); patch(R, feedItems()); observe(); tickAgo(); observeVids(); fitCm(); cmRestore(cmS);
   { const sn = R.querySelector('.more-sentinel'); if (sn && mio){ mio.unobserve(sn); mio.observe(sn); } }
   if (imgIO){ document.querySelectorAll('#root .gi-snd:not([data-io])').forEach(b => { b.dataset.io = '1'; imgIO.observe(b); }); try { paintSnd(); } catch(_){} }
-  { const np = $('newPill'); if (np){ const n = S.one ? 0 : (S.pendingNew||0); np.hidden = !n; if (n) np.innerHTML = `<i class="fas fa-arrow-up"></i> ${ar(n)} ${n===1?'منشور جديد':'منشورات جديدة'}`; } }
+  { const np = $('newPill'); if (np){ const n = S.one ? 0 : (S.pendingNew||0); np.hidden = !n; if (n) np.innerHTML = `<i class="fas fa-arrow-up"></i> <bdi>${ar(n)}</bdi> ${n===1?'منشور جديد':'منشورات جديدة'}`; } }
   if (aid){ const ni = $(aid); if (ni && document.activeElement !== ni){ ni.focus(); try { ni.setSelectionRange(pos,pos); } catch(e){} } } }
 
 /* تحميل المزيد تلقائياً عند الوصول لآخر الصفحة (بدون زر) */
@@ -617,11 +617,11 @@ function editPost(p){
 function boost(p){
   if (S.cfg.adsEnabled === false) return toast('الإعلانات الممولة متوقفة حالياً','error');
   const pr = price(), G = {
-    views:{t:'مشاهدات أكثر', unit:`كل 1000 مشاهدة = ${ar(pr.views1000)} ج.م`, calc:b => Math.floor(b/pr.views1000*1000), noun:'مشاهدة'},
-    clicks:{t:'نقرات على رابط', unit:`كل نقرة = ${ar(pr.click)} ج.م`, calc:b => Math.floor(b/pr.click), noun:'نقرة'},
-    followers:{t:'متابعون جدد', unit:`كل متابع = ${ar(pr.follow)} ج.م`, calc:b => Math.floor(b/pr.follow), noun:'متابع'}};
+    views:{t:'مشاهدات أكثر', unit:`كل 1000 مشاهدة = <bdi>${ar(pr.views1000)}</bdi> ج.م`, calc:b => Math.floor(b/pr.views1000*1000), noun:'مشاهدة'},
+    clicks:{t:'نقرات على رابط', unit:`كل نقرة = <bdi>${ar(pr.click)}</bdi> ج.م`, calc:b => Math.floor(b/pr.click), noun:'نقرة'},
+    followers:{t:'متابعون جدد', unit:`كل متابع = <bdi>${ar(pr.follow)}</bdi> ج.م`, calc:b => Math.floor(b/pr.follow), noun:'متابع'}};
   const ov = openModal(`${mh('ترويج كإعلان ممول','fa-rectangle-ad')}<div class="mb">
-    <div class="dli"><i class="fas fa-wallet" style="color:var(--gold)"></i><span>رصيدك الحالي: <b>${ar(S.wal)} ج.م</b></span></div>
+    <div class="dli"><i class="fas fa-wallet" style="color:var(--gold)"></i><span>رصيدك الحالي: <b><bdi>${ar(S.wal)}</bdi> ج.م</b></span></div>
     <div class="adf"><h4><i class="fas fa-bullseye"></i> ماذا تريد من الإعلان؟</h4>
       <select class="sel" id="bGoal">${Object.entries(G).map(([k,g]) => `<option value="${k}">${g.t}</option>`).join('')}</select><div class="lbl" id="bUnit" style="margin-top:6px"></div>
       <label class="lbl" style="margin-top:10px">الميزانية (تُخصم من محفظتك)</label><input class="inp" type="number" min="1" id="bBud" placeholder="مثال: 100"><div class="est" id="bEst">أدخل الميزانية لمعرفة النتيجة المتوقعة</div>
@@ -630,7 +630,7 @@ function boost(p){
     </div></div><div class="mf"><button class="btn ghost" data-a="closeModal">إلغاء</button><button class="btn gold" id="bOk"><i class="fas fa-bolt"></i> دفع وتفعيل</button></div>`, {wide:true});
   const $$ = s => ov.querySelector(s), upd = () => { const g = G[$$('#bGoal').value], b = +$$('#bBud').value||0, n = g.calc(b), k = $$('#bGoal').value;
     $$('#bUnit').textContent = g.unit; $$('#bUrlBox').style.display = k==='followers' ? 'none' : ''; $$('#bUrlL').textContent = k==='clicks' ? 'رابط الوجهة (مطلوب)' : 'رابط الوجهة (اختياري)';
-    $$('#bEst').innerHTML = b>0 ? (n>0 ? `ستحصل على نحو <b>${ar(n)}</b> ${g.noun} — ويتوقف الإعلان عند اكتمالها` : 'الميزانية قليلة جداً لهذا الهدف') : 'أدخل الميزانية لمعرفة النتيجة المتوقعة'; };
+    $$('#bEst').innerHTML = b>0 ? (n>0 ? `ستحصل على نحو <b><bdi>${ar(n)}</bdi></b> ${g.noun} — ويتوقف الإعلان عند اكتمالها` : 'الميزانية قليلة جداً لهذا الهدف') : 'أدخل الميزانية لمعرفة النتيجة المتوقعة'; };
   ov.addEventListener('input', upd); ov.addEventListener('change', upd); upd();
   $$('#bOk').onclick = async () => { const k = $$('#bGoal').value, g = G[k], amt = Math.round((+$$('#bBud').value||0)*100)/100, url = $$('#bUrl').value.trim(), target = g.calc(amt);
     if (!(amt>0)) return toast('أدخل ميزانية صحيحة','error'); if (target < 1) return toast('الميزانية قليلة جداً لهذا الهدف','error');
@@ -638,7 +638,7 @@ function boost(p){
     const b = $$('#bOk'); b.disabled = true; let paid = false;
     try { await debit(amt, 'دفع إعلان ممول', 'ad', {postId:p.id}); paid = true;
       await updateDoc(doc(db,'posts',p.id),{isAd:true, ad:{sponsor:uName(uid), ctaLabel:$$('#bCta').value, ctaUrl:k==='followers'?'':url, start:new Date().toISOString().slice(0,10), end:$$('#bEnd').value, budget:amt, paid:amt, goal:k, target, active:!S.cfg.requireApproval, groups:[], impressions:0, clicks:0, follows:0}});
-      toast(`تم خصم ${ar(amt)} ج.م — تابع إعلانك من زر «إعلاناتي»`); ov._close();
+      toast(`تم خصم ⁦${ar(amt)}⁩ ج.م — تابع إعلانك من زر «إعلاناتي»`); ov._close();
     } catch(er){ if (paid){ try { await credit(amt,'استرداد مبلغ إعلان (فشل التفعيل)','refund'); } catch(_){} } toast(er.message||'فشل','error'); b.disabled = false; } }; }
 
 /* ============ ✅ طلب التوثيق (مدفوع — السعر من الأدمن) ============ */
@@ -649,13 +649,13 @@ function verifyModal(){
   const F = {docs:[]};
   const ov = openModal(`${mh('طلب توثيق الحساب','fa-circle-check')}<div class="mb">
     ${last&&last.status==='rejected'?`<div class="dli" style="background:rgba(192,57,43,.1);color:var(--error)"><i class="fas fa-circle-info"></i><span>رُفض طلبك السابق${last.rejectReason?` — ${esc(last.rejectReason)}`:''}${last.refunded?' (تم رد المبلغ إلى محفظتك)':''}</span></div>`:''}
-    <div class="dli"><i class="fas fa-coins" style="color:var(--gold)"></i><span>رسوم التوثيق: <b>${vp>0?ar(vp)+' ج.م':'مجاني'}</b> · رصيدك: <b>${ar(S.wal)} ج.م</b></span></div>
+    <div class="dli"><i class="fas fa-coins" style="color:var(--gold)"></i><span>رسوم التوثيق: <b>${vp>0?ar(vp)+' ج.م':'مجاني'}</b> · رصيدك: <b><bdi>${ar(S.wal)}</bdi> ج.م</b></span></div>
     <div class="adf"><h4><i class="fas fa-id-badge"></i> بيانات الطلب</h4>
       <label class="lbl">نوع الحساب</label><select class="sel" id="vCat" style="margin-bottom:10px">${VCATS.map(x => `<option>${x}</option>`).join('')}</select>
       <label class="lbl">لماذا تريد التوثيق؟</label><textarea class="inp" id="vWhy" rows="3" placeholder="اكتب سبب طلبك…"></textarea>
       <label class="lbl" style="margin-top:10px">صور إثبات الهوية أو الصفة (اختياري — حتى صورتين)</label><div class="vdocs" id="vDocs"></div><button class="btn xs" id="vAdd"><i class="fas fa-image"></i> إضافة صورة</button><input type="file" id="vFile" accept="image/*" hidden>
     </div>${vp>0?'<div class="dl-p" style="font-size:12.5px;color:var(--text-sub)">يُخصم المبلغ عند إرسال الطلب، ويُرد إلى محفظتك تلقائياً إذا رُفض الطلب.</div>':''}</div>
-    <div class="mf"><button class="btn ghost" data-a="closeModal">إلغاء</button><button class="btn gold" id="vGo"><i class="fas fa-paper-plane"></i> ${vp>0?`دفع ${ar(vp)} ج.م وإرسال`:'إرسال الطلب'}</button></div>`);
+    <div class="mf"><button class="btn ghost" data-a="closeModal">إلغاء</button><button class="btn gold" id="vGo"><i class="fas fa-paper-plane"></i> ${vp>0?`دفع <bdi>${ar(vp)}</bdi> ج.م وإرسال`:'إرسال الطلب'}</button></div>`);
   const $$ = s => ov.querySelector(s), pd = () => { $$('#vDocs').innerHTML = F.docs.map((d,i) => `<div class="pv"><img src="${d}" alt=""><button class="x" data-i="${i}" type="button"><i class="fas fa-xmark"></i></button></div>`).join(''); };
   $$('#vAdd').onclick = () => { if (F.docs.length >= 2) return toast('الحد الأقصى صورتان','error'); $$('#vFile').click(); };
   $$('#vFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { F.docs.push(await shrink(f)); pd(); } catch(_){ toast('تعذّر قراءة الصورة','error'); } };
@@ -1212,12 +1212,12 @@ function giftSheet(o){
   ov.innerHTML = `<div class="gsh"><div class="gsh-h"><div class="gsh-t"><i class="fas fa-gift"></i>${esc(o.title||'أرسل هدية')}</div><span class="gsh-w"><i class="fas fa-wallet"></i> <b id="gsW"></b> ج.م</span><button class="gsh-x" data-g="close" aria-label="إغلاق"><i class="fas fa-xmark"></i></button></div>${o.sub?`<div class="gsh-s">${o.sub}</div>`:''}<div class="gsh-g" id="gsG"></div><div class="gsh-q" id="gsQ" hidden></div></div>`;
   document.body.appendChild(ov);
   const G = ov.querySelector('#gsG'), Q = ov.querySelector('#gsQ'), q$ = x => ov.querySelector(x);
-  const upd = () => { q$('#gsW').textContent = ar(avail()); if (!sel) return; const total = r2((Number(sel.price)||0) * qty), t = q$('#gsT'); if (t) t.textContent = ar(total); const r = q$('#gsR'); if (r) r.textContent = `يصل للمستلم ${ar(r2(total/2))} ج.م`; };
-  const grid = () => { G.innerHTML = S.gifts.map(g => `<button class="gsg ${sel && sel.id===g.id ? 'on' : ''}" data-g="pick:${esc(g.id)}">${giftIco(g)}<b>${esc(g.name)}</b><span class="gsp">${ar(g.price)} ج.م</span></button>`).join('') || '<div class="gs-empty">لا توجد هدايا متاحة حالياً</div>'; };
+  const upd = () => { q$('#gsW').textContent = ar(avail()); if (!sel) return; const total = r2((Number(sel.price)||0) * qty), t = q$('#gsT'); if (t) t.textContent = ar(total); const r = q$('#gsR'); if (r) r.textContent = `يصل للمستلم ⁦${ar(r2(total/2))}⁩ ج.م`; };
+  const grid = () => { G.innerHTML = S.gifts.map(g => `<button class="gsg ${sel && sel.id===g.id ? 'on' : ''}" data-g="pick:${esc(g.id)}">${giftIco(g)}<b>${esc(g.name)}</b><span class="gsp"><bdi>${ar(g.price)}</bdi> ج.م</span></button>`).join('') || '<div class="gs-empty">لا توجد هدايا متاحة حالياً</div>'; };
   const panel = () => { if (!sel){ Q.hidden = true; return; } Q.hidden = false;
-    Q.innerHTML = `<div class="gq-top"><div class="gq-pv">${giftIco(sel)}</div><div class="gq-i"><b>${esc(sel.name)}</b><small>${ar(sel.price)} ج.م للواحدة</small></div></div>
+    Q.innerHTML = `<div class="gq-top"><div class="gq-pv">${giftIco(sel)}</div><div class="gq-i"><b>${esc(sel.name)}</b><small><bdi>${ar(sel.price)}</bdi> ج.م للواحدة</small></div></div>
       <div class="gq-n"><button data-g="dec" aria-label="أقل">−</button><input id="gsN" type="number" min="1" max="999" value="${qty}" inputmode="numeric"><button data-g="inc" aria-label="أكثر">+</button></div>
-      <div class="gq-chips">${[1,5,10,20,50,100].map(n => `<button class="${qty===n?'on':''}" data-g="set:${n}">×${ar(n)}</button>`).join('')}</div>
+      <div class="gq-chips">${[1,5,10,20,50,100].map(n => `<button class="${qty===n?'on':''}" data-g="set:${n}">×<bdi>${ar(n)}</bdi></button>`).join('')}</div>
       <div class="gq-sum">الإجمالي <b id="gsT"></b> ج.م${o.split ? '<small id="gsR"></small>' : ''}</div>
       <button class="gq-go" id="gsGo" data-g="send"><i class="fas fa-paper-plane"></i> إرسال</button>`; upd(); };
   const setQty = n => { qty = Math.max(1, Math.min(999, Math.floor(Number(n)) || 1)); panel(); };
@@ -1234,7 +1234,7 @@ function giftSheet(o){
   ov.addEventListener('input', e => { if (e.target.id === 'gsN'){ qty = Math.max(1, Math.min(999, Math.floor(Number(e.target.value)) || 1)); upd(); ov.querySelectorAll('.gq-chips button').forEach(b => b.classList.toggle('on', b.dataset.g === 'set:'+qty)); } });
   grid(); upd(); }
 const cgifts = (pid, cid) => { const m = new Map(); (S.cgifts[pid]||[]).filter(x => x.cid === cid).forEach(x => { const k = x.giftId||x.giftName, e = m.get(k) || {n:0, img:x.giftImg, icon:x.giftIcon, name:x.giftName}; e.n += Number(x.qty)||1; m.set(k, e); });
-  return m.size ? `<div class="cgf">${[...m.values()].map(e => `<span class="cgi" title="${esc(e.name||'')}">${giftIco({img:e.img, icon:e.icon})}<b>×${ar(e.n)}</b></span>`).join('')}</div>` : ''; };
+  return m.size ? `<div class="cgf">${[...m.values()].map(e => `<span class="cgi" title="${esc(e.name||'')}">${giftIco({img:e.img, icon:e.icon})}<b>×<bdi>${ar(e.n)}</bdi></b></span>`).join('')}</div>` : ''; };
 /* إرسال هدية لصاحب تعليق: يُخصم الكامل من المرسل ويُضاف النصف فقط لصاحب التعليق (معاملة واحدة) */
 async function transferGift(toUid, g, qty, total, p, cid){
   const half = r2(total/2), id = Date.now()+'_'+Math.random().toString(36).slice(2,7), wS = doc(db,'wallets',uid), wR = doc(db,'wallets',toUid),
@@ -1328,7 +1328,7 @@ function openStories(key){
   const onKey = e => { if (e.key==='Escape') close(); else if (e.key==='ArrowLeft') next(); else if (e.key==='ArrowRight') prev(); };
   document.addEventListener('keydown', onKey);
   const foot = st => { const mine = st.authorId === uid, cur = st.reactions?.[uid];
-    return mine ? `<span><i class="fas fa-eye"></i> ${ar(st.viewsCount||0)} مشاهدة</span><span>${Object.values(st.reactions||{}).map(t => RMAP[t]?.emoji||'').join(' ')||'لا تفاعلات بعد'}</span>`
+    return mine ? `<span><i class="fas fa-eye"></i> <bdi>${ar(st.viewsCount||0)}</bdi> مشاهدة</span><span>${Object.values(st.reactions||{}).map(t => RMAP[t]?.emoji||'').join(' ')||'لا تفاعلات بعد'}</span>`
       : REACTIONS.map(r => `<button class="${cur===r.id?'on':''}" data-s="react:${r.id}" title="${r.label}">${r.emoji}</button>`).join(''); };
   function show(){ stop(); const g = gs[gi], st = g.list[si]; if (!st) return close(); const a = g.author, m = st.media?.[0], mine = st.authorId === uid;
     let body = '';
@@ -1410,8 +1410,8 @@ function pollCard(p){ const tot = Object.keys(p.votes||{}).length, op = pOpen(p)
   return `<article class="card pollc"><div class="ph">${avatarLink(a,'av40')}<div class="pm"><b>${nameLink(a)}${badge(a)}</b><small>${ago(p.createdAt)} · استطلاع رأي</small></div><span class="lvb ${op?'on':''}" style="${op?'background:var(--success)':''}">${op?'مفتوح':'مغلق'}</span></div>
   <h4 class="pq">${esc(p.question)}</h4>${p.multi?'<small style="color:var(--text-sub)">يمكنك اختيار أكثر من إجابة</small>':''}
   ${(p.options||[]).map(o => { const n = pvotes(p,o.id), pc = tot ? Math.round(n/tot*100) : 0, sel = mv.includes(o.id);
-    return `<button class="popt ${sel?'on':''}" data-a="pvote" data-id="${p.id}" data-o="${esc(o.id)}" ${op?'':'disabled'}>${show?`<i class="pfill" style="width:${pc}%"></i>`:''}<span class="pt">${sel?'<i class="fas fa-circle-check" style="color:var(--primary-lighter)"></i> ':''}${esc(o.text)}</span>${show?`<span class="pn">${ar(pc)}٪ · ${ar(n)}</span>`:''}</button>`; }).join('')}
-  <div class="pf"><small>${ar(tot)} مصوّت${p.expiresAt&&op?` · ينتهي ${new Date(tms(p.expiresAt)).toLocaleDateString('ar-EG',{day:'numeric',month:'short'})}`:''}</small>${own?`<button class="btn xs" data-a="pclose" data-id="${p.id}"><i class="fas ${op?'fa-lock':'fa-lock-open'}"></i> ${op?'إغلاق':'فتح'}</button><button class="btn xs danger" data-a="pdel" data-id="${p.id}"><i class="fas fa-trash"></i></button>`:''}</div></article>`; }
+    return `<button class="popt ${sel?'on':''}" data-a="pvote" data-id="${p.id}" data-o="${esc(o.id)}" ${op?'':'disabled'}>${show?`<i class="pfill" style="width:${pc}%"></i>`:''}<span class="pt">${sel?'<i class="fas fa-circle-check" style="color:var(--primary-lighter)"></i> ':''}${esc(o.text)}</span>${show?`<span class="pn"><bdi>${ar(pc)}٪</bdi> <span class="dot">•</span> <bdi>${ar(n)}</bdi></span>`:''}</button>`; }).join('')}
+  <div class="pf"><small><bdi>${ar(tot)}</bdi> مصوّت${p.expiresAt&&op?` · ينتهي ${new Date(tms(p.expiresAt)).toLocaleDateString('ar-EG',{day:'numeric',month:'short'})}`:''}</small>${own?`<button class="btn xs" data-a="pclose" data-id="${p.id}"><i class="fas ${op?'fa-lock':'fa-lock-open'}"></i> ${op?'إغلاق':'فتح'}</button><button class="btn xs danger" data-a="pdel" data-id="${p.id}"><i class="fas fa-trash"></i></button>`:''}</div></article>`; }
 const pollItems = () => { const l = S.polls.filter(pollVisible), out = [{key:'newpoll', html:`<button class="btn primary" data-a="newPoll" style="width:100%;margin-bottom:12px"><i class="fas fa-plus"></i> إنشاء استطلاع رأي</button>`}];
   l.forEach(p => out.push({key:'pl'+p.id, html:pollCard(p)})); if (!l.length) out.push({key:'pe', html:emptyBox('fa-square-poll-vertical','لا توجد استطلاعات بعد','أنشئ أول استطلاع رأي!')});
   const lim = LZ.pollsN || 20;
@@ -1622,7 +1622,7 @@ let ms = null, rec = null, sid = null, k = 0, t0 = 0, pausedMs = 0, pAt = 0, tm 
   const onl = x => x.at && Date.now() - x.at < 55000;
   const vList = () => { const m = new Map(); joined.forEach((x,k) => m.set(k,{...x,online:false})); vw.forEach((x,k) => m.set(k,{...(m.get(k)||{}),...x,online:onl(x)})); return [...m.entries()].map(([id,x]) => ({id,...x})); };
   const fillV = () => { const L = sh.querySelector('#vwL'); if (!L) return; const q = nq(sh.querySelector('#vwQ')?.value), all = vList(), list = all.filter(x => !q || nq(x.name).includes(q)).sort((a,b) => (b.online-a.online) || String(a.name).localeCompare(String(b.name),'ar'));
-    sh.querySelector('#vwC').textContent = `${ar(all.filter(x => x.online).length)} متصل الآن · ${ar(all.length)} دخلوا`;
+    sh.querySelector('#vwC').textContent = `⁦${ar(all.filter(x => x.online).length)}⁩ متصل الآن · ⁦${ar(all.length)}⁩ دخلوا`;
     L.innerHTML = list.map(x => `<div class="vwr">${avatar(x.avatar, x.name, 'av34')}<span>${esc(x.name||'مستخدم')}</span><small class="${x.online?'on':''}">${x.online?'● متصل الآن':'غادر'}</small></div>`).join('') || '<div class="cm-empty">لا يوجد مشاهدون مطابقون</div>'; };
   const showV = () => { const n = [...vw.values()].filter(onl).length, c = $$('#lvVn'); if (c) c.textContent = ar(n); $$('#lvVw').style.display = 'inline-flex'; if (vMode) fillV(); };
   function listenViewers(id){ unsubV?.(); clearInterval(vtk);
@@ -1743,7 +1743,7 @@ async function liveView(id, X){
       msgs.forEach(x => { if (x.uid && !x.host && x.uid !== ADMIN) m.set(x.uid, {name:x.name, avatar:x.avatar||'', online:false}); });
       vwList.forEach(x => m.set(x.uid, {name:x.name || m.get(x.uid)?.name, avatar:x.avatar || m.get(x.uid)?.avatar || '', online:!x.at || Date.now() - x.at < 55000}));
       const all = [...m.values()], list = all.filter(x => !q || norm(x.name).includes(q)).sort((a,b) => (b.online-a.online) || String(a.name).localeCompare(String(b.name),'ar'));
-      sh.querySelector('#vwC').textContent = `${ar(all.filter(x => x.online).length)} متصل الآن · ${ar(all.length)} دخلوا`;
+      sh.querySelector('#vwC').textContent = `⁦${ar(all.filter(x => x.online).length)}⁩ متصل الآن · ⁦${ar(all.length)}⁩ دخلوا`;
       L.innerHTML = list.map(x => `<div class="rxl">${avatar(x.avatar, x.name, 'av34')}<span style="flex:1">${esc(x.name||'مستخدم')}</span><small style="font-weight:700;color:${x.online?'var(--success)':'var(--text-sub)'}">${x.online?'● متصل الآن':'غادر'}</small></div>`).join('') || '<div class="cm-empty">لا يوجد مشاهدون مطابقون</div>'; };
     vwFill = fillV;
     $$('#lvVw').onclick = () => { vMode = true; sh.style.display = 'flex';
@@ -1756,7 +1756,7 @@ async function liveView(id, X){
     ov.addEventListener('pointerup', e => { if (ov.classList.contains('mini') || e.target.closest('button,input,.lvsh,.lvcm,.lvbar,.lvtop,.lvside,.lvrp')) return; const now = Date.now(), near = Math.hypot(e.clientX-lx, e.clientY-ly) < 60;
       if ((now - lastTap < 320 && near) || now < combo){ burst(e.clientX, e.clientY); combo = now + 700; lastTap = 0; } else lastTap = now; lx = e.clientX; ly = e.clientY; }); }
   const msgHtml = m => { if (m.type==='join') return `<div class="lvm join" data-mid="${m.id}"><span>👋 <b>${esc(m.name||'مستخدم')}</b> دخل البث</span></div>`;
-    if (m.type==='gift') return `<div class="lvm gift" data-mid="${m.id}"><span class="gic">${giftIco({img:m.giftImg, icon:m.giftIcon})}</span><span><b>${esc(m.name||'مستخدم')}</b> أرسل <b>${esc(m.giftName||'هدية')}</b>${m.qty>1?` ×${ar(m.qty)}`:''}${m.price?` · ${ar(m.price)} ج.م`:''}</span></div>`;
+    if (m.type==='gift') return `<div class="lvm gift" data-mid="${m.id}"><span class="gic">${giftIco({img:m.giftImg, icon:m.giftIcon})}</span><span><b>${esc(m.name||'مستخدم')}</b> أرسل <b>${esc(m.giftName||'هدية')}</b>${m.qty>1?` ×<bdi>${ar(m.qty)}</bdi>`:''}${m.price?` · <bdi>${ar(m.price)}</bdi> ج.م`:''}</span></div>`;
     return `<div class="lvm" data-mid="${m.id}">${m.avatar?`<img class="mav" src="${esc(m.avatar)}" alt="">`:`<span class="mav">${esc(String(m.name||'؟').slice(0,1))}</span>`}<span style="flex:1;min-width:0">${m.replyTo?`<small class="lvrq">↪ رد على ${esc(m.replyTo.name||'')}</small><br>`:''}<b>${esc(m.name||'مستخدم')}${m.host?' <i class="fas fa-circle-check" style="color:var(--gold)"></i>':''}</b> ${esc(m.text||'')}</span><span class="lva"><button data-lv="reply:${m.id}" title="رد"><i class="fas fa-reply"></i></button>${m.uid===uid?`<button data-lv="del:${m.id}" title="حذف"><i class="fas fa-trash"></i></button>`:''}</span></div>`; };
   const fly = m => { const k = SFX.kind(m.giftName, m.giftIcon), el = document.createElement('div'); el.className = 'lvfly' + (k==='lion' ? ' lion' : ''); el.innerHTML = `${giftIco({img:m.giftImg, icon:m.giftIcon})}<div>${esc(m.name||'مستخدم')} أرسل ${esc(m.giftName||'هدية')}${m.qty>1?' ×'+ar(m.qty):''}</div>`; ov.appendChild(el); setTimeout(() => el.remove(), 2900);
     if (k==='lion'){ ov.classList.add('shk'); setTimeout(() => ov.classList.remove('shk'), 600); } };
@@ -1787,8 +1787,8 @@ async function liveView(id, X){
   $$('#lvCs').onclick = sendC; $$('#lvCi').addEventListener('keydown', e => { if (e.key==='Enter'){ e.preventDefault(); sendC(); } });
   /* ---- 🎁 الهدايا: الخصم من المحفظة ---- */
   const drawGifts = () => { if (sh.style.display !== 'flex' || vMode) return;
-    sh.innerHTML = `<div class="shh"><b style="font-size:16px"><i class="fas fa-gift" style="color:var(--gold)"></i> أرسل هدية</b><span style="flex:1"></span><span style="font-weight:800;font-size:13px"><i class="fas fa-wallet" style="color:var(--gold)"></i> ${ar(S.wal)} ج.م</span><button class="rb2" data-g="close"><i class="fas fa-xmark"></i></button></div>
-      <div class="shb"><div class="gg">${S.gifts.map(g => `<div class="gi" data-g="send:${g.id}">${giftIco(g)}<b>${esc(g.name)}</b><small>${ar(g.price)} ج.م</small></div>`).join('') || '<div class="cm-empty" style="grid-column:1/-1">لا توجد هدايا متاحة حالياً</div>'}</div></div>`; };
+    sh.innerHTML = `<div class="shh"><b style="font-size:16px"><i class="fas fa-gift" style="color:var(--gold)"></i> أرسل هدية</b><span style="flex:1"></span><span style="font-weight:800;font-size:13px"><i class="fas fa-wallet" style="color:var(--gold)"></i> <bdi>${ar(S.wal)}</bdi> ج.م</span><button class="rb2" data-g="close"><i class="fas fa-xmark"></i></button></div>
+      <div class="shb"><div class="gg">${S.gifts.map(g => `<div class="gi" data-g="send:${g.id}">${giftIco(g)}<b>${esc(g.name)}</b><small><bdi>${ar(g.price)}</bdi> ج.م</small></div>`).join('') || '<div class="cm-empty" style="grid-column:1/-1">لا توجد هدايا متاحة حالياً</div>'}</div></div>`; };
   giftsCb = drawGifts; let gbusy = false;
   const needCharge = async () => { if (await dialog({title:'رصيد المحفظة لا يكفي', body:'رصيدك الحالي لا يكفي لإرسال هذه الهدية — اشحن المحفظة أولاً.', confirm:'شحن المحفظة'})) location.href = 'stor.html'; };
   $$('#lvG').onclick = () => giftSheet({title:'أرسل هدية للبث', keepOpen:true, onSend:(g, qty, total) => {
@@ -1802,7 +1802,7 @@ async function liveView(id, X){
     gbusy = true; effect({giftName:g.name, giftIcon:g.icon||'', giftImg:g.img||'', name:uName(uid), price}); sh.style.display = 'none';
     try { await debit(price, `هدية بث مباشر: ${g.name}`, 'live_gift', {liveId:id, giftId:g.id});
       await addDoc(collection(db,'live_comments'),{sid:id, uid, name:uName(uid), avatar:uAvatar(S.users[uid]||me), type:'gift', giftId:g.id, giftName:g.name, giftIcon:g.icon||'', giftImg:g.img||'', price, createdAt:serverTimestamp()});
-      snd('react'); toast(`تم إرسال هدية «${g.name}» وخصم ${ar(price)} ج.م`); sh.style.display = 'none'; }
+      snd('react'); toast(`تم إرسال هدية «${g.name}» وخصم ⁦${ar(price)}⁩ ج.م`); sh.style.display = 'none'; }
     catch(err){ if (/لا يكفي/.test(err.message||'')) await needCharge(); else { console.error(err); toast('تعذر إرسال الهدية','error'); } }
     gbusy = false; });
   if (X){ ST.style.display = 'none'; const sh0 = $$('#xlSh'), svb = $$('#xlSv'), ct = $$('#xlCt'), mu = $$('#xlMu'), SV = xlServers(X.url); let cur = 0, mt = false;
@@ -1883,7 +1883,7 @@ Object.assign(H, {
     giftSheet({title:`هدية لـ ${a.name}`, sub:`<i class="fas fa-circle-info"></i> يحصل <b>${esc(a.name)}</b> على <b>٥٠٪</b> من قيمة الهدية`, split:true, onSend:(g, qty, total) => {
       giftFx(g, `${qty>1?ar(qty)+'× ':''}${g.name} ← ${a.name}`, g.price);
       gqAdd({key:`c:${cid}:${g.id}`, g, qty, total, run: async (q, tt) => { const half = await transferGift(c.authorId, g, q, tt, p, cid);
-        notify(c.authorId, 'هدية جديدة', `${uName(uid)} أرسل لك ${q>1?ar(q)+'× ':''}${g.name} — أُضيف ${ar(half)} ج.م لمحفظتك`, {postId:pid}); toast(`تم إرسال الهدية — وصل ${ar(half)} ج.م إلى ${a.name}`); } }); } }); },
+        notify(c.authorId, 'هدية جديدة', `${uName(uid)} أرسل لك ${q>1?ar(q)+'× ':''}${g.name} — أُضيف ⁦${ar(half)}⁩ ج.م لمحفظتك`, {postId:pid}); toast(`تم إرسال الهدية — وصل ⁦${ar(half)}⁩ ج.م إلى ${a.name}`); } }); } }); },
   pgift:t => { const pid = t.dataset.id, p = P(pid); if (!p) return; if (!uid) return toast('سجّل الدخول أولاً','error');
     const a = authorOf(p); if (a.official || !p.authorId || p.authorId === uid) return toast('لا يمكن إرسال هدية لهذا المنشور','error');
     giftSheet({title:`هدية لـ ${a.name}`, sub:`<i class="fas fa-circle-info"></i> يحصل <b>${esc(a.name)}</b> على <b>٥٠٪</b> من قيمة الهدية — وتظهر في تعليقات المنشور`, split:true, onSend:(g, qty, total) => {
@@ -1896,8 +1896,8 @@ Object.assign(H, {
         finally { setTimeout(() => { S.pgtmp[pid] = []; draw(); }, 1200); }
         track(p,'comment');
         const snip = (p.text||'').trim().slice(0,40);
-        await notify(p.authorId, 'هدية جديدة 🎁', `${uName(uid)} أرسل لك ${q>1?ar(q)+'× ':''}${g.name} على منشورك${snip?` «${snip}${(p.text||'').length>40?'…':''}»`:''} — أُضيف ${ar(half)} ج.م لمحفظتك`, {postId:pid});
-        toast(`تم إرسال الهدية — وصل ${ar(half)} ج.م إلى ${a.name}`); } }); } }); },
+        await notify(p.authorId, 'هدية جديدة 🎁', `${uName(uid)} أرسل لك ${q>1?ar(q)+'× ':''}${g.name} على منشورك${snip?` «${snip}${(p.text||'').length>40?'…':''}»`:''} — أُضيف ⁦${ar(half)}⁩ ج.م لمحفظتك`, {postId:pid});
+        toast(`تم إرسال الهدية — وصل ⁦${ar(half)}⁩ ج.م إلى ${a.name}`); } }); } }); },
   tab:t => { S.tab = t.dataset.t; S.q = ''; S.limit = 20; lzSync(); draw(); scrollTo({top:0}); },
   extLive:t => extLiveView(t.dataset.url, t.dataset.title, t.dataset.id), sqToggle:() => { S.tab = 'posts'; const on = !document.body.classList.contains('sq-on'); document.body.classList.toggle('sq-on', on); if (!on) S.q = ''; S.limit = 20; draw(); scrollTo({top:0}); if (on) setTimeout(() => { const i = $('sq'); if (i) i.focus(); }, 160); navPaint(); },
   sqClear:() => { const i = $('sq'); if (i){ i.value = ''; i.focus(); } S.q = ''; const x = $('sqx'); if (x) x.hidden = true; draw(); },
@@ -2001,10 +2001,10 @@ const rlIt = (p, m, i) => { const a = authorOf(p), id = p.id, yt = m.type === 'l
   return `<section class="rl-it" data-pid="${id}" data-i="${i}"${yt?` style="background:#000 url(https://i.ytimg.com/vi/${yt}/hqdefault.jpg) center/contain no-repeat"`:''}>${media}<div class="rl-ld"></div><div class="rl-tap"></div><div class="rl-shade"></div>
     <div class="rl-info"><div class="rl-au">${avatarLink(a,'av34')}<span>${nameLink(a)}${badge(a)}</span>${canF?`<button class="fbtn ${isF(a.id)?'on':''}" data-rl="follow" data-id="${esc(a.id)}">${isF(a.id)?'<i class="fas fa-check"></i> متابَع':'<i class="fas fa-plus"></i> متابعة'}</button>`:''}</div>
       ${p.text?`<div class="rl-tx${MZO.has('r:'+id+':'+i)?' ex':''}">${mzMore(p.text, 'r:'+id+':'+i)}</div>`:''}</div>
-    <div class="rl-side"><div><button class="rl-btn rl-lk ${rs.mine?'on':''}" data-rl="like" data-id="${id}" aria-label="أعجبني">${rs.mine?(RMAP[rs.mine]?.emoji||'👍'):'<i class="far fa-thumbs-up"></i>'}</button><small class="rl-lc">${compact(rs.total)}</small><div class="rl-pk"></div></div>
-      <div><button class="rl-btn" data-rl="cm" data-id="${id}" aria-label="تعليقات"><i class="far fa-comment"></i></button><small class="rl-cc">${compact(p.commentsCount||0)}</small></div>
+    <div class="rl-side"><div><button class="rl-btn rl-lk ${rs.mine?'on':''}" data-rl="like" data-id="${id}" aria-label="أعجبني">${rs.mine?(RMAP[rs.mine]?.emoji||'👍'):'<i class="far fa-thumbs-up"></i>'}</button><small class="rl-lc"><bdi>${compact(rs.total)}</bdi></small><div class="rl-pk"></div></div>
+      <div><button class="rl-btn" data-rl="cm" data-id="${id}" aria-label="تعليقات"><i class="far fa-comment"></i></button><small class="rl-cc"><bdi>${compact(p.commentsCount||0)}</bdi></small></div>
       ${canG?`<div><button class="rl-btn" data-rl="gift" data-id="${id}" aria-label="هدية"><i class="fas fa-gift" style="color:var(--accent,#C9A961)"></i></button><small>هدية</small></div>`:''}
-      <div><button class="rl-btn" data-rl="share" data-id="${id}" aria-label="مشاركة"><i class="fas fa-share"></i></button><small class="rl-sc2">${compact(p.sharesCount||0)}</small></div>
+      <div><button class="rl-btn" data-rl="share" data-id="${id}" aria-label="مشاركة"><i class="fas fa-share"></i></button><small class="rl-sc2"><bdi>${compact(p.sharesCount||0)}</bdi></small></div>
       <div><button class="rl-btn" data-rl="more" data-id="${id}" aria-label="المزيد"><i class="fas fa-ellipsis"></i></button></div></div>
     <div class="rl-pb" data-rl="seek"><i></i></div></section>`; };
 function rlCmd(f, fn, args = []){ try { f.contentWindow.postMessage(JSON.stringify({event:'command', func:fn, args}), '*'); } catch(_){} }
@@ -2193,10 +2193,10 @@ function downloadModal(p){
   if (!items.length) return toast('لا توجد صور أو فيديوهات للتحميل','error');
   let busy = false, ni = 0, nv = 0; const lbl = items.map(m => m.type === 'image' ? 'صورة '+ar(++ni) : 'فيديو '+ar(++nv));
   const ov = openModal(`${mh('تحميل من المنشور','fa-download')}<div class="mb">
-    <div class="dli"><i class="fas fa-wallet" style="color:var(--gold)"></i><span>رصيدك: <b>${ar(S.wal)} ج.م</b></span></div>
+    <div class="dli"><i class="fas fa-wallet" style="color:var(--gold)"></i><span>رصيدك: <b><bdi>${ar(S.wal)}</bdi> ج.م</b></span></div>
     <label class="dlo"><input type="radio" name="dlm" value="free" checked><span class="dlt"><b>مع العلامة المائية</b><small>مجاناً — تظهر علامة «${esc(ADMIN_NAME)}» على الصورة أو الفيديو</small></span></label>
     <label class="dlo"><input type="radio" name="dlm" value="pay"><span class="dlt"><b>بدون علامة مائية</b><small>ادفع المبلغ الذي تراه مناسباً (من ٥ إلى ١٠٠ ج.م) ويُخصم من رصيدك</small></span></label>
-    <div class="dlam" id="dlAm" hidden><input type="range" id="dlR" min="5" max="100" step="1" value="5"><div class="dln"><input class="inp" type="number" id="dlN" min="5" max="100" value="5" inputmode="numeric"><span>ج.م</span></div><div class="gq-chips">${[5,10,25,50,100].map(n => `<button type="button" data-amt="${n}">${ar(n)}</button>`).join('')}</div></div>
+    <div class="dlam" id="dlAm" hidden><input type="range" id="dlR" min="5" max="100" step="1" value="5"><div class="dln"><input class="inp" type="number" id="dlN" min="5" max="100" value="5" inputmode="numeric"><span>ج.م</span></div><div class="gq-chips">${[5,10,25,50,100].map(n => `<button type="button" data-amt="${n}"><bdi>${ar(n)}</bdi></button>`).join('')}</div></div>
     <div class="lbl" style="margin:14px 0 6px">اختر الملف:</div>
     ${items.map((m,i) => `<div class="dli"><i class="fas ${m.type==='image'?'fa-image':'fa-video'}" style="color:var(--primary-lighter)"></i><span>${lbl[i]}</span><button class="btn xs primary" data-dl="${i}"><i class="fas fa-download"></i> تحميل</button></div>`).join('')}
     <div class="prog" id="dlP" hidden><div></div><span></span></div></div>`);
@@ -2217,7 +2217,7 @@ function downloadModal(p){
       else if (!pay || m.mute || m.aud){ const aud = m.aud ? (String(m.aud).startsWith('fsm:') ? await mLoad(m.aud) : m.aud) : '';
         blob = await wmVideo(src, {mark:!pay, mute:!!m.mute, aud}, q => setP(q, `${Math.round(q*100)}% — لا تغلق الصفحة`)); ext = 'webm'; }
       else { blob = await (await fetch(src)).blob(); ext = (blob.type.split('/')[1] || 'mp4').split(';')[0]; }
-      saveBlob(blob, `meezan-${Date.now()}.${ext}`); toast(pay ? `تم التحميل وخصم ${ar(amt)} ج.م` : 'تم التحميل'); ov._close();
+      saveBlob(blob, `meezan-${Date.now()}.${ext}`); toast(pay ? `تم التحميل وخصم ⁦${ar(amt)}⁩ ج.م` : 'تم التحميل'); ov._close();
     } catch(err){ console.error(err); if (paid){ try { await credit(amt, 'استرداد رسوم تحميل (فشل التحميل)', 'refund'); } catch(_){} } toast(m.type === 'link' ? 'هذا الرابط لا يسمح بتحميل الفيديو منه' : ((err && err.message) || 'فشل التحميل'), 'error'); busy = false; ov.querySelectorAll('[data-dl]').forEach(x => x.disabled = false); P.hidden = true; } }); }
 H.download = t => { const p = P(t.dataset.id); if (p) downloadModal(p); };
 function openReels(keep, start){

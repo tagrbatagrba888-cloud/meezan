@@ -431,7 +431,8 @@ $('rl').addEventListener('click',e=>{
 const setFs=d=>{fs=Math.min(48,Math.max(18,FS()+d));localStorage.setItem('hd_fs',fs);applyFs();fit()};
 $('fm').onclick=()=>setFs(-2);$('fp').onclick=()=>setFs(2);
 $('rx').onclick=()=>{audioStop();plStop();CUR=null;VIEW=null;$('rd').classList.remove('on');renderHome()};
-loadCounts().then(()=>renderHome());
+async function preloadAll(){for(const k of SK){if(!secOn(k))continue;try{await loadSec(k)}catch(e){}}}
+loadCounts().then(()=>{renderHome();preloadAll()});
 renderHome();
 
 // ===== الصوت: يعمل تلقائيًا بنسب يحددها الأدمن، وزر واحد للكتم =====
@@ -476,8 +477,8 @@ muteUi();
 let sT;
 $('sq').oninput=e=>{clearTimeout(sT);const q=nrm(e.target.value);if(q.length<2){$('res').innerHTML='';$('grid').hidden=false;$('tabs').hidden=CFG.enabled===false;return}
   sT=setTimeout(async()=>{$('grid').hidden=true;$('tabs').hidden=true;$('res').innerHTML='<p class="empty">جاري البحث...</p>';
-    const out=[];for(const k of SK){if(!secOn(k))continue;const rows=await loadSec(k);for(const r of rows){if(nrm(r.text+' '+(r.cat||'')+' '+(r.narrator||'')+' '+(r.source||'')).includes(q)){out.push({k,r});if(out.length>=40)break}}if(out.length>=40)break}
-    $('res').innerHTML=out.length?out.map(({k,r})=>`<div class="rs" data-k="${k}" data-id="${esc(r.id)}" style="--sc:${SECS[k].c}"><i class="fas ${SECS[k].i}" style="color:${SECS[k].c};margin-top:6px"></i><div><small>${esc(secT(k))}${r.narrator?' • '+esc(r.narrator):''}</small><div class="t">${esc(r.text)}</div></div></div>`).join(''):'<p class="empty">لا توجد نتائج</p>'},300)};
+    const out=[];for(const k of SK){if(!secOn(k))continue;const rows=MEM[k]||await loadSec(k);for(const r of rows){if(nrm(r.text+' '+(r.cat||'')+' '+(r.narrator||'')+' '+(r.source||'')).includes(q)){out.push({k,r});if(out.length>=40)break}}if(out.length>=40)break}
+    $('res').innerHTML=out.length?out.map(({k,r})=>`<div class="rs" data-k="${k}" data-id="${esc(r.id)}" style="--sc:${SECS[k].c}"><i class="fas ${SECS[k].i}" style="color:${SECS[k].c};margin-top:6px"></i><div><small>${esc(secT(k))}${r.narrator?' • '+esc(r.narrator):''}</small><div class="t">${esc(r.text)}</div></div></div>`).join(''):'<p class="empty">لا توجد نتائج</p>'},150)};
 $('res').onclick=e=>{const x=e.target.closest('.rs');if(x)openSec(x.dataset.k,x.dataset.id)};
 </script>
 <script>

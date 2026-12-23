@@ -306,7 +306,12 @@ body{line-height:1.6;padding-bottom:env(safe-area-inset-bottom)}
 .topbar{background:color-mix(in srgb,var(--bg-card) 88%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);box-shadow:0 1px 0 var(--border),0 8px 24px -12px var(--shadow)}
 .tb-in{padding:10px 14px;gap:8px}
 .tb-title{letter-spacing:.2px}
+bdi{unicode-bidi:isolate;direction:ltr}
+.ago{unicode-bidi:isolate}
+.walcur{unicode-bidi:isolate;margin-right:5px;font-size:13px;font-weight:700}
+.p-sub>span{unicode-bidi:isolate}
 .ib{position:relative}
+.ib .cnt[hidden]{display:none!important}
 .ib .cnt{position:absolute;top:-5px;left:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#2b2208;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg-card)}
 .tb-menu{position:relative}
 .tb-menu .menu{left:0;top:calc(100% + 8px);min-width:200px}
@@ -490,6 +495,7 @@ html{scroll-behavior:smooth}
 .stcd .ring .av{border:2px solid #fff}
 .stcd.mk{color:var(--text-main)}.stcd.mk::after{display:none}.stcd.mk .top{position:absolute;top:0;left:0;right:0;height:62%;display:flex;align-items:center;justify-content:center;background:var(--bg-input)}.stcd.mk .top .av{width:100%!important;height:100%!important;border-radius:0!important}
 .stcd.mk b{color:var(--text-main);bottom:8px}.stcd.mk .plus{position:absolute;top:calc(62% - 15px);left:50%;transform:translateX(-50%);width:30px;height:30px;border-radius:50%;background:var(--primary-lighter);color:#fff;border:3px solid var(--bg-card);display:flex;align-items:center;justify-content:center;font-size:13px;z-index:2}
+[data-theme="dark"] .stcd.mk .plus{background:var(--primary-lighter);color:#0B3D2E}
 .stvx{position:fixed;inset:0;z-index:950;background:#000;color:#fff;display:flex;flex-direction:column}
 .stvx .stbars{display:flex;gap:4px;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 6px;z-index:5}.stvx .stbars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}.stvx .stbars i.d b{width:100%}.stvx .stbars b{display:block;height:100%;width:0;background:#fff}
 .stvx .sthd{display:flex;align-items:center;gap:10px;padding:6px 12px;z-index:5}.stvx .sthd small{display:block;opacity:.8;font-size:11.5px}
@@ -639,6 +645,8 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 [data-theme="dark"] #skel .skc{background:var(--bg-card);border-color:var(--border)}
 @keyframes skpulse{0%,100%{opacity:1}50%{opacity:.6}}
 @media (prefers-reduced-motion: reduce){#skel .skc{animation:none}}
+
+@media (max-width:400px){.tb-in{gap:5px;padding:10px 8px}.tb-in .ib{width:32px;height:32px;font-size:14px}.wal{padding:6px 9px;font-size:12px;gap:4px}.tb-logo{width:34px;height:34px}}
 </style>
 <script>
 /* جلسة دائمة: sessionStorage خاص بكل تبويب، فلو فتحت الرابط في تبويب جديد (إشعار/مشاركة) كان بيتعامل معاك كزائر.
@@ -794,7 +802,7 @@ html[data-theme="dark"]{
     <div class="tb-title"><span>ميزان</span><small>المنشورات</small></div>
   </div>
   <button class="ib" data-a="sqToggle" title="بحث" aria-label="بحث"><i class="fas fa-magnifying-glass"></i></button>
-  <a class="wal" href="stor.html" aria-label="المحفظة"><i class="fas fa-wallet"></i><span id="bal">0</span> ج.م</a>
+  <a class="wal" href="stor.html" aria-label="المحفظة"><i class="fas fa-wallet"></i><bdi id="bal" dir="ltr">٠</bdi><span class="walcur">ج.م</span></a>
   <button class="ib" data-a="myAds" title="إعلاناتي" aria-label="إعلاناتي"><i class="fas fa-rectangle-ad"></i><span class="cnt" id="adCnt" hidden>0</span></button>
   <div class="menu-wrap tb-menu">
     <button class="ib" data-a="menu" title="المزيد" aria-label="المزيد"><i class="fas fa-ellipsis-vertical"></i></button>
