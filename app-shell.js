@@ -18,16 +18,25 @@
 
   // القراءة دي كانت من غير توكن → 403 في الكونسول على كل صفحة فيها الشل.
   function msgToken() {
-    try {
-      return import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js').then(function (A) {
-        var apps = A.getApps();
-        if (!apps.length) return null;
-        return import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js').then(function (M) {
-          var a = M.getAuth(apps[0]), u = a.currentUser;
-          return u ? u.getIdToken() : null;
-        });
-      }).catch(function () { return null; });
-    } catch (e) { return Promise.resolve(null); }
+    var started = Date.now();
+    function attempt() {
+      try {
+        return import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js').then(function (A) {
+          var apps = A.getApps();
+          if (!apps.length) {
+            if (Date.now() - started > 5000) return null;
+            return new Promise(function (r) { setTimeout(r, 200); }).then(attempt);
+          }
+          return import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js').then(function (M) {
+            var a = M.getAuth(apps[0]), u = a.currentUser;
+            if (u) return u.getIdToken();
+            if (Date.now() - started > 5000) return null;
+            return new Promise(function (r) { setTimeout(r, 200); }).then(attempt);
+          });
+        }).catch(function () { return null; });
+      } catch (e) { return Promise.resolve(null); }
+    }
+    return Promise.resolve(attempt());
   }
   function msgFetch(left) {
     return msgToken().then(function (tok) {
