@@ -1531,8 +1531,8 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
         </button>
       </div>
 
-      <h2 class="avatar-name"><span id="avatarName">—</span><i class="fas fa-circle-check vb-name" id="vbName" title="حساب موثّق" hidden></i></h2>
-      <div class="avatar-username" id="avatarUsername">@—</div>
+      <h2 class="avatar-name"><span id="avatarName">مستخدم جديد</span><i class="fas fa-circle-check vb-name" id="vbName" title="حساب موثّق" hidden></i></h2>
+      <div class="avatar-username" id="avatarUsername" style="display:none"></div>
 
       <div class="avatar-badges">
         <span class="avatar-badge" id="roleBadge">
@@ -2831,14 +2831,16 @@ function renderUser(user) {
   window.__mzUserSig = __sg;
 
   try {
-    const fullName = user.fullName || user.username || 'مستخدم';
+    const fullName = user.fullName || user.username || 'مستخدم جديد';
 
     // الصورة الكبيرة
     updateAvatarBig(user);
 
     // الاسم واليوزر
     $('avatarName').textContent = fullName;
-    $('avatarUsername').textContent = '@' + (user.username || '—');
+    const __un = user.username || '';
+    $('avatarUsername').textContent = __un ? '@' + __un : '';
+    $('avatarUsername').style.display = __un ? '' : 'none';
 
     // الدور
     const isTeacher = userRole === 'teacher';
