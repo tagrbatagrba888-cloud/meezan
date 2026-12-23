@@ -4829,11 +4829,20 @@ function fsGetDoc(path){
     .then(j=> j ? fsDecFields(j.fields||{}) : null)
     .catch(()=>null);
 }
-function fsRunQuery(collectionId, field, value){
-  return fetch(FS_BASE+':runQuery?key='+FS_KEY,{
-    method:'POST', cache:'no-store', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({structuredQuery:{from:[{collectionId:collectionId}],where:{fieldFilter:{field:{fieldPath:field},op:'EQUAL',value:{stringValue:String(value)}}}}})
-  }).then(r=>{ if(!r.ok) throw new Error('fsq '+r.status); return r.json(); })
+function fsRunQuery(collectionId, field, value, left){
+  if (left === undefined) left = 2;
+  return fsAuthToken().then(function(tok){
+    var h = {'Content-Type':'application/json'};
+    if (tok) h.Authorization = 'Bearer ' + tok;
+    return fetch(FS_BASE+':runQuery?key='+FS_KEY,{
+      method:'POST', cache:'no-store', headers:h,
+      body: JSON.stringify({structuredQuery:{from:[{collectionId:collectionId}],where:{fieldFilter:{field:{fieldPath:field},op:'EQUAL',value:{stringValue:String(value)}}}}})
+    });
+  }).then(r=>{
+    if (r.status === 403 && left > 0) {
+      return new Promise(function(res){ setTimeout(res, 900); }).then(function(){ return fsRunQuery(collectionId, field, value, left - 1); });
+    }
+    if(!r.ok) throw new Error('fsq '+r.status); return r.json(); })
     .then(arr=> (Array.isArray(arr)?arr:[]).filter(x=>x && x.document).map(x=>fsDecFields(x.document.fields||{})))
     .catch(()=>null);
 }
