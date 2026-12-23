@@ -1898,7 +1898,7 @@ html[data-theme="dark"],html[data-theme=dark],[data-theme="dark"],[data-theme=da
 </div><script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { 
-  getFirestore, doc, onSnapshot, getDoc, serverTimestamp 
+  getFirestore, doc, onSnapshot, getDoc, serverTimestamp, collection, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -2037,6 +2037,26 @@ let currentUserId = null;
 let currentRole = 'student';
 
 let allItems = [];
+// عدد الأجزاء الحقيقي لكل تلخيص — بنقراه من summaries نفسها، مش من partsCount
+// الجاهز في settings/library (اللي بيفضل يقول أرقام مش موجودة).
+let PARTS = null, partsLoading = false;
+async function loadPartsCounts() {
+  if (PARTS || partsLoading) return;
+  partsLoading = true;
+  try {
+    const snap = await getDocs(collection(db, 'summaries'));
+    const map = {};
+    snap.forEach(d => {
+      const p = d.data() && d.data().parts;
+      map[d.id] = Array.isArray(p) ? p.length : 0;
+    });
+    PARTS = map;
+  } catch (e) {
+    PARTS = {};
+  }
+  partsLoading = false;
+  try { renderLibrary(); } catch (e) {}
+}
 let filteredItems = [];
 let currentFilter = 'all';
 let currentSearchQuery = '';
@@ -2078,6 +2098,7 @@ function bootstrapFromCache() {
   if (cachedLib && Array.isArray(cachedLib.items)) {
     allItems = cachedLib.items;
     renderLibrary();
+    loadPartsCounts();
   }
 }
 
@@ -2347,10 +2368,11 @@ function createLibCard(item) {
       hasAny = true;
     }
 
-    if (item.partsCount > 0) {
+    const realParts = PARTS ? (PARTS[item.id] || 0) : 0;
+    if (realParts > 0) {
       const partsBtn = document.createElement('button');
       partsBtn.className = 'lib-link-chip summary-btn';
-      partsBtn.innerHTML = `<i class="fas fa-list-ol"></i> فتح التلخيص (${item.partsCount} أجزاء)`;
+      partsBtn.innerHTML = `<i class="fas fa-list-ol"></i> فتح التلخيص (${realParts} ${realParts === 1 ? 'جزء' : 'أجزاء'})`;
       partsBtn.addEventListener('click', () => openPartsPicker(item.id));
       sumContent.appendChild(partsBtn);
       hasAny = true;
@@ -2540,7 +2562,7 @@ function renderPartsList() {
     list.innerHTML = `
       <div class="parts-empty">
         <i class="fas fa-file-lines"></i>
-        <p>لا توجد أجزاء في هذا التلخيص بعد</p>
+        <p>أجزاء هذا التلخيص لم تُرفع بعد</p>
       </div>
     `;
     return;
@@ -2970,6 +2992,7 @@ function startRealtime() {
     allItems = items;
     saveCache(CACHE_LIBRARY, { items });
     renderLibrary();
+    loadPartsCounts();
   }, (err) => console.log('library error:', err.message));
 
   // ===== المستخدم =====
