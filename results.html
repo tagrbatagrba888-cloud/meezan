@@ -2909,7 +2909,7 @@ function renderReview() {
   el.hidden = false;
   el.innerHTML = `
     <div class="rs-rev-h"><i class="fas fa-rotate-left"></i> مراجعة أخطائي</div>
-    <div class="rs-rev-src">${escapeHtml(pick.itemName)} · ${pick.type === 'homework' ? 'واجب' : 'امتحان'} · فيه ${pool.filter(x => x.key.split(':').slice(0,2).join(':') === pick.key.split(':').slice(0,2).join(':')).length} سؤال محتاج مراجعة في التسليم ده، و${pool.length} في كل تسليماتك</div>
+    <div class="rs-rev-src">${escapeHtml(pick.itemName)} · ${pick.type === 'homework' ? 'واجب' : 'امتحان'} · فيه ${(() => { const toAr = (v) => String(v).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]); const n = pool.filter(x => x.key.split(':').slice(0,2).join(':') === pick.key.split(':').slice(0,2).join(':')).length; return n === 1 ? 'سؤال واحد محتاج مراجعة' : n === 2 ? 'سؤالين محتاجين مراجعة' : toAr(n) + ' أسئلة محتاجة مراجعة'; })()} في التسليم ده، و${(() => { const toAr = (v) => String(v).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]); return toAr(pool.length); })()} في كل تسليماتك</div>
     <div class="rs-rev-q">${escapeHtml(pick.qText || 'سؤال')}</div>
     <div class="rs-rev-hint" id="rsRevHint">جرّب تفتكر الإجابة الأول — بعدين شوفها.</div>
     <div id="rsRevAns" hidden>
