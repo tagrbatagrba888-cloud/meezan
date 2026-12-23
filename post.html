@@ -102,7 +102,7 @@
 <link rel="stylesheet" href="fa-site.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--primary:#0B3D2E;--primary-light:#145A43;--primary-lighter:#1E7A5A;--accent:#C9A961;--accent-light:#E0C888;--bg-page:#F5F1E8;--bg-card:#FFFFFF;--bg-input:#F8FBF9;--text-main:#0B3D2E;--text-sub:#5A6B66;--border:#E0E5E1;--shadow:rgba(11,61,46,.15);--error:#C0392B;--success:#1E7A5A;--warn:#D68910;--gold:#C9A961;--gold2:#F3E2B0}
+:root{--primary:#0B3D2E;--primary-light:#145A43;--primary-lighter:#1E7A5A;--accent:#C9A961;--accent-light:#E0C888;--bg-page:#F5F1E8;--bg-card:#FFFFFF;--bg-input:#F8FBF9;--text-main:#0B3D2E;--text-sub:#5A6B66;--border:#E0E5E1;--shadow:rgba(11,61,46,.15);--error:#C0392B;--success:#1E7A5A;--warn:#D68910;--gold:#C9A961;--gold2:#F3E2B0;--sk:#ECE9E1}
 [data-theme="dark"]{--primary:#93C4AE;--primary-light:#B9DCCB;--primary-lighter:#DDF0E7;--accent:#93C4AE;--accent-light:#B9DCCB;--bg-page:#0F1B16;--bg-card:#182720;--bg-input:#1E3028;--text-main:#ECE9DF;--text-sub:#A4B6AE;--border:#2A443A;--shadow:rgba(0,0,0,.4);--error:#E74C3C;--success:#2ECC71;--warn:#F5B041}
 html,body{font-family:'Cairo',sans-serif;overflow-x:hidden}
 @supports (overflow:clip){html,body{overflow-x:clip}}
@@ -624,6 +624,21 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:var(--border,var(--bd,rgba(140,150,145,.5)));border-radius:8px;border:2px solid var(--bg-page,var(--bg,transparent))}
+
+/* ===== هيكل عظمي لصفحة المنشورات: يظهر فوراً بدل الشاشة الفاضية ===== */
+#skel{pointer-events:none}
+#skel .skc{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;box-shadow:0 4px 16px var(--shadow);padding:14px;margin-bottom:12px;animation:skpulse 1.3s ease-in-out infinite}
+#skel .skh{display:flex;align-items:center;gap:10px;margin-bottom:13px}
+#skel .skav{width:40px;height:40px;border-radius:50%;background:var(--sk);flex:none}
+#skel .skm{flex:1;display:flex;flex-direction:column;gap:7px}
+#skel .skl{height:12px;border-radius:7px;background:var(--sk);display:block;margin-bottom:9px}
+#skel .skm .skl{height:10px;margin-bottom:0}
+#skel .skimg{height:150px;border-radius:14px;background:var(--sk);margin:6px 0 14px}
+#skel .skf{display:flex;gap:10px;margin-top:15px}
+#skel .skp{height:30px;flex:1;border-radius:10px;background:var(--sk)}
+[data-theme="dark"] #skel .skc{background:var(--bg-card);border-color:var(--border)}
+@keyframes skpulse{0%,100%{opacity:1}50%{opacity:.6}}
+@media (prefers-reduced-motion: reduce){#skel .skc{animation:none}}
 </style>
 <script>
 /* جلسة دائمة: sessionStorage خاص بكل تبويب، فلو فتحت الرابط في تبويب جديد (إشعار/مشاركة) كان بيتعامل معاك كزائر.
@@ -793,6 +808,7 @@ html[data-theme="dark"]{
   </div>
 </div></header>
 
+<div class="col" id="skel" aria-hidden="true"><div class="skc"><div class="skh"><span class="skav"></span><span class="skm"><span class="skl" style="width:38%"></span><span class="skl" style="width:24%"></span></span></div><span class="skl" style="width:93%"></span><span class="skl" style="width:81%"></span><span class="skl" style="width:46%"></span><div class="skf"><span class="skp"></span><span class="skp"></span><span class="skp"></span></div></div><div class="skc"><div class="skh"><span class="skav"></span><span class="skm"><span class="skl" style="width:38%"></span><span class="skl" style="width:24%"></span></span></div><span class="skl" style="width:88%"></span><span class="skl" style="width:64%"></span><div class="skimg"></div><div class="skf"><span class="skp"></span><span class="skp"></span><span class="skp"></span></div></div><div class="skc"><div class="skh"><span class="skav"></span><span class="skm"><span class="skl" style="width:38%"></span><span class="skl" style="width:24%"></span></span></div><span class="skl" style="width:96%"></span><span class="skl" style="width:72%"></span><span class="skl" style="width:35%"></span><div class="skf"><span class="skp"></span><span class="skp"></span><span class="skp"></span></div></div><div class="skc"><div class="skh"><span class="skav"></span><span class="skm"><span class="skl" style="width:38%"></span><span class="skl" style="width:24%"></span></span></div><span class="skl" style="width:85%"></span><span class="skl" style="width:58%"></span><div class="skf"><span class="skp"></span><span class="skp"></span><span class="skp"></span></div></div></div>
 <div class="col" id="root"></div>
 <button id="newPill" class="newpill" data-a="refreshFeed" hidden></button>
 <nav id="bnav" aria-label="التنقل"><button data-a="home"><i class="fas fa-house"></i><span>الرئيسية</span></button><button data-a="bnav" data-t="posts"><i class="fas fa-newspaper"></i><span>المنشورات</span></button><button data-a="bnav" data-t="reels"><i class="fas fa-clapperboard"></i><span>الريلز</span></button><button data-a="bnav" data-t="live"><i class="fas fa-tower-broadcast"></i><b class="dot" hidden></b><span>البث</span></button><button data-a="bnav" data-t="polls"><i class="fas fa-square-poll-vertical"></i><span>الاستطلاعات</span></button></nav>
@@ -800,7 +816,7 @@ html[data-theme="dark"]{
 <div class="toast" id="toast"><i class="fas fa-check-circle" id="toastIc"></i><span id="toastTx"></span></div>
 <input type="file" id="cmFile" accept="image/*" hidden>
 
-<script type="module" src="/post-app.js"></script>
+<script type="module" src="post-app.js"></script>
 <style>
 .vp{position:relative;width:100%;aspect-ratio:16/9;max-height:560px;background:#000;margin-top:4px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;direction:ltr}
 .vp .vpm{position:absolute;inset:0;overflow:hidden}.vp .vpm video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
