@@ -28,30 +28,40 @@ window.CFG_TTL_MS = 10 * 60 * 1000;   // الرقم الوحيد: عشر دقا�
     try { localStorage.setItem(PREFIX + path, JSON.stringify({ t: Date.now(), v: value })); } catch (e) {}
   }
 
-  // التوكن: قراءة الإعدادات محتاجة مستخدم مسجّل، وإلا القواعد بترجّع 403
-  // والصفحة بتفتكر إن مفيش محتوى. بنجيب توكن Firebase Auth ونبعته مع الطلب.
-  function tokenFor(db) {
-    try {
-      var app = db && db.app;
-      if (!app) return Promise.resolve(null);
-      return import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js').then(function (M) {
-        var a = M.getAuth(app), u = a.currentUser;
-        return u ? u.getIdToken() : null;
-      }).catch(function () { return null; });
-    } catch (e) { return Promise.resolve(null); }
+  // ⏳ التوكن: لازم نستنى Firebase Auth يخلص (بما فيه signInAnonymously) قبل
+  // أي قراءة. من غير كده أول فتح بياخد 403 ويفتكر إن مفيش محتوى.
+  var AUTH_URL = 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+  function waitAuth(db, ms) {
+    return new Promise(function (resolve) {
+      var started = Date.now();
+      function tick() {
+        var app = db && db.app;
+        if (!app) return resolve(null);
+        import(AUTH_URL).then(function (M) {
+          var a;
+          try { a = M.getAuth(app); } catch (e) { return resolve(null); }
+          if (a.currentUser) return a.currentUser.getIdToken().then(resolve, function () { resolve(null); });
+          if (Date.now() - started > ms) return resolve(null);
+          setTimeout(tick, 200);
+        }).catch(function () { resolve(null); });
+      }
+      var ready = window.__mzAuthReady;
+      if (ready && typeof ready.then === 'function') ready.then(tick, tick); else tick();
+    });
   }
 
   function fetchCfg(db, path) {
-    return tokenFor(db).then(function (tok) {
+    return waitAuth(db, 6000).then(function (tok) {
       var h = tok ? { Authorization: 'Bearer ' + tok } : {};
       return fetch(BASE + path + '?key=' + KEY, { cache: 'no-store', headers: h });
     });
   }
 
+  // إعادة محاولة هادية قبل ما نعتبره فشل: 3 محاولات على مدى ~4 ثواني.
   function fetchCfgRetry(db, path, left) {
     return fetchCfg(db, path).then(function (r) {
-      if (r.status === 403 && left > 0) {
-        return new Promise(function (res) { setTimeout(res, 900); }).then(function () { return fetchCfgRetry(db, path, left - 1); });
+      if ((r.status === 403 || r.status === 401 || r.status >= 500) && left > 0) {
+        return new Promise(function (res) { setTimeout(res, 1200); }).then(function () { return fetchCfgRetry(db, path, left - 1); });
       }
       return r;
     });
@@ -63,6 +73,8 @@ window.CFG_TTL_MS = 10 * 60 * 1000;   // الرقم الوحيد: عشر دقا�
   function showLoadError() {
     try {
       if (errShown || !document.body) return;
+      // صفحة الدخول إعداداتها مش أساسية — مفيش شريط خالص
+      try { if (/\/login(\.html)?$/i.test(location.pathname)) return; } catch (e) {}
       errShown = true;
       var d = document.createElement('div');
       d.id = 'mzCfgErr';
@@ -88,7 +100,7 @@ window.CFG_TTL_MS = 10 * 60 * 1000;   // الرقم الوحيد: عشر دقا�
       return function () {};
     }
     var dead = false;
-    fetchCfgRetry(db, path, 2).then(function (r) {
+    fetchCfgRetry(db, path, 3).then(function (r) {
       if (r.status === 404) return { exists: function () { return false; }, data: function () { return {}; } };
       if (!r.ok) throw new Error('settings read ' + r.status);
       return r.json().then(function (doc) { return { exists: function () { return true; }, data: function () { return decFields(doc.fields || {}); } }; });
