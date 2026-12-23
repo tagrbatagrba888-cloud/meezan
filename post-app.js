@@ -505,6 +505,7 @@ function paint(){
   if (document.querySelector('.lvx:not(.mini)')) return;
   if (document.querySelector('.rlx:not(.mini)')){ rlSync(); return; }
   if (document.querySelector('.rlx.mini')) rlSync();
+  { const sk = $('skel'); if (sk && (S.loaded.posts || (S.posts && S.posts.length))) sk.remove(); }
   const R = $('root'), ae = document.activeElement, aid = ae && ae.id && R.contains(ae) ? ae.id : null, pos = aid ? ae.selectionStart : null;
   const cmS = cmSave(); patch(R, feedItems()); observe(); tickAgo(); observeVids(); fitCm(); cmRestore(cmS);
   { const sn = R.querySelector('.more-sentinel'); if (sn && mio){ mio.unobserve(sn); mio.observe(sn); } }
