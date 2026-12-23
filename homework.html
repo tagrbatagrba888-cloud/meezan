@@ -2887,7 +2887,7 @@ function createHomeworkCard(hw) {
     ? `<span class="hw-badge manual"><i class="fas fa-clipboard-check"></i> تصحيح يدوي</span>`
     : `<span class="hw-badge auto"><i class="fas fa-bolt"></i> تصحيح تلقائي</span>`;
 
-  const qBadge = `<span class="hw-badge questions"><i class="fas fa-list-check"></i> ${questionsCount} سؤال</span>`;
+  const qBadge = `<span class="hw-badge questions"><i class="fas fa-list-check"></i> ${questionsCount === 1 ? 'سؤال واحد' : questionsCount === 2 ? 'سؤالان' : questionsCount + ' أسئلة'}</span>`;
 
   let resultBoxHTML = '';
   const isResultHidden = (hiddenStudentResults[`homework_${hw.id}`] || new Set()).has(userId);
@@ -3296,7 +3296,8 @@ async function actuallyStartSolve(hw) {
   }
 
   $('solveTitle').textContent = hw.name;
-  $('solveSubtitle').textContent = `#${hw.id} · ${(hw.questions || []).length} سؤال`;
+  const _qn = (hw.questions || []).length;
+  $('solveSubtitle').textContent = `#${hw.id} · ${_qn === 1 ? 'سؤال واحد' : _qn === 2 ? 'سؤالان' : _qn + ' أسئلة'}`;
 
   hwQIndex = 0;
   hwSubmitWarned = false;
@@ -3573,18 +3574,19 @@ $('solveSubmitBtn').addEventListener('click', async () => {
 
   if (missing.length) {
     /* نقوله أنهي أسئلة بالأرقام ونوديه على أول واحد، مش «كمّل الأسئلة» */
-    const label = missing.length === 1
-      ? 'سؤال ' + missing[0]
-      : missing.slice(0, -1).map(n => 'سؤال ' + n).join('، ') + ' و' + missing[missing.length - 1];
+    const toAr = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+    const ord = missing.map((n) => 'السؤال ' + toAr(n));
+    const label = ord.length === 1 ? ord[0] : ord.slice(0, -1).join('، ') + '، و' + ord[ord.length - 1];
+    const countWord = missing.length === 1 ? 'سؤال واحد' : missing.length === 2 ? 'سؤالين' : toAr(missing.length) + ' أسئلة';
     hwQIndex = missing[0] - 1;
     renderSolveQuestions();
     restoreAnswers();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast('لسه من غير إجابة: ' + label + ' — ودّيناك على أول واحد', 'warning');
+    showToast('لسه فيه ' + countWord + ' من غير إجابة: ' + label + ' — ودّيناك على ' + ord[0], 'warning');
     if (!hwSubmitWarned) { hwSubmitWarned = true; return; }
     const c = await showConfirm({
       title: 'تسليم غير مكتمل',
-      message: `لسه <strong>${missing.length}</strong> سؤال من غير إجابة (${label}). تحب تسلّم كده؟`,
+      message: `لسه فيه <strong>${countWord}</strong> من غير إجابة: ${label}. تحب تسلّم كده؟`,
       icon: 'fa-exclamation-triangle',
       iconType: 'warning',
       okText: 'تسليم على أي حال'
