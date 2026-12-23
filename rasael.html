@@ -454,7 +454,7 @@ window.__rslFail=function(){var bd=document.body;if(!bd||!bd.classList.contains(
     '<a class="rw-l" href="index.html">رجوع للرئيسية</a></div>';};
 setTimeout(function(){try{window.__rslFail()}catch(e){}},4000);
 </script>
-<div id="block"><i class="fas fa-ban bi"></i><div class="bt">عذرًا، أنت غير مسموح لك بالدخول هنا</div><div class="bn" id="blkN">5</div><div class="bs">سيتم إخراجك تلقائيًا</div></div>
+<div id="block"><i class="fas fa-ban bi"></i><div class="bt">عذرًا، أنت غير مسموح لك بالدخول هنا</div><div class="bn" id="blkN">٥</div><div class="bs">سيتم إخراجك تلقائيًا</div></div>
 <div class="header">
   <a href="index.html" class="ib" id="hBack"><i class="fas fa-arrow-right"></i></a>
   <h1><i class="fas fa-comments"></i> الرسائل</h1>
@@ -523,6 +523,7 @@ const app=initializeApp({apiKey:"AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0",authDo
 await window.__mzAuthReady;
 let db;try{db=initializeFirestore(app,{experimentalAutoDetectLongPolling:true,localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(app)}
 const $=id=>document.getElementById(id);
+const arNum=v=>String(v).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d]);
 const PUSH_API='https://vercel-server-nine-tau.vercel.app/api/send';
 const PUSH_KEY='Meezan2026Secret';
 const meRec=(()=>{try{const r=JSON.parse(localStorage.getItem('meezan_persist_v1')||'null');return (r&&r.d&&r.d.meezan_user_id)||null}catch(e){return null}})();
@@ -557,7 +558,7 @@ const allowed=()=>isAllowed(me);
 let lockIv=null;
 function lockOut(){const bd=document.body;if(bd.classList.contains('locked'))return;bd.classList.remove('pend');bd.classList.remove('chat-open');bd.classList.add('locked');
   try{if(unsub)unsub();unsub=null;cur=null;mReset();fpClose()}catch(e){}try{if(call)endCall('ended')}catch(e){}incId=null;
-  let n=5;$('blkN').textContent=n;lockIv=setInterval(()=>{n--;$('blkN').textContent=Math.max(n,0);if(n<=0){clearInterval(lockIv);location.replace('index.html')}},1000)}
+  let n=5;$('blkN').textContent=arNum(n);lockIv=setInterval(()=>{n--;$('blkN').textContent=arNum(Math.max(n,0));if(n<=0){clearInterval(lockIv);location.replace('index.html')}},1000)}
 /* الدخول يتم فورًا لو مسموح؛ المنع لا يُقرّر إلا من رد السيرفر (حتى لا يتم إخراجك بالغلط من كاش قديم) */
 const gate=srv=>{if(!cfgOk)return;if(allowed()){const bd=document.body;bd.classList.remove('locked');bd.classList.remove('pend');clearInterval(lockIv);lockIv=null}else if(srv)lockOut()};
 if(cfgOk&&allowed())document.body.classList.remove('pend');
