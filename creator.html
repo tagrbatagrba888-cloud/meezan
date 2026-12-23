@@ -459,8 +459,10 @@ function drawCreator(){
       <div class="cr-bx">${esc(String(st.best.text||'').slice(0,140)||'منشور بوسائط')}</div>
       <div class="cr-bm"><span><i class="fas fa-thumbs-up"></i> ${ar(st.bestL)}</span><span><i class="fas fa-comment"></i> ${ar(num(st.best.commentsCount))}</span>
       <a href="post.html?p=${encodeURIComponent(st.best.id)}">افتح المنشور</a></div></div>`:'';
+  { const big=$('stats'); const first=big&&big.querySelector('div');
+    if(first){ const tot=st.likes+st.comments+st.shares+st.gifts; first.innerHTML='<b>'+ar(tot)+'</b><span>إجمالي التفاعل</span>'; } }
   box.innerHTML=`<div class="cr-top ${isCr?'cr-on':''}"><i class="fas fa-star"></i><div><b>${isCr?'حساب كريتور':(ok?'وصلت لشروط الكريتور':'لسه بتبدأ')}</b>
-      <small>${isCr?'معتمد ككريتور على ميزان':'الأرقام محسوبة من آخر '+ar(ps.length)+' منشور'}</small></div></div>
+      <small>${isCr?'معتمد ككريتور على ميزان':(ps.length?'الأرقام محسوبة من آخر '+ar(ps.length)+' منشور':'لسه مفيش منشورات على الحساب')}</small></div></div>
     <div class="cr-grid">${box1('fa-newspaper',st.posts,crPlural(st.posts,'منشور واحد','منشورين','منشورات','منشور'))}${box1('fa-thumbs-up',st.likes,crPlural(st.likes,'إعجاب واحد','إعجابين','إعجابات','إعجاب'))}${box1('fa-comment',st.comments,crPlural(st.comments,'تعليق واحد','تعليقين','تعليقات','تعليق'))}${box1('fa-gift',st.gifts,crPlural(st.gifts,'هدية واحدة','هديتين','هدايا','هدية'))}${box1('fa-share',st.shares,crPlural(st.shares,'مشاركة واحدة','مشاركتين','مشاركات','مشاركة'))}${box1('fa-coins',st.money,'قيمة الهدايا')}</div>
     ${bar('منشورات',st.posts,need.posts)}${bar('إعجابات',st.likes,need.likes)}${bar('هدايا',st.gifts,need.gifts)}${best}`;
 }

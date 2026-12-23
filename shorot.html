@@ -49,17 +49,19 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transi
 </style><style id="mz-unify">
 /* ربط باليت الصفحة بتوكنز mizan.css — نفس تصميم C */
 :root{
-  --primary:var(--c-strong); --pl:var(--c-strong); --pll:var(--c-ink);
+  --primary:var(--c-strong); --pl:var(--c-strong); --pll:#1E5B44;
   --accent:var(--c-accent); --bg:var(--c-bg); --card:var(--c-card); --input:var(--c-gi);
   --text:var(--c-ink); --sub:var(--c-ink2); --border:var(--c-line);
   --shadow:rgba(35,28,23,.12); --error:var(--c-danger); --warning:var(--c-warn-ink);
 }
 html[data-theme="dark"]{
-  --primary:var(--c-strong); --pl:var(--c-strong); --pll:var(--c-ink);
+  --primary:var(--c-strong); --pl:var(--c-strong); --pll:#1E5B44;
   --accent:var(--c-accent); --bg:var(--c-bg); --card:var(--c-card); --input:var(--c-gi);
   --text:var(--c-ink); --sub:var(--c-ink2); --border:var(--c-line);
   --shadow:rgba(0,0,0,.4); --error:var(--c-danger); --warning:var(--c-warn-ink);
 }
+.hero{background:linear-gradient(135deg,var(--c-strong),#1E5B44)!important;color:#F3E7C8!important}
+.hero h2,.hero p{color:#F3E7C8!important}
 </style>
 </head><body>
 <header class="hd"><div class="hi"><button class="ib" id="bk" title="رجوع"><i class="fas fa-arrow-right"></i></button><h1><i class="fas fa-file-contract"></i>الشروط والأحكام</h1><a class="ib" href="index.html" title="الرئيسية" aria-label="الرئيسية"><i class="fas fa-house"></i></a><button class="ib" id="th" title="المظهر"><i class="fas fa-moon" id="thi"></i></button></div></header>
@@ -86,7 +88,7 @@ function render() {
   for (const k in SEC) {
     const l = items.filter(t => t.section === k && (!q || (t.title + ' ' + t.content).toLowerCase().includes(q)));
     if (!l.length) continue;
-    h += `<h2 class="sec"><i class="fas ${SEC[k][1]}"></i>${SEC[k][0]}<span>${l.length}</span></h2>` + l.map(t => `<div class="it${t.id === openId ? ' open' : ''}" data-id="${esc(t.id)}"><button class="q"><b>${++n}</b><span>${esc(t.title)}</span><i class="fas fa-chevron-down"></i></button><div class="a"><div><p>${esc(t.content)}</p></div></div></div>`).join('');
+    h += `<h2 class="sec"><i class="fas ${SEC[k][1]}"></i>${SEC[k][0]}</h2>` + l.map(t => `<div class="it${t.id === openId ? ' open' : ''}" data-id="${esc(t.id)}"><button class="q"><b>${++n}</b><span>${esc(t.title)}</span><i class="fas fa-chevron-down"></i></button><div class="a"><div><p>${esc(t.content)}</p></div></div></div>`).join('');
   }
   $('list').innerHTML = h || '<div class="empty"><i class="fas fa-file-circle-question"></i>لا توجد شروط مطابقة</div>';
 }
