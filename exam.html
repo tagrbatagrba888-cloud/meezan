@@ -3880,18 +3880,20 @@ async function startExamMode(exam) {
   } catch (e) {}
   hasWarned1Min = false;
 
+  const untimed = exam.durationUnit === 'none';
   const durationMs = getDurationMs(exam.durationValue, exam.durationUnit);
   // ⛔ امتحان من غير وقت محدد: مفيش محاولة ومفيش تسليم تلقائي.
   //    من غير الحاجز ده examEndAt = وقت البداية، فالامتحان كان بيقفل ويسلّم محاولة فاضية
-  //    في نفس اللحظة اللي الطالب بيفتحه فيها، والطالب يشوف «راسب» من غير ما يشوف سؤال.
-  if (!(durationMs > 0)) {
+  //    في نفس اللحظة اللي الطالب بيفتحها فيها، والطالب يشوف «راسب» من غير ما يشوف سؤال.
+  //    لكن وحدة 'none' معناها «امتحان مفتوح بلا مؤقت» — ده مسموح، وبيمشي من غير عدّاد ومن غير تسليم تلقائي.
+  if (!untimed && !(durationMs > 0)) {
     showToast('⏱️ الامتحان ده مش محدد له وقت من المدرس — مش هنبدأ محاولة، ومفيش حاجة اتسجلت في حسابك. كلّم المدرس يحدد وقت الامتحان.', 'error');
     return;
   }
   const mzStartedAt = await mzResolveStart(exam);
   mzStartAt = mzStartedAt;
-  examEndAt = new Date(mzStartedAt.getTime() + durationMs);
-  if (examEndAt.getTime() <= Date.now()) {
+  examEndAt = untimed ? null : new Date(mzStartedAt.getTime() + durationMs);
+  if (examEndAt && examEndAt.getTime() <= Date.now()) {
     showToast('⏰ انتهى وقت هذا الامتحان — جاري التسليم', 'warning');
     autoSubmit('timeout');
     return;
@@ -4109,6 +4111,13 @@ function startExamTimer() {
 
   const timerEl = $('examTimer');
   const valueEl = $('examTimerValue');
+
+  // امتحان مفتوح بلا وقت: مفيش عدّاد ومفيش تسليم تلقائي — التسليم يدوي بس
+  if (!examEndAt) {
+    if (timerEl) timerEl.className = 'exam-timer';
+    if (valueEl) valueEl.textContent = 'بدون وقت';
+    return;
+  }
 
   const updateTimer = () => {
     if (!examEndAt) return;
