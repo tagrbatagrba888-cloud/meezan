@@ -258,8 +258,8 @@ const CK = 'meezan_rel_cache';
 
 function iconHtml(b) {
   const ic = b.icon || {};
-  if ((ic.type === 'url' || ic.type === 'upload') && ic.value) return `<img src="${esc(ic.value)}" alt="" loading="lazy" onerror="this.outerHTML='<i class=\\'fas fa-circle\\'></i>'">`;
-  const v = ic.value || 'fa-mosque';
+  if ((ic.type === 'url' || ic.type === 'upload') && ic.value) return `<img src="${esc(ic.value)}" alt="" loading="lazy" onerror="this.outerHTML='<i class=\\'fas fa-hands-praying\\'></i>'">`;
+  const v = (ic.value && String(ic.value).trim()) || 'fa-mosque';
   return `<i class="fas ${esc(v.startsWith('fa-') ? v : 'fa-' + v)}"></i>`;
 }
 
