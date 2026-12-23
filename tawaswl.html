@@ -722,7 +722,8 @@ const otherUnreadField = role === 'teacher' ? 'unreadStudent' : 'unreadTeacher';
 const otherRole = role === 'teacher' ? 'student' : 'teacher';
 const chatIdFor = (teacherId) => `${userId}_${teacherId}`;
 const r2 = (n) => Math.round(n * 100) / 100;
-const ar = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+const arT = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+const ar = (n) => arT(n);
 
 $('listTitle').textContent = role === 'teacher' ? 'طلبات المراسلة' : 'المعلمون';
 $('search').placeholder = role === 'teacher' ? '🔍 ابحث عن طالب...' : '🔍 ابحث عن معلم...';
@@ -827,7 +828,7 @@ onSnapshot(doc(db, 'wallets', userId), (s) => {
   const nb = s.exists() ? num(s.data().balance) : 0;
   if (!firstWallet && nb !== wallet) { const c = $('balChip'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
   firstWallet = false; wallet = nb;
-  $('balVal').textContent = ar(wallet);
+  $('balVal').textContent = arT(wallet);
   if (giftUpd) giftUpd();
 }, (e) => console.log('wallet error:', e.message));
 
@@ -1411,11 +1412,11 @@ function openGiftSheet() {
   const G = ov.querySelector('#gsG'), Q = ov.querySelector('#gsQ'), q$ = (x) => ov.querySelector(x);
 
   const upd = () => {
-    q$('#gsW').textContent = ar(wallet);
+    q$('#gsW').textContent = arT(wallet);
     if (!sel) return;
     const total = r2(num(sel.price) * qty);
-    const t = q$('#gsT'); if (t) t.textContent = ar(total);
-    const r = q$('#gsR'); if (r) r.textContent = `يصل للمستلم ${ar(r2(total / 2))} ج.م`;
+    const t = q$('#gsT'); if (t) t.textContent = arT(total);
+    const r = q$('#gsR'); if (r) r.textContent = `يصل للمستلم ${arT(r2(total / 2))} ج.م`;
   };
   const grid = () => {
     G.innerHTML = gifts.map(g => `<button class="gsg ${sel && sel.id === g.id ? 'on' : ''}" data-g="pick:${esc(g.id)}">${giftIcoSimple(g)}<b>${esc(g.name)}</b><span class="gsp">${ar(g.price)} ج.م</span></button>`).join('') || '<div class="gs-empty">لا توجد هدايا متاحة حالياً</div>';

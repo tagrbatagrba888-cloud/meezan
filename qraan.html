@@ -344,7 +344,7 @@ const SI=new Uint8Array(TOTAL+1),AI=new Uint16Array(TOTAL+1);for(let s=1;s<=114;
 const loc=(A,i)=>{let l=0,h=A.length;while(l<h){const m=(l+h)>>1;A[m]<=i?l=m+1:h=m}return l};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ar=n=>String(n);
+const ar=n=>String(n);const arT=n=>String(n);
 let tt;const toast=m=>{const e=$('toast');e.textContent=m;e.className='toast show';clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2600)};
 
 // ===== دخول + ثيم =====
@@ -572,7 +572,7 @@ function apUI(){const a=$('ap'),was=$('rd').classList.contains('apon');a.classLi
   const t=apSt==='gap'?'🎙 رددها الآن ورا الشيخ':apSt==='error'?'تعذّر تحميل الصوت':apSt==='done'?'انتهى — اضغط للإعادة':RECS[apRec()].n+(P.rep>1?` • مرة ${ar(apN)} من ${ar(P.rep)}`:'');
   $('apt').innerHTML=`<b>${SN[SI[apI]]} • آية ${ar(AI[apI])}</b><small>${esc(t)}</small>`;
   $('api').className='fas '+((apSt==='play'||apSt==='gap')?'fa-pause':(apSt==='done'||apSt==='error')?'fa-rotate-right':'fa-play');
-  $('apr').textContent='تكرار ×'+ar(P.rep);$('ape').classList.toggle('on',P.echo);$('apk').classList.toggle('on',P.cont);$('apa').classList.toggle('on',P.all);$('aps').textContent='السرعة '+ar(P.rate)+'x';$('apv').textContent='🎙 '+RECS[apRec()].n}
+  $('apr').textContent='تكرار ×'+arT(P.rep);$('ape').classList.toggle('on',P.echo);$('apk').classList.toggle('on',P.cont);$('apa').classList.toggle('on',P.all);$('aps').textContent='السرعة '+arT(P.rate)+'x';$('apv').textContent='🎙 '+RECS[apRec()].n}
 function apMeta(){if(!('mediaSession' in navigator))return;try{const ms=navigator.mediaSession;ms.metadata=new MediaMetadata({title:`سورة ${SN[SI[apI]]} • آية ${ar(AI[apI])}`,artist:RECS[apRec()].n,album:'القرآن الكريم'});ms.setActionHandler('play',apToggle);ms.setActionHandler('pause',apToggle);ms.setActionHandler('nexttrack',()=>apStep(1));ms.setActionHandler('previoustrack',()=>apStep(-1))}catch(e){}}
 $('app').onclick=apToggle;$('apn').onclick=()=>apStep(-1);$('apf').onclick=()=>apStep(1);$('apx').onclick=apStop;$('apg').onclick=()=>$('ap').classList.toggle('ex');
 $('apt').onclick=()=>{if(apOn&&!$('rd').classList.contains('on'))open(apI)};
@@ -702,14 +702,14 @@ let PEs=null;
 function pe(k){if(!PGs||!KH.cur)return'';if(!PEs)PEs=new Set([...PGs.slice(1).map(x=>x-1),TOTAL]);if(!PEs.has(k))return'';const p=loc(PGs,k),on=KH.cur.read[p-1]==='1';
   return`<div class="pgend"><button class="pgb${on?' done':''}" data-p="${p}">${on?'✓ تمت قراءة الصفحة ':'تم قراءة الصفحة '}${ar(p)}</button></div>`}
 function khToggle(p){const c=KH.cur;if(!c)return;const a=c.read.split('');a[p-1]=a[p-1]==='1'?'0':'1';c.read=a.join('');khSave();
-  document.querySelectorAll(`.pgb[data-p="${p}"]`).forEach(b=>{const on=a[p-1]==='1';b.classList.toggle('done',on);b.textContent=(on?'✓ تمت قراءة الصفحة ':'تم قراءة الصفحة ')+ar(p)});
+  document.querySelectorAll(`.pgb[data-p="${p}"]`).forEach(b=>{const on=a[p-1]==='1';b.classList.toggle('done',on);b.textContent=(on?'✓ تمت قراءة الصفحة ':'تم قراءة الصفحة ')+arT(p)});
   if(KR&&mode==='page'&&PGs&&loc(PGs,cur)===p)pgNav(p);
   if(a[p-1]==='1'&&khRead()===604)khFinish();
   else if(a[p-1]==='1'&&KR&&readRange(c,KR.from,KR.to))rangeDone()}
 function khFinish(){const c=KH.cur,days=Math.max(1,dnum(today())-dnum(c.start)+1);KH.done.push({n:KH.done.length+1,start:c.start,end:today(),days,plan:c.days});KH.cur=null;khSave();
   show(`<h4>🎉 اكتملت الختمة ${ordn(KH.done.length)}</h4><p>الحمد لله، أتممت ختمة القرآن في ${ar(days)} يوم. تقبّل الله منك وبارك فيك.</p><div class="act"><button class="pri" data-act="khnew">ختمة جديدة</button><button data-act="khclose">إغلاق</button></div>`)}
-function khStat(){const e=$('khs');if(KH.cur){const r=khRead(),pl=khPlan(KH.cur);e.textContent=`الختمة ${ordn(KH.done.length+1)}: ${ar(r)} من ${ar(604)} صفحة${pl.cnt&&!pl.over?` • وردك اليوم ${ar(pl.cnt)} صفحة`:''}`}
-  else e.textContent=KH.done.length?`ختمات مكتملة: ${ar(KH.done.length)} • ابدأ ختمة جديدة`:'ابدأ ختمة جديدة من هنا'}
+function khStat(){const e=$('khs');if(KH.cur){const r=khRead(),pl=khPlan(KH.cur);e.textContent=`الختمة ${ordn(KH.done.length+1)}: ${arT(r)} من ${arT(604)} صفحة${pl.cnt&&!pl.over?` • وردك اليوم ${arT(pl.cnt)} صفحة`:''}`}
+  else e.textContent=KH.done.length?`ختمات مكتملة: ${arT(KH.done.length)} • ابدأ ختمة جديدة`:'ابدأ ختمة جديدة من هنا'}
 function khHtml(){const c=KH.cur;let h='';
   if(KH.done.length)h+=`<div class="kc"><h3>🏅 الختمات المكتملة: ${ar(KH.done.length)}</h3>${KH.done.map((x,k)=>`<div class="kr"><span>الختمة ${ordn(x.n)}: في ${ar(x.days)} يوم (انتهت ${x.end})</span><button class="kb dg" data-kh="del" data-n="${k}" title="حذف الختمة"><i class="fas fa-trash"></i></button></div>`).join('')}</div>`;
   if(!PGs)return h+'<div class="empty">الختمة تحتاج بيانات الصفحات داخل quran.json. من الأدمن حمّل quran-data.js ثم أعد تصدير quran.json</div>';
@@ -808,7 +808,7 @@ function qStats(){SC=null;const pct=readTotal*100/TOTAL,o=$('qStats');if(!o)retu
   <div class="qsb"><i style="width:${pct.toFixed(1)}%"></i></div>
   <div class="qsg"><div><b>${pct.toFixed(1)}%</b><small>من المصحف</small></div><div><b>${ar(readTotal)}</b><small>آية قرأتها</small></div><div><b>${ar(surahsDone())}</b><small>سورة كاملة</small></div><div><b>${ar(KH&&KH.done?KH.done.length:0)}</b><small>ختمة</small></div></div>`}
 const qProg=s=>{const c=surCounts()[s];if(!c)return'';const w=Math.min(100,Math.round(c*100/AC[s]));
-  return `<div class="qpbar" title="قرأت ${ar(c)} من ${ar(AC[s])}"><i style="width:${w}%"></i></div>`};
+  return `<div class="qpbar" title="قرأت ${c} من ${AC[s]}"><i style="width:${w}%"></i></div>`};
 const origIdx=(t,ni)=>{let c=0;for(let k=0;k<t.length;k++){const n=nd2(t[k]);if(!n)continue;if(c>=ni)return k;c+=n.length}return t.length};
 const origEnd=(t,ni,len)=>{let c=0;for(let k=0;k<t.length;k++){const n=nd2(t[k]);if(!n)continue;if(c>=ni+len)return k;c+=n.length}return t.length};
 function qAyahHits(raw){
@@ -826,8 +826,8 @@ let tab='s';
 function home(){
   SC=null;khStat();
   const pct=Math.round(readTotal*1000/TOTAL)/10;$('pg').style.width=pct+'%';
-  $('contT').textContent=pos?`تابع القراءة: ${SN[pos.s]} • آية ${ar(pos.a)}`:'ابدأ القراءة من الفاتحة';
-  $('stt').textContent=`قرأت ${ar(pct)}% • ${navigator.onLine?'':'بدون إنترنت • '}جاهز للقراءة بدون نت ✓`;
+  $('contT').textContent=pos?`تابع القراءة: ${SN[pos.s]} • آية ${arT(pos.a)}`:'ابدأ القراءة من الفاتحة';
+  $('stt').textContent=`قرأت ${arT(pct)}% • ${navigator.onLine?'':'بدون إنترنت • '}جاهز للقراءة بدون نت ✓`;
   const q=$('sq').value.trim().replace(/[أإآ]/g,'ا'),L=$('list');$('sq').style.display=(tab==='s'||tab==='l')?'':'none';try{document.querySelector('#tabs [data-t="l"]').style.display=AU().enabled?'':'none'}catch(e){};let h='';
   if(tab==='k')h=khHtml();
   else if(tab==='b'){const L=BM();h=L.length?L.map((x,k)=>`<div class="li" data-i="${x.i}"><div class="num">${ar(k+1)}</div><div><b>${SN[SI[x.i]]} • آية ${ar(AI[x.i])}</b><small>${esc(Q[x.i].slice(0,60))}…</small></div><span class="x" data-del="${k}"><i class="fas fa-trash"></i></span></div>`).join(''):'<div class="empty">لا توجد علامات بعد. اضغط على رقم أي آية واختر علامة مرجعية</div>'}
