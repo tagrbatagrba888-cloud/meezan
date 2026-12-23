@@ -1,6 +1,6 @@
 /* Shared fetch policy for the single messaging + offline service worker. */
 (() => {
-  const VERSION = 'meezan-v4-20261219';
+  const VERSION = 'meezan-v5-20261223';
   const SHELL = VERSION + '-shell';
   const DATA = VERSION + '-data';
   const BRAND = VERSION + '-brand';
@@ -67,6 +67,15 @@
         ]);
       } catch (err) {
         if (cached) return cached;
+        // قبل ما نعرض شاشة الخطأ: جرّب نسخة مخزّنة لنفس الصفحة من غير الـquery
+        // (الروابط اللي بتحمل ?v= أو ?t= مابيكونش ليها نسخة بنفس المفتاح)،
+        // وبعدها جرّب الشبكة محاولة تانية هادية.
+        if (isPage) {
+          let fb = null;
+          try { fb = await cache.match(request, { ignoreSearch: true }); } catch (e) {}
+          if (fb) return fb;
+          try { return await network(); } catch (e) {}
+        }
         if (!isPage) return new Response('Offline', {status: 503});
         return new Response('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>غير متصل</title><body><h1>لا يوجد اتصال بالإنترنت</h1><p>افتح هذه الصفحة مرة أثناء الاتصال، ثم حاول مجدداً.</p><button onclick="location.reload()">إعادة المحاولة</button></body></html>', {status: 503, headers: {'Content-Type':'text/html; charset=utf-8'}});
       }
