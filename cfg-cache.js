@@ -57,6 +57,29 @@ window.CFG_TTL_MS = 10 * 60 * 1000;   // الرقم الوحيد: عشر دقا�
     });
   }
 
+  // فرق واضح بين "مفيش محتوى" و"فشل تحميل": لو القراءة فشلت بنبيّن شريط
+  // صغير فيه زر إعادة محاولة، بدل ما الصفحة تفضل فاضية وكأنها مقطوعة.
+  var errShown = false;
+  function showLoadError() {
+    try {
+      if (errShown || !document.body) return;
+      errShown = true;
+      var d = document.createElement('div');
+      d.id = 'mzCfgErr';
+      d.setAttribute('dir', 'rtl');
+      d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:99998;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:11px 14px;border-radius:14px;font:700 13.5px/1.5 Cairo,system-ui,sans-serif;background:#3a2018;color:#ffe9dd;border:1px solid #7a4433;box-shadow:0 8px 24px rgba(0,0,0,.35)';
+      d.innerHTML = '<span>تعذّر تحميل المحتوى — تحقق من الاتصال</span>';
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'إعادة المحاولة';
+      b.style.cssText = 'border:0;border-radius:10px;padding:7px 13px;font:800 13px Cairo,system-ui,sans-serif;background:#ffe9dd;color:#3a2018;cursor:pointer';
+      b.onclick = function () { try { location.reload(); } catch (e) {} };
+      d.appendChild(b);
+      document.body.appendChild(d);
+    } catch (e) {}
+  }
+  window.__mzCfgError = showLoadError;
+
   // نفس شكل onSnapshot: يُرجع دالة إلغاء، ويقبل رد نداء خطأ اختياريًا.
   window.cfgWatch = function (db, path, onData, onError) {
     var cached = fresh(path);
@@ -78,7 +101,7 @@ window.CFG_TTL_MS = 10 * 60 * 1000;   // الرقم الوحيد: عشر دقا�
       var value = snap.data();
       save(path, value);
       onData({ exists: function () { return true; }, data: function () { return value; }, metadata: { fromCache: false } });
-    }).catch(function (err) { if (onError) onError(err); });
+    }).catch(function (err) { showLoadError(); if (onError) onError(err); });
     return function () { dead = true; };
   };
 })();
