@@ -286,7 +286,7 @@ html[data-theme="dark"]{
     <div class="hero">
       <div class="hero-name"><i class="fas fa-circle-user"></i><span id="uName">—</span></div>
       <small>رصيدك الحالي</small>
-      <div class="bal"><span>ج.م</span><b id="balV">0</b></div>
+      <div class="bal"><span>ج.م</span><b id="balV">0.00</b></div>
       <div class="acts">
         <button class="abtn dep" id="openDep"><i class="fas fa-arrow-down-long"></i> إيداع</button>
         <button class="abtn wd" id="openWd"><i class="fas fa-arrow-up-long"></i> سحب</button>
@@ -395,6 +395,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'
 const num = (n) => Number(n || 0), r2 = (n) => Math.round(num(n) * 100) / 100;
 const fmt = (n) => num(n).toLocaleString('ar-EG-u-nu-latn', { maximumFractionDigits: 2 });
 const money = (n) => `${fmt(n)} ${CUR}`;
+const balFmt = (n) => num(n).toLocaleString('ar-EG-u-nu-latn', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /* سعر المنتج: رقم صالح أو null. الكارت والسلة والدفع كلهم بيقروا من هنا،
    فمستحيل يعرضوا رقم ويحصّلوا رقم تاني. السعر الناقص بيترفض، مش بيتحوّل لصفر. */
 function priceOf(p) {
@@ -437,7 +438,7 @@ let wallet = null, cfg = {}, products = [], reqs = [], txs = [];
 /* فرع الفشل: قبل ما المحفظة توصل مكانش فيه فرق بين «الرصيد صفر» و«لسه مش عارفين».
    دلوقتي null = مش معروف، وبنعرض «—» بدل ما نقول للطالب إن رصيده صفر. */
 const bal = () => (wallet === null ? null : num(wallet.balance));
-const balText = () => (bal() === null ? '—' : money(bal()));
+const balText = () => (bal() === null ? '—' : balFmt(bal()) + ' ' + CUR);
 if (uid) {
   onSnapshot(doc(db, 'wallets', uid), (s) => { wallet = s.exists() ? s.data() : {}; renderWallet(); }, () => toast('تعذّر تحميل المحفظة', 'error'));
   onSnapshot(query(collection(db, 'wallet_transactions'), where('userId', '==', uid)), (s) => { txs = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.visibleToUser !== false).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); renderTx(); renderWallet(); }, () => toast('تعذّر تحميل المعاملات', 'error'));
@@ -471,7 +472,7 @@ function txRow(t) {
 }
 const EMPTY = (i, m) => `<div class="empty"><i class="fas fa-${i}"></i>${m}</div>`;
 function renderWallet() {
-  $('balV').textContent = (uid && bal() !== null) ? fmt(bal()) : '—';
+  $('balV').textContent = (uid && bal() !== null) ? balFmt(bal()) : '—';
   $('balV').style.color = (uid && bal() !== null && bal() < 0) ? '#E74C3C' : '';
   $('lastTx').innerHTML = txs.length ? txs.slice(0, 5).map(txRow).join('') : EMPTY('receipt', 'لا توجد معاملات بعد');
   $('stGift').textContent = fmt(txs.filter(isReward).reduce((a, t) => a + num(t.amount), 0));
