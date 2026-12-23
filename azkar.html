@@ -397,7 +397,7 @@ async function renderHome(){
   const tiles=[];TODAY.sec={};
   for(const s of SK){if(!secOn(s))continue;let n=COUNTS?(COUNTS[s]||0):null;if(n===null){try{const c=MEM[s]||(await kv('items:'+s));n=c?(c.rows||c).length:null}catch(e){}}
     const st=getSt(s),done=n?Object.values(st).filter(v=>v<=0).length:0;TODAY.sec[s]={n:n||0,done:done};
-    tiles.push(`<button type="button" class="tile" data-s="${s}" style="--sc:${SECS[s].c}"><i class="fas ${SECS[s].i}"></i><b>${esc(secT(s))}</b><small>${n===null?'اضغط للفتح':(!n?'مفيش محتوى':(done>=n?'خلصته ✓':`فاضل ${ar(n-done)} من ${ar(n)}`))}</small><div class="bar"><i style="width:${n?Math.round(done/n*100):0}%"></i></div></button>`)}
+    tiles.push(`<button type="button" class="tile" data-s="${s}" style="--sc:${SECS[s].c}"><i class="fas ${SECS[s].i}"></i><b>${esc(secT(s))}</b><small>${n===null?'اضغط للفتح':(!n?'لسه مفيش أحاديث':(done>=n?'خلصته ✓':`فاضل ${ar(n-done)} من ${ar(n)}`))}</small><div class="bar"><i style="width:${n?Math.round(done/n*100):0}%"></i></div></button>`)}
   $('grid').innerHTML=tiles.join('');recalcToday()}
 $('grid').onclick=e=>{const t=e.target.closest('[data-s]');if(t)openSec(t.dataset.s)};
 loadCounts().then(()=>renderHome());
