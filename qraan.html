@@ -674,7 +674,10 @@ function dl(){
 .sh{text-align:center;font:900 15px Cairo,sans-serif;border:2px double #C9A961;border-radius:10px;padding:4px;margin:6px 0;background:#F5F1E8}.bs{text-align:center;margin:3px 0}
 .ft{position:absolute;bottom:3mm;left:0;right:0;text-align:center;font:700 11px Cairo,sans-serif;color:#5A6B66}`;
     const fit=`document.fonts.ready.then(()=>{document.querySelectorAll('.pg .q').forEach(q=>{let f=21;q.style.fontSize=f+'px';while(f>8&&q.scrollHeight>q.clientHeight+1){f-=.5;q.style.fontSize=f+'px'}})});`;
-    const html=`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>القرآن الكريم — منصة ميزان</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Amiri+Quran&display=swap" rel="stylesheet"><style>${css}</style></head><body>
+    const html=`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>القرآن الكريم — منصة ميزان</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Amiri+Quran&display=swap" rel="stylesheet"><style>${css}
+/* الوضع الليلي: --primary مربوط بـ--c-strong (شبه أسود) فيختفي النص والأزرار اللي بتستخدمه. */
+html[data-theme="dark"],html[data-theme=dark],[data-theme="dark"],[data-theme=dark]{--primary:var(--c-ink,#EAF3EE)!important}
+</style></head><body>
 <div class="cv">${star(70,'#C9A961')}<h1>القرآن الكريم</h1><p>برواية حفص عن عاصم</p>${star(70,'#C9A961')}<p style="margin-top:30px">منصة ميزان</p></div>
 <div class="dd"><h2>منصة ميزان</h2><small>${esc(location.origin)}</small><div class="bx"><b>صدقة جارية</b><br>${ded}</div><small>نص القرآن: Tanzil.net — tanzil.net</small></div>${b}<script>${fit}<\/script></body></html>`;
     const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';f.srcdoc=html;
