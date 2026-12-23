@@ -3859,9 +3859,9 @@ function __msgApply(cfg) {
   applyButtons(__rawBtns);
   try { window.__cHomeRefresh && window.__cHomeRefresh(); } catch (e) {}
 }
-fetch(__MSG_DOC, { cache: 'no-store' })
-  .then((r) => { if (r.status === 404) return { fields: {} }; if (!r.ok) throw new Error('msg settings ' + r.status); return r.json(); })
-  .then((d) => { __msgApply(__msgDecFields(d.fields)); })
+/* قراءة عبر Firebase نفسه: قراءة الإعدادات بقت محتاجة تسجيل دخول */
+getDocFromServer(doc(db, 'settings', 'messaging'))
+  .then((s) => { __msgApply(s.exists() ? (s.data() || {}) : {}); })
   .catch(() => {});
 
 // ============================================================
@@ -4146,10 +4146,16 @@ let userMonitoringStarted = false;
   try {
     const uid = sessionStorage.getItem('meezan_user_id') || '';
     if (!uid) return;
-    const K = 'AIzaSyAmkCOrSaklhUiDdDfZCpSDQNmMYP-Gdw0';
-    const B = 'https://firestore.googleapis.com/v1/projects/qanon-c716d/databases/(default)/documents/';
-    const get = (p) => fetch(B + p + '?key=' + K, { cache: 'no-store' })
-      .then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const get = (p) => {
+      const a = String(p).split('/');
+      return getDoc(doc(db, decodeURIComponent(a[0]), decodeURIComponent(a[1])))
+        .then(s => {
+          if (!s.exists()) return null;
+          const d = s.data() || {}, fields = {};
+          Object.keys(d).forEach(k => { const v = d[k]; fields[k] = { stringValue: v == null ? '' : String(v), booleanValue: v === true, integerValue: Number(v) || 0 }; });
+          return { fields: fields };
+        }).catch(() => null);
+    };
     get('settings/users_public_enabled').then(f => {
       if (!f || !f.fields || !f.fields.enabled || f.fields.enabled.booleanValue !== true) return;
       return get('user_public/' + encodeURIComponent(uid)).then(j => {
