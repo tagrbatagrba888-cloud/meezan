@@ -3337,6 +3337,14 @@ $('avatarSave').addEventListener('click', async () => {
     if (!finalUrl) {
       return showToast('الرجاء إدخال رابط الصورة', 'error');
     }
+    // صورة base64 مكتوبة في خانة الرابط بتتحفظ جوّه users/all وبتقرب المستند
+    // من حده الأقصى (1MB). الصور من الجهاز ليها زر الرفع وبتتخزن مجزّأة.
+    if (/^data:/i.test(finalUrl)) {
+      return showToast('استخدم زر «رفع صورة» للصور من جهازك — الرابط هنا للصور على الإنترنت بس', 'error');
+    }
+    if (finalUrl.length > 300) {
+      return showToast('الرابط طويل جدًا — استخدم زر «رفع صورة»', 'error');
+    }
   } else if (pendingAvatarType === 'upload') {
     if (!uploadedAvatarBase64) {
       return showToast('الرجاء رفع صورة أولاً', 'error');
