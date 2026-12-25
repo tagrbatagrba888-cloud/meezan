@@ -1418,6 +1418,7 @@ addEventListener('touchend',function(){if(y0!==null&&dy>130){p.innerHTML='<i cla
       if(sn.due){ var d=document.getElementById('cDueList'); if(d) d.innerHTML=sn.due; }
       if(sn.streak){ var st=document.getElementById('cStreak'); if(st) st.innerHTML=sn.streak; }
       if(sn.feed){ var f=document.getElementById('cFeed'); if(f) f.textContent=sn.feed; }
+      if(sn.ns){ var ns=document.querySelector('.mz-ns'); if(ns && ns.hasAttribute('hidden')){ ns.outerHTML=sn.ns; } }
     }
     function save(){
       try{
@@ -1426,6 +1427,7 @@ addEventListener('touchend',function(){if(y0!==null&&dy>130){p.innerHTML='<i cla
         var d=document.getElementById('cDueList'); if(d) o.due=d.innerHTML;
         var st=document.getElementById('cStreak'); if(st) o.streak=st.innerHTML;
         var f=document.getElementById('cFeed'); if(f) o.feed=f.textContent;
+        var ns=document.querySelector('.mz-ns'); if(ns && !ns.hasAttribute('hidden')) o.ns=ns.outerHTML;
         localStorage.setItem(K, JSON.stringify(o));
       }catch(e){}
     }
