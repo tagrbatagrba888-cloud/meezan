@@ -2,7 +2,6 @@
 <html lang="ar" dir="rtl" data-protected>
 <head>
 <link rel="preload" as="style" href="fa-site.css">
-<link rel="preload" as="style" href="mizan.css">
 <link rel="preload" as="script" href="cfg-cache.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -189,7 +188,276 @@
 @keyframes mzUp{from{transform:translateY(24px);opacity:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="mizan.css">
+<style>
+/* ============================================================
+   ميزان — mizan.css
+   الورقة المشتركة الواحدة لكل صفحات المنصة.
+   الألوان والخط والبطاقات مأخوذة حرفياً من الرئيسية (تصميم C) — الرئيسية هي المرجع،
+   مش العكس. مفيش أي تغيير في شكل الرئيسية هنا: نفس المتغيّرات ونفس القواعد.
+   الصفحات التانية بتتحوّل واحدة واحدة لتنفس الملف ده بدل قواعدها المتفرقة.
+   ============================================================ */
+
+
+/* ============================================================
+   🏠 الرئيسية — تصميم C (خلفية كريمي) — 18 ديسمبر 2026
+   الألوان والأبعاد من الموكاب الذي اختاره، مقاسة بالبكسل.
+   ============================================================ */
+:root{
+  --c-bg:#FAF7F0; --c-ink:#14251F; --c-ink2:#5F6F68; --c-mut:#8B9A93;
+  --c-line:#E6E1D6; --c-green:#E6EFE7; --c-orange:#F3E3C9; --c-cream:#F6F2E8; --c-purple:#E7E3F2;
+  --c-card:#fff; --c-strong:#0E3B2E; --c-onstrong:#fff;
+  --c-onstrong-soft:rgba(255,255,255,.80); --c-onstrong-soft2:rgba(255,255,255,.68);
+  --c-tic:rgba(255,255,255,.14); --c-gi:#F6F2E8; --c-gi-ink:#5F4A1E;
+  --c-accent:#8A5A12; --c-onaccent:#fff;
+}
+html[data-theme="dark"]{
+  --c-bg:#0E1714; --c-ink:#EAF3EE; --c-ink2:#9FB3AA; --c-mut:#7E918A;
+  --c-line:#24322B; --c-green:#1B2A23; --c-orange:#2B2118; --c-cream:#16221D; --c-purple:#232034;
+  --c-card:#16221D; --c-strong:#0B1310; --c-onstrong:#EAF3EE;
+  --c-onstrong-soft:rgba(234,243,238,.74); --c-onstrong-soft2:rgba(234,243,238,.62);
+  --c-tic:rgba(255,255,255,.07); --c-gi:#1B2A23; --c-gi-ink:#CFE9DB;
+  --c-accent:#8CF3C0; --c-onaccent:#08201A;
+}
+.c-home{
+  background:var(--c-bg); color:var(--c-ink);
+  max-width:480px; margin:0 auto; padding:0 18px 132px;
+  font-family:'Cairo',system-ui,-apple-system,sans-serif;
+  direction:rtl; text-align:right;
+}
+body.c-body{background:var(--c-bg);transition:background-color .3s ease,color .3s ease}
+
+.c-top{display:flex;align-items:center;gap:12px;padding:12px 0 12px}
+.c-greet{flex:1;min-width:0;line-height:1.2}
+.c-hello{margin:0;font-size:22px;font-weight:900;letter-spacing:-.2px;color:var(--c-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-date{font-size:13px;color:var(--c-mut);font-weight:600;margin-top:3px}
+.c-avatar{width:44px;height:44px;border-radius:50%;background:var(--c-strong);color:var(--c-onstrong);display:grid;place-items:center;
+  font-weight:900;font-size:17px;text-decoration:none;flex:none;overflow:hidden}
+.c-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.c-theme{width:44px;height:44px;border-radius:50%;background:var(--c-card);border:1px solid var(--c-line);
+  color:var(--c-ink);display:grid;place-items:center;font-size:16px;flex:none;padding:0;cursor:pointer;
+  transition:background-color .25s ease,color .25s ease,border-color .25s ease}
+.c-theme:active{transform:scale(.94)}
+.c-theme i{line-height:1}
+
+.c-hero{display:flex;align-items:center;gap:14px;background:var(--c-strong);color:var(--c-onstrong);border-radius:26px;
+  padding:15px 18px;text-decoration:none;min-height:95px;margin-top:2px}
+.c-hero:active{transform:scale(.995)}
+.c-hero-txt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.c-hero-k{font-size:12px;color:var(--c-onstrong-soft);font-weight:700;line-height:1.3}
+.c-hero-t{font-size:26px;font-weight:900;line-height:1.15;color:var(--c-onstrong)}
+.c-hero-s{font-size:12.5px;color:var(--c-onstrong-soft2);font-weight:600;margin-top:4px;line-height:1.3}
+.c-hero-ic{width:40px;height:40px;border-radius:14px;background:var(--c-tic);display:grid;place-items:center;
+  font-size:16px;color:var(--c-onstrong);flex:none}
+
+.c-tiles{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:11px}
+.c-tile{border-radius:24px;padding:12px 14px;min-height:111px;text-decoration:none;color:var(--c-ink);
+  display:flex;flex-direction:column;align-items:flex-start;gap:0}
+.c-tile:active{transform:scale(.985)}
+.c-tile .c-tic{width:32px;height:32px;border-radius:11px;background:var(--c-tic);display:grid;place-items:center;font-size:14px}
+.c-tile b{font-size:24px;font-weight:900;line-height:1;margin-top:6px}
+.c-tile .c-tl{font-size:13px;font-weight:800;margin-top:auto;padding-top:4px}
+.c-tile b.c-quiet{color:var(--c-mut)}
+.c-hero-s{max-width:100%}
+.c-tile.g{background:var(--c-green)}
+.c-tile.o{background:var(--c-orange)}
+.c-tile.k{background:var(--c-cream)}
+.c-tile.p{background:var(--c-purple)}
+
+.c-sec{font-size:15px;font-weight:800;color:var(--c-ink2);margin:16px 2px 12px}
+.c-groups{display:flex;flex-direction:column;gap:8px}
+.c-grp{background:var(--c-card);border-radius:16px;overflow:hidden}
+.c-row{width:100%;display:flex;align-items:center;gap:10px;padding:8px 14px;background:none;border:0;
+  font-family:inherit;color:var(--c-ink);cursor:pointer;text-align:right}
+.c-row .c-gi{width:30px;height:30px;border-radius:10px;background:var(--c-gi);display:grid;place-items:center;font-size:13px;flex:none;color:var(--c-gi-ink)}
+.c-row .c-gn{flex:1;min-width:0;font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-row .c-gc{font-size:12px;color:var(--c-mut);font-weight:700;flex:none}
+.c-chev{color:var(--c-mut);font-size:12px;flex:none;transition:transform .18s ease}
+.c-grp.open .c-chev{transform:rotate(-90deg)}
+.c-sub{display:none;border-top:1px solid var(--c-line);padding:4px 8px 8px;background:var(--c-card)}
+.c-grp.open .c-sub{display:block}
+.c-plink{display:flex;align-items:center;gap:10px;padding:10px 8px;border-radius:12px;text-decoration:none;color:var(--c-ink);font-size:14px;font-weight:700}
+.c-plink:active{background:var(--c-bg)}
+.c-plink i.pic{width:26px;height:26px;border-radius:9px;background:var(--c-bg);display:grid;place-items:center;font-size:12px;color:var(--c-ink2);flex:none}
+.c-plink span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-plink .fa-chevron-left{font-size:11px;color:var(--c-mut)}
+
+.c-tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;background:var(--c-card);
+  border-top:1px solid var(--c-line);display:flex;padding:9px 4px calc(9px + env(safe-area-inset-bottom,0px));z-index:80}
+.c-tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;text-decoration:none;color:var(--c-mut);
+  font-size:11px;font-weight:800;padding:3px 0}
+.c-tab i{font-size:19px}
+.c-tab.on{color:var(--c-ink)}
+.c-tab:active{transform:scale(.94)}
+
+.c-search{display:flex;align-items:center;gap:10px;background:var(--c-card);border:1px solid var(--c-line);
+  border-radius:16px;padding:11px 14px;margin-top:14px}
+.c-search i{color:var(--c-mut);font-size:14px}
+.c-search input{flex:1;min-width:0;border:0;outline:0;background:none;font-family:inherit;font-size:14px;
+  font-weight:700;color:var(--c-ink);text-align:right}
+.c-search input::placeholder{color:var(--c-mut);font-weight:600}
+.c-search input::-webkit-search-cancel-button{display:none}
+.c-results{background:var(--c-card);border-radius:16px;margin-top:10px;padding:4px 8px 8px}
+.c-results .c-plink{padding:12px 8px}
+.c-results .c-plink .c-rg{font-size:11px;color:var(--c-mut);font-weight:700;margin-inline-start:6px}
+.c-nores{background:var(--c-card);border-radius:16px;margin-top:10px;padding:22px 14px;text-align:center;
+  color:var(--c-mut);font-size:13.5px;font-weight:700}
+
+
+/* ============================================================
+   2) الطبقة المشتركة: مقاييس + مكوّنات عامة
+   كلها مبنية على نفس متغيّرات تصميم C فوق، فالصفحة اللي تحمّل الملف ده
+   تطلع بنفس لون وخط وشكل الرئيسية.
+   ============================================================ */
+:root{
+  /* سلّم المسافات */
+  --mz-s1:4px; --mz-s2:8px; --mz-s3:12px; --mz-s4:16px; --mz-s5:20px; --mz-s6:24px; --mz-s7:32px; --mz-s8:40px;
+  /* الأنصاف */
+  --mz-r-sm:10px; --mz-r-md:14px; --mz-r-lg:18px; --mz-r-xl:22px; --mz-r-pill:999px;
+  /* الظلال */
+  --mz-sh-1:0 1px 2px rgba(35,28,23,.06);
+  --mz-sh-2:0 6px 18px rgba(35,28,23,.08);
+  --mz-sh-3:0 14px 34px rgba(35,28,23,.12);
+  /* الخط */
+  --mz-font:'Cairo',system-ui,-apple-system,sans-serif;
+  --mz-fs-xs:11.5px; --mz-fs-sm:12.5px; --mz-fs-md:14px; --mz-fs-lg:16px; --mz-fs-xl:19px; --mz-fs-2xl:23px;
+  --mz-fw-body:600; --mz-fw-bold:800; --mz-fw-black:900;
+  /* اللمس */
+  --mz-tap:44px;
+}
+
+/* الصفحة */
+.mz-page{
+  background:var(--c-bg); color:var(--c-ink);
+  max-width:480px; margin:0 auto; padding:0 var(--mz-s4) 120px;
+  font-family:var(--mz-font); font-weight:var(--mz-fw-body);
+  direction:rtl; text-align:right;
+  transition:background-color .3s ease,color .3s ease;
+}
+
+/* الهيدر */
+.mz-header{display:flex;align-items:center;gap:var(--mz-s3);padding:var(--mz-s3) 0}
+.mz-header .mz-title{font-size:var(--mz-fs-xl);font-weight:var(--mz-fw-black);color:var(--c-ink);margin:0}
+.mz-header .mz-sub{font-size:var(--mz-fs-sm);color:var(--c-mut);font-weight:var(--mz-fw-bold);margin:2px 0 0}
+.mz-iconbtn{
+  width:var(--mz-tap);height:var(--mz-tap);min-width:var(--mz-tap);
+  display:inline-flex;align-items:center;justify-content:center;
+  border:0;border-radius:var(--mz-r-pill);background:var(--c-card);color:var(--c-ink);
+  box-shadow:var(--mz-sh-1);cursor:pointer;font-size:16px;
+}
+.mz-iconbtn:active{transform:scale(.96)}
+
+/* البطاقة */
+.mz-card{
+  background:var(--c-card);border-radius:var(--mz-r-lg);
+  box-shadow:var(--mz-sh-1);padding:var(--mz-s4);margin:0 0 var(--mz-s3);
+  color:var(--c-ink);
+}
+.mz-card--flat{box-shadow:none;border:1.5px solid var(--c-line)}
+.mz-card--strong{background:var(--c-strong);color:var(--c-onstrong)}
+.mz-card--strong .mz-card-sub{color:var(--c-onstrong-soft)}
+.mz-card-title{font-size:var(--mz-fs-lg);font-weight:var(--mz-fw-black);margin:0 0 var(--mz-s1)}
+.mz-card-sub{font-size:var(--mz-fs-sm);color:var(--c-mut);font-weight:var(--mz-fw-bold);margin:0}
+
+/* الأزرار */
+.mz-btn{
+  min-height:var(--mz-tap); padding:0 var(--mz-s5);
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--mz-s2);
+  border:0;border-radius:var(--mz-r-pill);
+  background:var(--c-strong);color:var(--c-onstrong);
+  font-family:var(--mz-font);font-size:var(--mz-fs-md);font-weight:var(--mz-fw-bold);
+  cursor:pointer;text-decoration:none;
+}
+.mz-btn:active{transform:scale(.98)}
+.mz-btn--ghost{background:var(--c-cream);color:var(--c-gi-ink)}
+.mz-btn--line{background:transparent;color:var(--c-ink);border:1.5px solid var(--c-line)}
+.mz-btn--block{width:100%}
+.mz-btn[disabled]{opacity:.55;pointer-events:none}
+
+/* المدخلات */
+.mz-field{margin:0 0 var(--mz-s3)}
+.mz-label{display:block;font-size:var(--mz-fs-sm);font-weight:var(--mz-fw-bold);color:var(--c-ink2);margin:0 0 var(--mz-s1)}
+.mz-input,.mz-textarea,.mz-select{
+  width:100%;min-height:var(--mz-tap);
+  background:var(--c-gi);color:var(--c-ink);
+  border:1.5px solid var(--c-line);border-radius:var(--mz-r-md);
+  padding:10px var(--mz-s3);font-family:var(--mz-font);font-size:var(--mz-fs-md);font-weight:var(--mz-fw-body);
+  box-sizing:border-box;
+}
+.mz-input::placeholder,.mz-textarea::placeholder{color:var(--c-mut)}
+.mz-input:focus,.mz-textarea:focus,.mz-select:focus{outline:0;border-color:var(--c-strong)}
+.mz-textarea{min-height:96px;resize:vertical}
+
+/* شريط التبويبات السفلي */
+.mz-tabbar{
+  position:fixed;inset-inline:0;bottom:0;z-index:40;
+  display:flex;align-items:stretch;justify-content:space-around;
+  background:var(--c-card);border-top:1.5px solid var(--c-line);
+  padding:6px 0 max(6px,env(safe-area-inset-bottom));
+  max-width:480px;margin:0 auto;
+}
+.mz-tabbar a,.mz-tabbar button{
+  flex:1;min-height:var(--mz-tap);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:none;border:0;color:var(--c-mut);
+  font-family:var(--mz-font);font-size:var(--mz-fs-xs);font-weight:var(--mz-fw-bold);text-decoration:none;
+}
+.mz-tabbar .on{color:var(--c-ink)}
+
+/* الفواصل والنصوص المساعدة */
+.mz-sep{height:1.5px;background:var(--c-line);border:0;margin:var(--mz-s4) 0}
+.mz-muted{color:var(--c-mut);font-size:var(--mz-fs-sm);font-weight:var(--mz-fw-bold)}
+.mz-h1{font-size:var(--mz-fs-2xl);font-weight:var(--mz-fw-black);margin:0 0 var(--mz-s2)}
+.mz-h2{font-size:var(--mz-fs-xl);font-weight:var(--mz-fw-black);margin:0 0 var(--mz-s2)}
+.mz-p{font-size:var(--mz-fs-md);font-weight:var(--mz-fw-body);line-height:1.7;margin:0 0 var(--mz-s3)}
+
+/* ============================================================
+   3) ألوان المعنى — من نفس لوحة الرئيسية
+   اللون اللي ليه معنى يفضل ليه معنى، لكن بنسخة اللوحة: مفيش برتقالي
+   ولا أزرق صريح. الأحمر للخطر، الأخضر للنجاح، الأزرق اللي كان بيقول
+   «معلومة» بقى بنفسجي الرئيسية، والزر الأساسي بقى لون الرئيسية الغامق.
+   ============================================================ */
+:root{
+  --c-primary:var(--c-strong); --c-on-primary:var(--c-onstrong);
+  --c-ok:#E6EFE7;      --c-on-ok:#1E5B44;
+  --c-warn:#FFD9A0;    --c-on-warn:#4A3418;
+  --c-info:#E6EFE7;    --c-on-info:#0E3B2E;
+  --c-danger:#C0392B;  --c-on-danger:#FFFFFF;
+}
+html[data-theme="dark"]{
+  --c-primary:var(--c-strong); --c-on-primary:var(--c-onstrong);
+  --c-ok:#1B2A23;      --c-on-ok:#CFEBDC;
+  --c-warn:#3A2C1B;    --c-on-warn:#F3D9B4;
+  --c-info:#1B2A23;    --c-on-info:#CFE9DB;
+  --c-danger:#8E3B30;  --c-on-danger:#FFE9E4;
+}
+
+/* نسخ "حبر" من ألوان المعنى — للنص والحدود، عشان تفضل مقروءة على الخلفية الكريمي */
+:root{
+  --c-ok-ink:#1E5B44;    --c-warn-ink:#7A5216;
+  --c-info-ink:#0E3B2E;  --c-danger-ink:#9C2F22;
+}
+html[data-theme="dark"]{
+  --c-ok-ink:#CFEBDC;    --c-warn-ink:#F3D9B4;
+  --c-info-ink:#CFE9DB;  --c-danger-ink:#FFC9BF;
+}
+
+/* ===== مساحة أسفل المحتوى عشان الشريط السفلي الثابت ما يغطيش آخر عنصر =====
+   الشريط .c-tabbar ارتفاعه ~69px (9px فوق + 51px محتوى + 9px تحت + safe-area).
+   بنحط المساحة على body نفسه عشان تشتغل على أي صفحة فيها الشريط، من غير رقم في كل صفحة. */
+:root{ --mz-tabbar-h: 69px; }
+body:has(.c-tabbar){ padding-bottom: calc(var(--mz-tabbar-h) + 18px + env(safe-area-inset-bottom, 0px)); }
+
+/* ============================================================
+   إصلاح لون التمييز في الوضع الليلي — 21 ديسمبر 2026
+   صفحات كثيرة بتربط متغيّرها القديم --accent بـ var(--c-ink) جوه بلوك #mz-unify،
+   و--c-ink في الليلي قريب من الأبيض (#EAF3EE)، فأي حدود بترسم من --accent
+   (التاب النشط، شرايط الهيرو، الشرائط، بوكس الضيف) كانت بتطلع خط أبيض تقريبًا.
+   هنا بنرجّع --accent لمتغيّر التمييز الحقيقي في الليلي بس.
+   :root:root[data-theme="dark"] أقوى من html[data-theme="dark"] اللي في الصفحات.
+   ============================================================ */
+:root:root[data-theme="dark"]{ --accent:var(--c-accent); --accent-light:var(--c-accent); }
+
+</style>
 <style id="mz-due-css">
 /* ============================================================
    «المطلوب مني» + تقويم المواعيد — 22 ديسمبر 2026
