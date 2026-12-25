@@ -632,7 +632,7 @@ html.mz-cold .mz-ns[hidden]{display:block;min-height:271px;background:var(--c-ca
 html.mz-cold .mz-ns[hidden] .mz-ns-h,html.mz-cold .mz-ns[hidden] .mz-ns-list,html.mz-cold .mz-ns[hidden] .mz-ns-btn{display:none}
 .mz-ns-skel{display:none}
 .c-due-skel{display:none}
-html.mz-cold .c-due-list .c-due-skel{display:flex;flex-direction:column;gap:8px}
+html.mz-cold #cDueSkel{display:flex;flex-direction:column;gap:8px}
 html.mz-cold .c-due-list .c-due-empty{display:none}
 html.mz-cold .mz-ns[hidden] .mz-ns-skel{display:flex;flex-direction:column;gap:9px}
 .sk{display:block;background:rgba(11,19,16,.10);border-radius:10px}
@@ -708,7 +708,7 @@ html.mz-cold .mz-ns[hidden] .mz-ns-skel{display:flex;flex-direction:column;gap:9
       <h2 class="c-due-h" id="cDueH">المطلوب مني</h2>
       <button class="c-calbtn" id="cCalBtn" type="button"><i class="fas fa-calendar-days"></i><span>التقويم</span></button>
     </div>
-    <div class="c-due-list" id="cDueList"><div class="c-due-skel" aria-hidden="true"><span class="sk sk-r"></span><span class="sk sk-r"></span><span class="sk sk-r"></span></div><div class="c-due-empty">…</div></div>
+    <div class="c-due-skel" id="cDueSkel" aria-hidden="true"><span class="sk sk-r"></span><span class="sk sk-r"></span><span class="sk sk-r"></span></div><div class="c-due-list" id="cDueList"><div class="c-due-empty">…</div></div>
   </section>
 
   <section class="c-streak" id="cStreak" aria-label="سلسلة الأيام">
@@ -1453,6 +1453,13 @@ addEventListener('touchend',function(){if(y0!==null&&dy>130){p.innerHTML='<i cla
         var ns=document.querySelector('.mz-ns'); if(ns && !ns.hasAttribute('hidden')) o.ns=ns.outerHTML;
         localStorage.setItem(K, JSON.stringify(o));
       }catch(e){}
+    }
+    var sk=document.getElementById('cDueSkel'), dl=document.getElementById('cDueList');
+    if(sk && dl && window.MutationObserver){
+      var mo=new MutationObserver(function(){
+        if(dl.children.length && !dl.querySelector('.c-due-empty')){ sk.style.display='none'; mo.disconnect(); }
+      });
+      mo.observe(dl,{childList:true,subtree:true});
     }
     window.__mzSaveHomeSnap=save;
     setTimeout(save,3000);
