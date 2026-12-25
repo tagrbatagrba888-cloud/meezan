@@ -278,7 +278,7 @@ function openModal(html, {wide=false, bare=false, onClose}={}){
   ov._close = () => { ov.classList.remove('show'); setTimeout(() => ov.remove(), 220); modals = modals.filter(m => m !== ov); if (!modals.length) document.body.style.overflow = ''; onClose && onClose(); };
   document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('show')); document.body.style.overflow = 'hidden'; modals.push(ov); return ov;
 }
-const mh = (t, ic='') => `<div class="mh"><h3>${ic?`<i class="fas ${ic}" style="color:var(--gold);margin-left:8px"></i>`:''}${t}</h3><button class="ic" data-a="closeModal"><i class="fas fa-xmark"></i></button></div>`;
+const mh = (t, ic='') => `<div class="mh"><h3>${ic?`<i class="fas ${ic}" style="color:var(--gold-ink,var(--gold));margin-left:8px"></i>`:''}${t}</h3><button class="ic" data-a="closeModal"><i class="fas fa-xmark"></i></button></div>`;
 function dialog({title, body='', confirm='تأكيد', cancel='إلغاء', danger=false, input=null, value=''}){
   return new Promise(res => { let done = false;
     const ov = openModal(`${mh(title)}<div class="mb"><p class="dl-p">${body}</p>${input!==null?`<textarea class="inp" id="dlIn" rows="3" placeholder="${esc(input)}">${esc(value)}</textarea>`:''}</div><div class="mf"><button class="btn ghost" data-dl="0">${cancel}</button><button class="btn ${danger?'danger':'primary'}" data-dl="1">${confirm}</button></div>`, {onClose:() => { if (!done){ done = true; res(null); } }});
@@ -300,7 +300,7 @@ function adInfo(p){ const a = p.ad||{}, g = GN[a.goal]||GN.views, done = Number(
   let st = 'نشط', cls = 'g';
   if (goalDone(a)){ st = 'اكتمل الهدف'; cls = 'o'; } else if (a.end && n > new Date(a.end+'T23:59:59')){ st = 'انتهت المدة'; cls = 'r'; } else if (!a.active){ st = 'بانتظار موافقة الإدارة'; cls = 'y'; } else if (a.start && n < new Date(a.start)){ st = 'مجدول'; cls = 'y'; }
   return {a, noun:g[0], done, tgt, pct, st, cls}; }
-const adOwnHtml = p => { const i = adInfo(p); return `<div class="ad-own"><div class="r"><span><i class="fas fa-rectangle-ad" style="color:var(--gold);margin-left:6px"></i>إعلانك الممول</span><span class="tg ${i.cls}">${i.st}</span></div><div class="bar"><i style="width:${i.pct}%"></i></div><div class="m"><span><bdi>${ar(i.done)}</bdi> من <bdi>${ar(i.tgt)}</bdi> ${i.noun} (${i.pct}%)</span><span>الميزانية: <bdi>${ar(i.a.paid||i.a.budget||0)}</bdi> ج.م</span>${i.a.end?`<span>ينتهي: ${esc(i.a.end)}</span>`:''}</div></div>`; };
+const adOwnHtml = p => { const i = adInfo(p); return `<div class="ad-own"><div class="r"><span><i class="fas fa-rectangle-ad" style="color:var(--gold-ink,var(--gold));margin-left:6px"></i>إعلانك الممول</span><span class="tg ${i.cls}">${i.st}</span></div><div class="bar"><i style="width:${i.pct}%"></i></div><div class="m"><span><bdi>${ar(i.done)}</bdi> من <bdi>${ar(i.tgt)}</bdi> ${i.noun} (${i.pct}%)</span><span>الميزانية: <bdi>${ar(i.a.paid||i.a.budget||0)}</bdi> ج.م</span>${i.a.end?`<span>ينتهي: ${esc(i.a.end)}</span>`:''}</div></div>`; };
 function myAdsModal(){
   const list = (S.one ? [] : S.posts).concat(S.myAdP).filter(p => p.isAd && p.authorId === uid), seenI = new Set(), mine = list.filter(p => !seenI.has(p.id) && seenI.add(p.id)).sort((a,b) => (tsd(b.createdAt)||0) - (tsd(a.createdAt)||0));
   openModal(`${mh('إعلاناتي','fa-rectangle-ad')}<div class="mb">${mine.length ? mine.map(p => { const i = adInfo(p); return `<div class="adrow"><div class="t">${esc((p.text||'منشور بدون نص').slice(0,70))}</div><div class="r" style="display:flex;justify-content:space-between;align-items:center"><span class="tg ${i.cls}">${i.st}</span><span style="font-size:12.5px;font-weight:800"><bdi>${ar(i.a.paid||i.a.budget||0)}</bdi> ج.م</span></div><div class="bar"><i style="width:${i.pct}%"></i></div><div class="m"><span><bdi>${ar(i.done)}</bdi> من <bdi>${ar(i.tgt)}</bdi> ${i.noun}</span><a class="btn xs" href="${SELF}?id=${encodeURIComponent(p.id)}"><i class="fas fa-eye"></i> عرض المنشور</a></div></div>`; }).join('') : emptyBox('fa-rectangle-ad','لا توجد إعلانات بعد','من قائمة ⋯ على أي منشور لك اختر «ترويج كإعلان ممول»')}</div>`, {wide:true}); }
@@ -370,7 +370,7 @@ function blockedModal(){
   openModal(`${mh('المحظورين','fa-ban')}<div class="mb">${rows}</div><div class="mf"><button class="btn ghost" data-a="closeModal">إغلاق</button></div>`, {});
 }
 const giftBtn = (p, id) => { const a = authorOf(p); if (p.isAd || a.official || !p.authorId || p.authorId === uid) return '';
-  return `<button class="act" data-a="pgift" data-id="${id}" style="color:var(--gold)"><i class="fas fa-gift"></i>هدية</button>`; };
+  return `<button class="act" data-a="pgift" data-id="${id}" style="color:var(--gold-ink,var(--gold))"><i class="fas fa-gift"></i>هدية</button>`; };
 const giftStat = p => { const n = Number(p.giftsCount) || 0; if (!(n > 0)) return ''; const t = Number(p.giftsTotal) || 0;
   return `<span class="gstat"><i class="fas fa-gift"></i><bdi>${ar(n)}</bdi> هدية${t > 0 ? ` <span class="dot">•</span> <bdi>${ar(r2(t))}</bdi> ج.م` : ''}</span>`; };
 function card(p){
@@ -427,7 +427,7 @@ function commentHtml(p, c, d=0){ const a = authorOf(c), own = c.authorId === uid
     ${c.audioUrl?`<audio controls preload="none" src="${esc(c.audioUrl)}"></audio>`:''}${c.imageUrl?`<img class="cm-img" src="${esc(c.imageUrl)}" data-a="lightbox" data-url="${esc(c.imageUrl)}" alt="">`:''}${c.videoLink&&ytId(c.videoLink)?ytFrame(ytId(c.videoLink)):''}</div>${cgifts(p.id,c.id)}
     <div class="cm-acts"><span>${ago(c.createdAt)}</span>${c.edited?'<span>· عُدّل</span>':''}
       <button data-a="replyC" data-id="${p.id}" data-c="${c.id}">رد</button>
-      ${uid&&!own&&!c.gift&&!a.official&&c.authorId?`<button data-a="cGift" data-id="${p.id}" data-c="${c.id}"><i class="fas fa-gift" style="color:var(--gold)"></i> هدية</button>`:''}
+      ${uid&&!own&&!c.gift&&!a.official&&c.authorId?`<button data-a="cGift" data-id="${p.id}" data-c="${c.id}"><i class="fas fa-gift" style="color:var(--gold-ink,var(--gold))"></i> هدية</button>`:''}
       ${own&&c.text&&!ed?`<button data-a="editComment" data-id="${p.id}" data-c="${c.id}">تعديل</button>`:''}
       ${own?`<button class="d" data-a="delComment" data-id="${p.id}" data-c="${c.id}">حذف</button>`:''}</div></div></div>`; }
 function commentBox(p){
@@ -621,7 +621,7 @@ function boost(p){
     clicks:{t:'نقرات على رابط', unit:`كل نقرة = <bdi>${ar(pr.click)}</bdi> ج.م`, calc:b => Math.floor(b/pr.click), noun:'نقرة'},
     followers:{t:'متابعون جدد', unit:`كل متابع = <bdi>${ar(pr.follow)}</bdi> ج.م`, calc:b => Math.floor(b/pr.follow), noun:'متابع'}};
   const ov = openModal(`${mh('ترويج كإعلان ممول','fa-rectangle-ad')}<div class="mb">
-    <div class="dli"><i class="fas fa-wallet" style="color:var(--gold)"></i><span>رصيدك الحالي: <b><bdi>${ar(S.wal)}</bdi> ج.م</b></span></div>
+    <div class="dli"><i class="fas fa-wallet" style="color:var(--gold-ink,var(--gold))"></i><span>رصيدك الحالي: <b><bdi>${ar(S.wal)}</bdi> ج.م</b></span></div>
     <div class="adf"><h4><i class="fas fa-bullseye"></i> ماذا تريد من الإعلان؟</h4>
       <select class="sel" id="bGoal">${Object.entries(G).map(([k,g]) => `<option value="${k}">${g.t}</option>`).join('')}</select><div class="lbl" id="bUnit" style="margin-top:6px"></div>
       <label class="lbl" style="margin-top:10px">الميزانية (تُخصم من محفظتك)</label><input class="inp" type="number" min="1" id="bBud" placeholder="مثال: 100"><div class="est" id="bEst">أدخل الميزانية لمعرفة النتيجة المتوقعة</div>
@@ -649,7 +649,7 @@ function verifyModal(){
   const F = {docs:[]};
   const ov = openModal(`${mh('طلب توثيق الحساب','fa-circle-check')}<div class="mb">
     ${last&&last.status==='rejected'?`<div class="dli" style="background:rgba(192,57,43,.1);color:var(--error)"><i class="fas fa-circle-info"></i><span>رُفض طلبك السابق${last.rejectReason?` — ${esc(last.rejectReason)}`:''}${last.refunded?' (تم رد المبلغ إلى محفظتك)':''}</span></div>`:''}
-    <div class="dli"><i class="fas fa-coins" style="color:var(--gold)"></i><span>رسوم التوثيق: <b>${vp>0?ar(vp)+' ج.م':'مجاني'}</b> · رصيدك: <b><bdi>${ar(S.wal)}</bdi> ج.م</b></span></div>
+    <div class="dli"><i class="fas fa-coins" style="color:var(--gold-ink,var(--gold))"></i><span>رسوم التوثيق: <b>${vp>0?ar(vp)+' ج.م':'مجاني'}</b> · رصيدك: <b><bdi>${ar(S.wal)}</bdi> ج.م</b></span></div>
     <div class="adf"><h4><i class="fas fa-id-badge"></i> بيانات الطلب</h4>
       <label class="lbl">نوع الحساب</label><select class="sel" id="vCat" style="margin-bottom:10px">${VCATS.map(x => `<option>${x}</option>`).join('')}</select>
       <label class="lbl">لماذا تريد التوثيق؟</label><textarea class="inp" id="vWhy" rows="3" placeholder="اكتب سبب طلبك…"></textarea>
@@ -1629,7 +1629,7 @@ let ms = null, rec = null, sid = null, k = 0, t0 = 0, pausedMs = 0, pAt = 0, tm 
     unsubV = onSnapshot(query(collection(db,'live_viewers'), where('sid','==',id)), s => { vw = new Map(s.docs.map(d => { const x = d.data({serverTimestamps:'estimate'}); return [x.uid||d.id, {name:x.name||'مستخدم', avatar:x.avatar||'', at:tsd(x.lastAt)?.getTime()||Date.now()}]; })); showV(); }, e => console.error('live_viewers', e));
     vtk = setInterval(showV, 8000); }
   $$('#lvVw').onclick = () => { vMode = true; sh.style.display = 'flex';
-    sh.innerHTML = `<div class="shh"><b style="font-size:16px"><i class="fas fa-eye" style="color:var(--gold)"></i> المشاهدون</b><span id="vwC" style="font-size:12.5px;font-weight:800;color:var(--text-sub)"></span><span style="flex:1"></span><button class="rb2" data-g="close"><i class="fas fa-xmark"></i></button></div><div class="shb"><input class="inp" id="vwQ" placeholder="ابحث في المشاهدين…" autocomplete="off" style="margin-bottom:8px"><div id="vwL"></div></div>`; fillV(); };
+    sh.innerHTML = `<div class="shh"><b style="font-size:16px"><i class="fas fa-eye" style="color:var(--gold-ink,var(--gold))"></i> المشاهدون</b><span id="vwC" style="font-size:12.5px;font-weight:800;color:var(--text-sub)"></span><span style="flex:1"></span><button class="rb2" data-g="close"><i class="fas fa-xmark"></i></button></div><div class="shb"><input class="inp" id="vwQ" placeholder="ابحث في المشاهدين…" autocomplete="off" style="margin-bottom:8px"><div id="vwL"></div></div>`; fillV(); };
   sh.addEventListener('input', e => { if (e.target.id === 'vwQ') fillV(); });
   /* ---- التعليقات (المستخدمون يكتبون من تطبيقهم في live_comments) ---- */
     function addMsg(m){ if (m.type === 'gift') return; const el = document.createElement('div'); el.className = 'lvm';
@@ -1637,7 +1637,7 @@ let ms = null, rec = null, sid = null, k = 0, t0 = 0, pausedMs = 0, pAt = 0, tm 
     if (m.uid && m.uid !== uid && !m.host){ joined.set(m.uid, {name:m.name||'مستخدم', avatar:m.avatar||''}); if (vMode) fillV(); }
     if (m.type === 'join'){ el.className = 'lvm join'; el.innerHTML = `<span>👋 <b>${esc(m.name||'مستخدم')}</b> دخل البث</span>`; feed.appendChild(el); feed.scrollTop = feed.scrollHeight; if (fresh) SFX.play('pop'); return; }
     {
-      el.innerHTML = `${m.avatar?`<img class="mav" src="${esc(m.avatar)}" alt="">`:`<span class="mav">${esc(String(m.name||'؟').slice(0,1))}</span>`}<span><b>${esc(m.name||'مستخدم')}${m.host?' <i class="fas fa-circle-check" style="color:var(--gold)"></i>':''}</b> ${esc(m.text||'')}</span>`;
+      el.innerHTML = `${m.avatar?`<img class="mav" src="${esc(m.avatar)}" alt="">`:`<span class="mav">${esc(String(m.name||'؟').slice(0,1))}</span>`}<span><b>${esc(m.name||'مستخدم')}${m.host?' <i class="fas fa-circle-check" style="color:var(--gold-ink,var(--gold))"></i>':''}</b> ${esc(m.text||'')}</span>`;
     }
     feed.appendChild(el); while (feed.children.length > 80) feed.firstChild.remove(); feed.scrollTop = feed.scrollHeight; }
   function listenComments(id){ unsubC?.();
@@ -1747,7 +1747,7 @@ async function liveView(id, X){
       L.innerHTML = list.map(x => `<div class="rxl">${avatar(x.avatar, x.name, 'av34')}<span style="flex:1">${esc(x.name||'مستخدم')}</span><small style="font-weight:700;color:${x.online?'var(--success)':'var(--text-sub)'}">${x.online?'● متصل الآن':'غادر'}</small></div>`).join('') || '<div class="cm-empty">لا يوجد مشاهدون مطابقون</div>'; };
     vwFill = fillV;
     $$('#lvVw').onclick = () => { vMode = true; sh.style.display = 'flex';
-      sh.innerHTML = `<div class="shh"><b style="font-size:16px"><i class="fas fa-eye" style="color:var(--gold)"></i> المشاهدون</b><span id="vwC" style="font-size:12.5px;font-weight:800;color:var(--text-sub)"></span><span style="flex:1"></span><button class="rb2" data-g="close"><i class="fas fa-xmark"></i></button></div><div class="shb"><input class="inp" id="vwQ" placeholder="ابحث في المشاهدين…" autocomplete="off" style="margin-bottom:8px"><div id="vwL"></div></div>`; fillV(); };
+      sh.innerHTML = `<div class="shh"><b style="font-size:16px"><i class="fas fa-eye" style="color:var(--gold-ink,var(--gold))"></i> المشاهدون</b><span id="vwC" style="font-size:12.5px;font-weight:800;color:var(--text-sub)"></span><span style="flex:1"></span><button class="rb2" data-g="close"><i class="fas fa-xmark"></i></button></div><div class="shb"><input class="inp" id="vwQ" placeholder="ابحث في المشاهدين…" autocomplete="off" style="margin-bottom:8px"><div id="vwL"></div></div>`; fillV(); };
     sh.addEventListener('input', e => { if (e.target.id === 'vwQ') fillV(); }); }
   { const HR = ['❤️','🌹','💖','💕','🌸','😍','🔥','💐','✨']; let lastTap = 0, lx = 0, ly = 0, combo = 0;
     const burst = (x, y) => { if (ov.querySelectorAll('.lvhrt').length > 60) return; for (let i = 0; i < 7; i++){ const e = document.createElement('div'); e.className = 'lvhrt'; e.textContent = HR[Math.random()*HR.length|0];
@@ -1757,7 +1757,7 @@ async function liveView(id, X){
       if ((now - lastTap < 320 && near) || now < combo){ burst(e.clientX, e.clientY); combo = now + 700; lastTap = 0; } else lastTap = now; lx = e.clientX; ly = e.clientY; }); }
   const msgHtml = m => { if (m.type==='join') return `<div class="lvm join" data-mid="${m.id}"><span>👋 <b>${esc(m.name||'مستخدم')}</b> دخل البث</span></div>`;
     if (m.type==='gift') return `<div class="lvm gift" data-mid="${m.id}"><span class="gic">${giftIco({img:m.giftImg, icon:m.giftIcon})}</span><span><b>${esc(m.name||'مستخدم')}</b> أرسل <b>${esc(m.giftName||'هدية')}</b>${m.qty>1?` ×<bdi>${ar(m.qty)}</bdi>`:''}${m.price?` · <bdi>${ar(m.price)}</bdi> ج.م`:''}</span></div>`;
-    return `<div class="lvm" data-mid="${m.id}">${m.avatar?`<img class="mav" src="${esc(m.avatar)}" alt="">`:`<span class="mav">${esc(String(m.name||'؟').slice(0,1))}</span>`}<span style="flex:1;min-width:0">${m.replyTo?`<small class="lvrq">↪ رد على ${esc(m.replyTo.name||'')}</small><br>`:''}<b>${esc(m.name||'مستخدم')}${m.host?' <i class="fas fa-circle-check" style="color:var(--gold)"></i>':''}</b> ${esc(m.text||'')}</span><span class="lva"><button data-lv="reply:${m.id}" title="رد"><i class="fas fa-reply"></i></button>${m.uid===uid?`<button data-lv="del:${m.id}" title="حذف"><i class="fas fa-trash"></i></button>`:''}</span></div>`; };
+    return `<div class="lvm" data-mid="${m.id}">${m.avatar?`<img class="mav" src="${esc(m.avatar)}" alt="">`:`<span class="mav">${esc(String(m.name||'؟').slice(0,1))}</span>`}<span style="flex:1;min-width:0">${m.replyTo?`<small class="lvrq">↪ رد على ${esc(m.replyTo.name||'')}</small><br>`:''}<b>${esc(m.name||'مستخدم')}${m.host?' <i class="fas fa-circle-check" style="color:var(--gold-ink,var(--gold))"></i>':''}</b> ${esc(m.text||'')}</span><span class="lva"><button data-lv="reply:${m.id}" title="رد"><i class="fas fa-reply"></i></button>${m.uid===uid?`<button data-lv="del:${m.id}" title="حذف"><i class="fas fa-trash"></i></button>`:''}</span></div>`; };
   const fly = m => { const k = SFX.kind(m.giftName, m.giftIcon), el = document.createElement('div'); el.className = 'lvfly' + (k==='lion' ? ' lion' : ''); el.innerHTML = `${giftIco({img:m.giftImg, icon:m.giftIcon})}<div>${esc(m.name||'مستخدم')} أرسل ${esc(m.giftName||'هدية')}${m.qty>1?' ×'+ar(m.qty):''}</div>`; ov.appendChild(el); setTimeout(() => el.remove(), 2900);
     if (k==='lion'){ ov.classList.add('shk'); setTimeout(() => ov.classList.remove('shk'), 600); } };
   const effect = m => { const gg = gOf(m); giftFx(gg, `${m.name||'مستخدم'} أرسل ${m.giftName||'هدية'}${m.qty>1?' ×'+ar(m.qty):''}`, m.price/(m.qty||1)); if (!gg.anim && SFX.kind(m.giftName, m.giftIcon) === 'lion'){ ov.classList.add('shk'); setTimeout(() => ov.classList.remove('shk'), 600); } if (m.qty >= 10) setTimeout(() => SFX.play('crown'), 240); };
@@ -1787,7 +1787,7 @@ async function liveView(id, X){
   $$('#lvCs').onclick = sendC; $$('#lvCi').addEventListener('keydown', e => { if (e.key==='Enter'){ e.preventDefault(); sendC(); } });
   /* ---- 🎁 الهدايا: الخصم من المحفظة ---- */
   const drawGifts = () => { if (sh.style.display !== 'flex' || vMode) return;
-    sh.innerHTML = `<div class="shh"><b style="font-size:16px"><i class="fas fa-gift" style="color:var(--gold)"></i> أرسل هدية</b><span style="flex:1"></span><span style="font-weight:800;font-size:13px"><i class="fas fa-wallet" style="color:var(--gold)"></i> <bdi>${ar(S.wal)}</bdi> ج.م</span><button class="rb2" data-g="close"><i class="fas fa-xmark"></i></button></div>
+    sh.innerHTML = `<div class="shh"><b style="font-size:16px"><i class="fas fa-gift" style="color:var(--gold-ink,var(--gold))"></i> أرسل هدية</b><span style="flex:1"></span><span style="font-weight:800;font-size:13px"><i class="fas fa-wallet" style="color:var(--gold-ink,var(--gold))"></i> <bdi>${ar(S.wal)}</bdi> ج.م</span><button class="rb2" data-g="close"><i class="fas fa-xmark"></i></button></div>
       <div class="shb"><div class="gg">${S.gifts.map(g => `<div class="gi" data-g="send:${g.id}">${giftIco(g)}<b>${esc(g.name)}</b><small><bdi>${ar(g.price)}</bdi> ج.م</small></div>`).join('') || '<div class="cm-empty" style="grid-column:1/-1">لا توجد هدايا متاحة حالياً</div>'}</div></div>`; };
   giftsCb = drawGifts; let gbusy = false;
   const needCharge = async () => { if (await dialog({title:'رصيد المحفظة لا يكفي', body:'رصيدك الحالي لا يكفي لإرسال هذه الهدية — اشحن المحفظة أولاً.', confirm:'شحن المحفظة'})) location.href = 'stor.html'; };
@@ -2193,7 +2193,7 @@ function downloadModal(p){
   if (!items.length) return toast('لا توجد صور أو فيديوهات للتحميل','error');
   let busy = false, ni = 0, nv = 0; const lbl = items.map(m => m.type === 'image' ? 'صورة '+ar(++ni) : 'فيديو '+ar(++nv));
   const ov = openModal(`${mh('تحميل من المنشور','fa-download')}<div class="mb">
-    <div class="dli"><i class="fas fa-wallet" style="color:var(--gold)"></i><span>رصيدك: <b><bdi>${ar(S.wal)}</bdi> ج.م</b></span></div>
+    <div class="dli"><i class="fas fa-wallet" style="color:var(--gold-ink,var(--gold))"></i><span>رصيدك: <b><bdi>${ar(S.wal)}</bdi> ج.م</b></span></div>
     <label class="dlo"><input type="radio" name="dlm" value="free" checked><span class="dlt"><b>مع العلامة المائية</b><small>مجاناً — تظهر علامة «${esc(ADMIN_NAME)}» على الصورة أو الفيديو</small></span></label>
     <label class="dlo"><input type="radio" name="dlm" value="pay"><span class="dlt"><b>بدون علامة مائية</b><small>ادفع المبلغ الذي تراه مناسباً (من ٥ إلى ١٠٠ ج.م) ويُخصم من رصيدك</small></span></label>
     <div class="dlam" id="dlAm" hidden><input type="range" id="dlR" min="5" max="100" step="1" value="5"><div class="dln"><input class="inp" type="number" id="dlN" min="5" max="100" value="5" inputmode="numeric"><span>ج.م</span></div><div class="gq-chips">${[5,10,25,50,100].map(n => `<button type="button" data-amt="${n}"><bdi>${ar(n)}</bdi></button>`).join('')}</div></div>
