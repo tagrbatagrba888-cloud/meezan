@@ -1404,6 +1404,37 @@ addEventListener('touchend',function(){if(y0!==null&&dy>130){p.innerHTML='<i cla
   .c-lvl-b,.c-di-tag{font-size:12px}
 }
 </style>
+
+<script>
+/* لقطة الرئيسية: نرسم آخر داتا محفوظة فوراً قبل أي طلب — الشاشة ما تنطش */
+(function(){
+  try{
+    var K='mz_home_snap';
+    var sn=null; try{ sn=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ sn=null; }
+    if(sn && sn.t && (Date.now()-sn.t) < 86400000){
+      if(sn.tiles){ ['cExams','cHw','cResult','cPoints'].forEach(function(id){
+        var e=document.getElementById(id); if(e && sn.tiles[id]!=null && sn.tiles[id]!=='') e.textContent=sn.tiles[id];
+      }); }
+      if(sn.due){ var d=document.getElementById('cDueList'); if(d) d.innerHTML=sn.due; }
+      if(sn.streak){ var st=document.getElementById('cStreak'); if(st) st.innerHTML=sn.streak; }
+      if(sn.feed){ var f=document.getElementById('cFeed'); if(f) f.textContent=sn.feed; }
+    }
+    function save(){
+      try{
+        var o={t:Date.now(),tiles:{},due:'',streak:'',feed:''};
+        ['cExams','cHw','cResult','cPoints'].forEach(function(id){ var e=document.getElementById(id); if(e) o.tiles[id]=e.textContent; });
+        var d=document.getElementById('cDueList'); if(d) o.due=d.innerHTML;
+        var st=document.getElementById('cStreak'); if(st) o.streak=st.innerHTML;
+        var f=document.getElementById('cFeed'); if(f) o.feed=f.textContent;
+        localStorage.setItem(K, JSON.stringify(o));
+      }catch(e){}
+    }
+    window.__mzSaveHomeSnap=save;
+    setTimeout(save,3000);
+    window.addEventListener('pagehide', save);
+  }catch(e){}
+})();
+</script>
 </body>
                      </html>
 
