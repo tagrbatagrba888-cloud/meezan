@@ -878,7 +878,7 @@ function createHomeworkCard(hw) {
           <div class="hw-stat-label">درجة</div>
         </div>
         <div class="hw-stat">
-          <div class="hw-stat-value" style="color: var(--primary);">50%</div>
+          <div class="hw-stat-value" style="color: var(--c-primary-ink, var(--primary));">50%</div>
           <div class="hw-stat-label">للنجاح</div>
         </div>
       </div>

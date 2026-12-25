@@ -1003,7 +1003,7 @@ function createExamCard(exam) {
           <div class="exam-stat-label">درجة</div>
         </div>
         <div class="exam-stat">
-          <div class="exam-stat-value" style="color: var(--primary);">50%</div>
+          <div class="exam-stat-value" style="color: var(--c-primary-ink, var(--primary));">50%</div>
           <div class="exam-stat-label">للنجاح</div>
         </div>
       </div>
