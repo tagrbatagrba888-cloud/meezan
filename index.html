@@ -628,6 +628,7 @@ html[data-theme="dark"] .c-lvl-bar i{background:var(--c-accent)}
 /* حجز ارتفاع الأقسام قبل وصول البيانات — يمنع نط الصفحة في أول زيارة */
 #cStreak{min-height:335px}
 .c-due .c-due-list{min-height:245px}
+html.mz-cold .mz-ns[hidden]{display:block;visibility:hidden;min-height:283px}
 </style>
 </head>
 <body>
@@ -1416,7 +1417,9 @@ addEventListener('touchend',function(){if(y0!==null&&dy>130){p.innerHTML='<i cla
   try{
     var K='mz_home_snap';
     var sn=null; try{ sn=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ sn=null; }
-    if(sn && sn.t && (Date.now()-sn.t) < 86400000){
+    var fresh = !(sn && sn.t && (Date.now()-sn.t) < 86400000);
+    if(fresh){ document.documentElement.classList.add('mz-cold'); }
+    if(!fresh){
       if(sn.tiles){ ['cExams','cHw','cResult','cPoints'].forEach(function(id){
         var e=document.getElementById(id); if(e && sn.tiles[id]!=null && sn.tiles[id]!=='') e.textContent=sn.tiles[id];
       }); }
