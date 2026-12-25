@@ -628,13 +628,14 @@ html[data-theme="dark"] .c-lvl-bar i{background:var(--c-accent)}
 /* حجز ارتفاع الأقسام قبل وصول البيانات — يمنع نط الصفحة في أول زيارة */
 #cStreak{min-height:335px}
 .c-due .c-due-list{min-height:258px}
-html.mz-cold .mz-ns[hidden]{display:block;min-height:271px;background:var(--c-card);border:1px solid var(--c-line);border-radius:20px;padding:14px}
-html.mz-cold .mz-ns[hidden] .mz-ns-h,html.mz-cold .mz-ns[hidden] .mz-ns-list,html.mz-cold .mz-ns[hidden] .mz-ns-btn{display:none}
+.mz-ns{min-height:317px;display:flex;flex-direction:column}
+.mz-ns .mz-ns-btn{margin-top:auto}
+.mz-ns-wait .mz-ns-h,.mz-ns-wait .mz-ns-list,.mz-ns-wait .mz-ns-btn{display:none}
 .mz-ns-skel{display:none}
 .c-due-skel{display:none}
 html.mz-cold #cDueSkel{display:flex;flex-direction:column;gap:8px}
 html.mz-cold .c-due-list .c-due-empty{display:none}
-html.mz-cold .mz-ns[hidden] .mz-ns-skel{display:flex;flex-direction:column;gap:9px}
+.mz-ns-wait .mz-ns-skel{display:flex;flex-direction:column;gap:9px}
 .sk{display:block;background:rgba(11,19,16,.10);border-radius:10px}
 .sk-t{height:36px;width:100%;border-radius:12px}
 .sk-r{height:26px;width:100%}
@@ -671,6 +672,15 @@ html.mz-cold .mz-ns[hidden] .mz-ns-skel{display:flex;flex-direction:column;gap:9
     <ul class="mz-ns-list" id="mzNsList"></ul>
     <button class="mz-ns-btn" id="mzNsOk" type="button">تمام، شوفتها</button>
   </section>
+  <script>(function(){try{
+    var b=document.getElementById('mzNs'); if(!b) return;
+    var uid=''; try{var p=JSON.parse(localStorage.getItem('meezan_profile')||'null'); uid=(p&&p.id)||'';}catch(e){}
+    if(!uid) return;
+    if(localStorage.getItem('mz_whatsnew_v1_'+uid)==='1') return;
+    var seen=0; try{seen=Number(localStorage.getItem('mz_seen_v1_'+uid)||0)||0;}catch(e){}
+    if(!seen) return;
+    b.removeAttribute('hidden'); b.classList.add('mz-ns-wait');
+  }catch(e){}})();</script>
 
   <a class="c-hero" href="post.html">
     <div class="c-hero-txt">

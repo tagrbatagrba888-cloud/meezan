@@ -3471,11 +3471,12 @@ if ('serviceWorker' in navigator) {
   const MZ_NS_KEY = 'mz_whatsnew_v1_';
   function mzWhatsNew() {
     try {
-      if (!UID) return;
-      if (localStorage.getItem(MZ_NS_KEY + UID) === '1') return;
-      /* أول زيارة: مفيش حاجة «جديدة» عليه، ما نزعجوش */
-      if (!mzSeenGet()) return;
       const box = $c('mzNs'), list = $c('mzNsList'), ok = $c('mzNsOk');
+      const hideBox = () => { try { if (box) { box.hidden = true; box.classList.remove('mz-ns-wait'); } } catch (e) {} };
+      if (!UID) { hideBox(); return; }
+      if (localStorage.getItem(MZ_NS_KEY + UID) === '1') { hideBox(); return; }
+      /* أول زيارة: مفيش حاجة «جديدة» عليه، ما نزعجوش */
+      if (!mzSeenGet()) { hideBox(); return; }
       if (!box || !list || !ok) return;
 
       /* بنسمّي بس الحاجات اللي هو فعلاً يقدر يستخدمها */
@@ -3488,12 +3489,14 @@ if ('serviceWorker' in navigator) {
       ];
       if (lostMarks) items.push(['fa-rotate-left', 'مراجعة أخطائي', 'في صفحة النتائج']);
       if (subs.length) items.push(['fa-fire', 'سلسلة الأيام ومستواك', 'من شغلك']);
-      if (items.length < 2) return;
+      if (items.length < 2) { hideBox(); return; }
 
       list.innerHTML = items.map((it) =>
         '<li><i class="fas ' + it[0] + '"></i><span><b>' + it[1] + '</b> — ' + it[2] + '</span></li>').join('');
+      box.classList.remove('mz-ns-wait');
       box.hidden = false;
       ok.addEventListener('click', () => {
+        box.classList.remove('mz-ns-wait');
         box.hidden = true;
         try { localStorage.setItem(MZ_NS_KEY + UID, '1'); } catch (e) {}
       });
