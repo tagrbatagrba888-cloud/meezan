@@ -3475,8 +3475,6 @@ if ('serviceWorker' in navigator) {
       const hideBox = () => { try { if (box) { box.hidden = true; box.classList.remove('mz-ns-wait'); } } catch (e) {} };
       if (!UID) { hideBox(); return; }
       if (localStorage.getItem(MZ_NS_KEY + UID) === '1') { hideBox(); return; }
-      /* أول زيارة: مفيش حاجة «جديدة» عليه، ما نزعجوش */
-      if (!mzSeenGet()) { hideBox(); return; }
       if (!box || !list || !ok) return;
 
       /* بنسمّي بس الحاجات اللي هو فعلاً يقدر يستخدمها */
@@ -3499,6 +3497,7 @@ if ('serviceWorker' in navigator) {
         box.classList.remove('mz-ns-wait');
         box.hidden = true;
         try { localStorage.setItem(MZ_NS_KEY + UID, '1'); } catch (e) {}
+        try { localStorage.setItem('mz_whatsnew_off', '1'); } catch (e) {}
       });
     } catch (e) {}
   }

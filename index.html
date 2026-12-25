@@ -674,11 +674,9 @@ html.mz-cold .c-due-list .c-due-empty{display:none}
   </section>
   <script>(function(){try{
     var b=document.getElementById('mzNs'); if(!b) return;
+    if(localStorage.getItem('mz_whatsnew_off')==='1') return;
     var uid=''; try{var p=JSON.parse(localStorage.getItem('meezan_profile')||'null'); uid=(p&&p.id)||'';}catch(e){}
-    if(!uid) return;
-    if(localStorage.getItem('mz_whatsnew_v1_'+uid)==='1') return;
-    var seen=0; try{seen=Number(localStorage.getItem('mz_seen_v1_'+uid)||0)||0;}catch(e){}
-    if(!seen) return;
+    if(uid && localStorage.getItem('mz_whatsnew_v1_'+uid)==='1') return;
     b.removeAttribute('hidden'); b.classList.add('mz-ns-wait');
   }catch(e){}})();</script>
 
